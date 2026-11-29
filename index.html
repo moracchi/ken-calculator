@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="けんちゃん計算機">
+  <meta name="theme-color" content="#1b1446">
+  <meta name="format-detection" content="telephone=no">
+  <title>けんちゃん専用計算機</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='46' fill='%23ffd23f'/%3E%3Ctext x='50' y='66' font-size='46' text-anchor='middle' font-weight='bold' fill='%235b2dbf'%3E123%3C/text%3E%3C/svg%3E">
+  <link rel="apple-touch-icon" id="touchIcon" href="">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body data-tab="basic">
+  <!-- 背景をふわふわ流れる数字 -->
+  <div id="bg" aria-hidden="true"></div>
+  <!-- 紙ふぶき・キラキラ用キャンバス -->
+  <canvas id="fx" aria-hidden="true"></canvas>
+
+  <div id="app">
+    <!-- ヘッダー -->
+    <header class="header">
+      <div class="mascot-wrap" id="mascotWrap" data-mood="happy">
+        <button id="mascot" class="mascot" aria-label="カズくん">
+          <svg viewBox="0 0 100 100" aria-hidden="true">
+            <defs>
+              <radialGradient id="mBody" cx="35%" cy="30%" r="75%">
+                <stop offset="0" stop-color="#fff7b0"/>
+                <stop offset="0.55" stop-color="#ffd23f"/>
+                <stop offset="1" stop-color="#f59e00"/>
+              </radialGradient>
+            </defs>
+            <line x1="50" y1="20" x2="50" y2="8" stroke="#f59e00" stroke-width="3.5" stroke-linecap="round"/>
+            <polygon class="antenna-star" points="50,-2 53,5 60,5 54.5,9.5 56.5,16.5 50,12.5 43.5,16.5 45.5,9.5 40,5 47,5" fill="#ff5c8a"/>
+            <circle cx="50" cy="58" r="38" fill="url(#mBody)"/>
+            <text x="50" y="40" font-size="13" font-weight="800" text-anchor="middle" fill="#f59e00" opacity="0.85">123</text>
+            <g class="eyes">
+              <ellipse cx="37" cy="55" rx="5.5" ry="7.5" fill="#2b2250"/>
+              <ellipse cx="63" cy="55" rx="5.5" ry="7.5" fill="#2b2250"/>
+              <circle cx="39" cy="52" r="2.2" fill="#fff"/>
+              <circle cx="65" cy="52" r="2.2" fill="#fff"/>
+            </g>
+            <ellipse cx="26" cy="67" rx="7" ry="4" fill="#ff7aa2" opacity="0.6"/>
+            <ellipse cx="74" cy="67" rx="7" ry="4" fill="#ff7aa2" opacity="0.6"/>
+            <path class="m-smile" d="M39 69 Q50 81 61 69" stroke="#2b2250" stroke-width="4" fill="none" stroke-linecap="round"/>
+            <ellipse class="m-o" cx="50" cy="73" rx="6" ry="7" fill="#2b2250"/>
+            <path class="m-sad" d="M40 76 Q50 67 60 76" stroke="#2b2250" stroke-width="4" fill="none" stroke-linecap="round"/>
+          </svg>
+        </button>
+        <div id="bubble" class="bubble" role="status" aria-live="polite"></div>
+      </div>
+
+      <h1 class="title" aria-label="けんちゃん専用計算機">
+        <span style="--i:0">け</span><span style="--i:1">ん</span><span style="--i:2">ち</span><span style="--i:3">ゃ</span><span style="--i:4">ん</span><span style="--i:5">専</span><span style="--i:6">用</span><span style="--i:7">計</span><span style="--i:8">算</span><span style="--i:9">機</span>
+      </h1>
+
+      <div class="header-btns">
+        <button id="btnSound" class="icon-btn" aria-label="おと">🔊</button>
+        <button id="btnVoice" class="icon-btn" aria-label="よみあげ">🗣️</button>
+      </div>
+    </header>
+
+    <!-- ディスプレイ -->
+    <section class="display" id="display">
+      <div class="disp-top">
+        <span id="modeBadge" class="badge">DEG</span>
+        <div class="expr-line"><span id="exprLine"></span></div>
+      </div>
+      <div id="mainLine" class="main-line">0</div>
+      <div id="subLine" class="sub-line"></div>
+    </section>
+
+    <!-- タブ -->
+    <nav class="tabs" id="tabs">
+      <button class="tab active" data-tab="basic">🔢 ふつう</button>
+      <button class="tab" data-tab="func">🧪 かんすう</button>
+      <button class="tab" data-tab="fun">✨ ふしぎ</button>
+      <button class="tab" data-tab="hist">📜 りれき</button>
+    </nav>
+
+    <!-- 追加パネル -->
+    <section class="panel" id="panel">
+      <!-- 関数 -->
+      <div class="panel-page page-func">
+        <button class="fkey trig" data-k="sin(">sin</button>
+        <button class="fkey trig" data-k="cos(">cos</button>
+        <button class="fkey trig" data-k="tan(">tan</button>
+        <button class="fkey paren" data-k="(">(</button>
+        <button class="fkey paren" data-k=")">)</button>
+        <button class="fkey mode" data-k="deg" id="degKey">DEG</button>
+        <button class="fkey pow" data-k="sq">x²</button>
+        <button class="fkey pow" data-k="cube">x³</button>
+        <button class="fkey pow" data-k="pow">xʸ</button>
+        <button class="fkey pow" data-k="sqrt(">√</button>
+        <button class="fkey pow" data-k="fact">n!</button>
+        <button class="fkey const" data-k="pi">π</button>
+        <button class="fkey logk" data-k="log(">log</button>
+        <button class="fkey logk" data-k="ln(">ln</button>
+        <button class="fkey const" data-k="e">e</button>
+        <button class="fkey pow" data-k="inv">1/x</button>
+        <button class="fkey pow" data-k="tenpow">10ˣ</button>
+        <button class="fkey ans" data-k="ans">ANS</button>
+      </div>
+
+      <!-- ふしぎ（数あそび） -->
+      <div class="panel-page page-fun">
+        <button class="funkey" data-f="inspect"><span class="fe">🔍</span><span class="fl">しらべる</span></button>
+        <button class="funkey" data-f="prime"><span class="fe">💎</span><span class="fl">そすう？</span></button>
+        <button class="funkey" data-f="factor"><span class="fe">🧩</span><span class="fl">そいんすう</span></button>
+        <button class="funkey" data-f="divisors"><span class="fe">🍰</span><span class="fl">やくすう</span></button>
+        <button class="funkey" data-f="bin"><span class="fe">💡</span><span class="fl">2しんすう</span></button>
+        <button class="funkey" data-f="hex"><span class="fe">🤖</span><span class="fl">16しんすう</span></button>
+        <button class="funkey" data-f="roman"><span class="fe">🏛️</span><span class="fl">ローマ数字</span></button>
+        <button class="funkey" data-f="kanji"><span class="fe">✍️</span><span class="fl">かんすうじ</span></button>
+        <button class="funkey" data-f="table"><span class="fe">📋</span><span class="fl">かけざん表</span></button>
+        <button class="funkey" data-f="speak"><span class="fe">🗣️</span><span class="fl">よみあげ</span></button>
+        <button class="funkey" data-f="roulette"><span class="fe">🎰</span><span class="fl">ルーレット</span></button>
+        <button class="funkey" data-f="trivia"><span class="fe">🌟</span><span class="fl">数のひみつ</span></button>
+      </div>
+
+      <!-- 履歴 -->
+      <div class="panel-page page-hist">
+        <div class="hist-list" id="histList"></div>
+        <button class="hist-clear" id="histClear">🗑️ りれきを ぜんぶけす</button>
+      </div>
+    </section>
+
+    <!-- メインキーパッド -->
+    <section class="keypad" id="keypad">
+      <button class="key k-clear" data-k="clear">AC</button>
+      <button class="key k-back" data-k="back">⌫</button>
+      <button class="key k-op" data-k="%">%</button>
+      <button class="key k-op" data-k="/">÷</button>
+
+      <button class="key k-num" data-k="7">7</button>
+      <button class="key k-num" data-k="8">8</button>
+      <button class="key k-num" data-k="9">9</button>
+      <button class="key k-op" data-k="*">×</button>
+
+      <button class="key k-num" data-k="4">4</button>
+      <button class="key k-num" data-k="5">5</button>
+      <button class="key k-num" data-k="6">6</button>
+      <button class="key k-op" data-k="-">−</button>
+
+      <button class="key k-num" data-k="1">1</button>
+      <button class="key k-num" data-k="2">2</button>
+      <button class="key k-num" data-k="3">3</button>
+      <button class="key k-op" data-k="+">+</button>
+
+      <button class="key k-num" data-k="0">0</button>
+      <button class="key k-sub" data-k="00">00</button>
+      <button class="key k-sub" data-k=".">.</button>
+      <button class="key k-eq" data-k="=">=</button>
+    </section>
+  </div>
+
+  <!-- 結果カード（ポップアップ） -->
+  <div id="card" class="card-overlay" hidden>
+    <div class="card" role="dialog" aria-modal="true">
+      <h2 class="card-title" id="cardTitle"></h2>
+      <div class="card-body" id="cardBody"></div>
+      <div class="card-actions" id="cardActions"></div>
+    </div>
+  </div>
+
+  <script src="js/calc.js"></script>
+  <script src="js/numberfun.js"></script>
+  <script src="js/sound.js"></script>
+  <script src="js/effects.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
