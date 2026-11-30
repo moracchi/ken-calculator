@@ -1,5 +1,5 @@
 /**
- * けんちゃん専用計算機 メインロジック
+ * けんちゃん専用計算機 メインロジック（45桁対応版）
  */
 (function () {
   'use strict';
@@ -23,8 +23,11 @@
   };
 
   const DIGIT_COLORS = ['#ff4f84', '#ff6a3d', '#ffa41b', '#e5c800', '#34c759', '#18c2a5', '#1a9bf0', '#4f6bff', '#8a5cff', '#d34cf0'];
-  const F = (n) => Calc.format(n);
-  const MAX_TOKENS = 80;
+  const F = (r) => Calc.format(r);
+  const FB = (bi) => Calc.format(Calc.make(bi));
+  const MAX_DIGITS = 45;     // 1つの数字で入力できる最大けた数（整数も小数も45けた）
+  const MAX_TOKENS = 160;    // 1つの式で入力できる最大トークン数
+  const BIN_HEX_LIMIT = 10n ** 60n;
 
   /* ---------- キーの定義 ---------- */
   // v: 計算用の内部表記 / d: 画面表示 / kind: 種類
@@ -57,20 +60,23 @@
     'かんぺき！', 'ばっちり！', 'けんちゃん てんさい！', 'いいかんじ！', 'すごいすごい！',
   ];
   const MASCOT_TALK = [
-    'ぼく カズくん！ 数字が だいすき！', '0 は インドで うまれたんだって', 'π は ずーっと つづくよ 3.14159…',
+    'ぼく カズくん！ 数字が だいすき！', '0 は インドで うまれたんだって', 'π は 45けた まで 見えるよ！',
     '1億 は 1 のあとに 0 が 8こ！', 'そすうは むげんに あるんだよ', '9 × 9 = 81！',
     '2 は ゆいいつの ぐうすうの そすう！', '数字キーを おすと ドレミが なるよ♪',
     '「ふしぎ」タブで 数を しらべてみて！', '777 を つくると いいこと あるかも…？',
+    '2^100 を けいさん してみて！', '⌫ を ながおしすると ずーっと けせるよ',
   ];
 
   /* ---------- 状態 ---------- */
   const state = {
     tokens: [],
     justEvaluated: false,
-    lastResult: null,
+    lastResult: null, // Calc の分数 {n: bigint, d: bigint}
     deg: true,
     tab: 'basic',
     busy: false,
+    cardOpen: false,
+    subAction: null,
     history: store.get('ken-history', []),
     voice: store.get('ken-voice', false),
   };
@@ -78,10 +84,13 @@
   /* ---------- 要素 ---------- */
   const els = {
     display: $('#display'),
+    mainBox: $('#mainBox'),
     main: $('#mainLine'),
     expr: $('#exprLine'),
     sub: $('#subLine'),
     badge: $('#modeBadge'),
+    digitBadge: $('#digitBadge'),
+    btnCopy: $('#btnCopy'),
     degKey: $('#degKey'),
     bubble: $('#bubble'),
     mascot: $('#mascot'),
@@ -99,6 +108,52 @@
   const wideMQ = window.matchMedia('(min-width: 900px) and (min-aspect-ratio: 5/4)');
 
   /* =========================================================
+     表示用の整形
+     ========================================================= */
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+  /**
+   * 文字列を見やすく折り返せるHTMLにする
+   * - カンマの後ろに <wbr> を入れて、3けたの途中で割れないようにする
+   * - 小数点以下は 5けたごとにうすく区切る（コピー時に空白は入らない）
+   * - 指数（×10⁴⁵）は途中で割れないようにまとめる
+   */
+  function formatHtml(str) {
+    const parts = [];
+    const re = /×10[⁰¹²³⁴⁵⁶⁷⁸⁹⁻]+|\.\d*|,|[+−×÷^]/g;
+    let last = 0;
+    let m;
+    while ((m = re.exec(str))) {
+      if (m.index > last) parts.push(esc(str.slice(last, m.index)));
+      const tok = m[0];
+      if (tok.startsWith('×10')) {
+        parts.push(`<wbr><span class="exp">${esc(tok)}</span>`);
+      } else if (tok === ',') {
+        parts.push(',<wbr>');
+      } else if (tok[0] === '.') {
+        const fp = tok.slice(1);
+        parts.push('<span class="dot">.</span>');
+        if (fp) {
+          const chunks = fp.match(/.{1,5}/g) || [];
+          parts.push(chunks.map((c, idx) => `<span class="${idx ? 'dg dg-sp' : 'dg'}">${c}</span>`).join('<wbr>'));
+        }
+      } else {
+        parts.push((m.index > 0 ? '<wbr>' : '') + esc(tok));
+      }
+      last = re.lastIndex;
+    }
+    if (last < str.length) parts.push(esc(str.slice(last)));
+    return parts.join('');
+  }
+
+  /** カード内の大きな数字の文字サイズクラスをえらぶ */
+  function answerSizeClass(str) {
+    if (str.length > 26) return 'xs';
+    if (str.length > 12) return 'sm';
+    return '';
+  }
+
+  /* =========================================================
      入力まわり
      ========================================================= */
   const lastTok = () => state.tokens[state.tokens.length - 1];
@@ -108,9 +163,10 @@
     const m = internal().match(/[0-9.]+$/);
     return m ? m[0] : '';
   };
-  const literal = (n) => ({ v: `{${n}}`, d: F(n), kind: 'num' });
+  const segDigitCount = (seg) => (seg.startsWith('0.') ? seg.slice(2) : seg.replace('.', '')).length;
+  const literal = (r) => ({ v: `{${Calc.serialize(r)}}`, d: F(r), kind: 'num' });
 
-  /** 表示用に、入力中の数字にカンマを入れる */
+  /** 表示用に、入力中の数字の整数部分にカンマを入れる */
   function pretty(s) {
     return s.replace(/\d+(\.\d*)?/g, (m) => {
       const [a, b] = m.split('.');
@@ -131,7 +187,7 @@
   function inputDigit(d) {
     if (state.justEvaluated) startFresh();
     const seg = curNumberSeg();
-    if (seg.replace('.', '').length >= 15 || state.tokens.length >= MAX_TOKENS) return false;
+    if (segDigitCount(seg) >= MAX_DIGITS || state.tokens.length >= MAX_TOKENS) return false;
     const lt = lastTok();
     if (seg === '0' && lt && lt.v === '0') state.tokens.pop(); // 先頭の 0 をおきかえる
     state.tokens.push({ v: d, d, kind: 'num' });
@@ -143,7 +199,9 @@
     const seg = curNumberSeg();
     if (seg === '0') return false;
     if (seg === '') return inputDigit('0');
-    if (seg.replace('.', '').length >= 14 || state.tokens.length >= MAX_TOKENS) return false;
+    const rem = MAX_DIGITS - segDigitCount(seg);
+    if (rem <= 0 || state.tokens.length >= MAX_TOKENS) return false;
+    if (rem === 1) return inputDigit('0');
     state.tokens.push({ v: '00', d: '00', kind: 'num' });
     return true;
   }
@@ -243,21 +301,32 @@
   function clearAll() {
     startFresh();
     els.expr.textContent = '';
-    els.sub.textContent = '';
-    els.sub.className = 'sub-line';
+    setSub('', null);
+    if ('speechSynthesis' in window) speechSynthesis.cancel();
   }
 
   /** 式の文字列をトークン列にして読み込む（豆知識の「けいさんしてみる」用） */
   function loadExpr(str) {
     startFresh();
+    const funcKeys = ['sqrt(', 'sin(', 'cos(', 'tan(', 'log(', 'ln('];
     let i = 0;
     while (i < str.length) {
+      const fn = funcKeys.find((f) => str.startsWith(f, i));
+      if (fn) {
+        state.tokens.push({ ...KEYMAP[fn] });
+        i += fn.length;
+        continue;
+      }
+      if (str.startsWith('pi', i)) {
+        state.tokens.push({ ...KEYMAP.pi });
+        i += 2;
+        continue;
+      }
       const c = str[i];
       if (/[0-9]/.test(c)) state.tokens.push({ v: c, d: c, kind: 'num' });
       else if (c === '.') state.tokens.push({ v: '.', d: '.', kind: 'num' });
       else if (c === '^') state.tokens.push({ ...KEYMAP.pow });
       else if (c === '!') state.tokens.push({ ...KEYMAP.fact });
-      else if (str.startsWith('pi', i)) { state.tokens.push({ ...KEYMAP.pi }); i++; }
       else if (KEYMAP[c]) state.tokens.push({ ...KEYMAP[c] });
       i++;
     }
@@ -266,23 +335,101 @@
   }
 
   /* =========================================================
-     表示
+     表示・自動折り返し・桁数バッジ
      ========================================================= */
+  function setSub(text, action, isError) {
+    state.subAction = action || null;
+    els.sub.textContent = text;
+    els.sub.className = 'sub-line' + (isError ? ' error' : '') + (action ? ' clickable' : '');
+  }
+
+  /** 桁数バッジを更新する */
+  function updateDigitBadge(r) {
+    let label = '';
+    if (r) {
+      if (Calc.isInt(r)) {
+        const len = Calc.intDigits(r);
+        if (len >= 4) {
+          const a = r.n < 0n ? -r.n : r.n;
+          const tu = NumFun.topUnit(a);
+          label = `${len}けた` + (tu && tu.k ? `・${tu.k}` : len > 72 ? '・超大きい' : '');
+        }
+      } else {
+        const s = F(r);
+        if (!s.includes('×10')) {
+          const [ip, fp = ''] = s.replace(/[−,]/g, '').split('.');
+          if (fp.length >= 4 && ip === '0') label = `小数${fp.length}けた`;
+          else if (fp.length >= 4) label = `小数${fp.length}けた`;
+          else if (ip.length >= 4) label = `${ip.length}けた`;
+        } else {
+          const exp = s.split('×10')[1] || '';
+          label = `10${exp}`;
+        }
+      }
+    } else if (state.tokens.length) {
+      const seg = curNumberSeg();
+      if (seg.includes('.')) {
+        const [ip, fp] = seg.split('.');
+        if (fp.length >= 4) label = `小数${fp.length}けた`;
+        else if (ip.length >= 4) label = `${ip.length}けた`;
+      } else if (seg.length >= 4) {
+        label = `${seg.length}けた`;
+      }
+    }
+    els.digitBadge.textContent = label;
+    els.digitBadge.hidden = !label;
+  }
+
+  /** コピーボタンの表示を切り替える */
+  function updateCopyBtn() {
+    const hasVal = state.justEvaluated || state.tokens.length > 0;
+    els.btnCopy.hidden = !hasVal;
+  }
+
+  /** 1行に収まれば大きく1行、長ければ見やすく複数行に折り返して文字サイズを合わせる */
   function fitMain() {
     const el = els.main;
-    let size = Math.max(34, Math.min(112, els.display.clientHeight * 0.4));
+    const box = els.mainBox;
+    const boxW = box.clientWidth;
+    const boxH = box.clientHeight;
+    if (!boxW || !boxH) {
+      el.style.fontSize = '48px';
+      return;
+    }
+
+    // 1. まず1行でおさまるか試す
+    el.classList.remove('wrap');
+    const maxSize = Math.max(32, Math.min(96, Math.floor(boxH * 0.72)));
+    const wrapThreshold = Math.max(24, Math.min(36, Math.floor(boxH * 0.34)));
+    let size = maxSize;
     el.style.fontSize = size + 'px';
-    while (el.scrollWidth > el.clientWidth + 1 && size > 22) {
-      size -= 3;
+    while (el.scrollWidth > boxW + 1 && size > wrapThreshold) {
+      size -= 2;
       el.style.fontSize = size + 'px';
     }
-    el.scrollLeft = el.scrollWidth;
+
+    // 2. まだはみ出すなら複数行に折り返す
+    if (el.scrollWidth > boxW + 1) {
+      el.classList.add('wrap');
+      size = Math.max(20, Math.min(44, Math.floor(boxH * 0.44)));
+      el.style.fontSize = size + 'px';
+      while ((el.scrollHeight > boxH + 2 || el.scrollWidth > boxW + 2) && size > 15) {
+        size -= 2;
+        el.style.fontSize = size + 'px';
+      }
+      box.scrollTop = box.scrollHeight;
+    } else {
+      box.scrollTop = 0;
+    }
   }
 
   function render() {
     if (state.justEvaluated) return;
-    els.main.textContent = displayText() || '0';
+    const txt = displayText() || '0';
+    els.main.innerHTML = formatHtml(txt);
     els.main.classList.remove('result', 'rainbow', 'pop');
+    updateDigitBadge(null);
+    updateCopyBtn();
     fitMain();
 
     // 入力中の「こたえの予想」
@@ -295,8 +442,7 @@
         preview = '= ' + F(Calc.evaluate(iv, { deg: state.deg }));
       } catch (e) { /* 途中の式なので何もしない */ }
     }
-    els.sub.textContent = preview;
-    els.sub.className = 'sub-line';
+    setSub(preview, null);
   }
 
   function restartAnim(el, cls) {
@@ -310,21 +456,30 @@
     state.justEvaluated = true;
     state.tokens = [];
     els.expr.textContent = exprText;
-    els.main.textContent = F(r);
+    els.main.innerHTML = formatHtml(F(r));
     els.main.classList.remove('rainbow');
     els.main.classList.add('result');
     restartAnim(els.main, 'pop');
+    updateDigitBadge(r);
+    updateCopyBtn();
     fitMain();
+
     const ms = NumFun.toManShin(r);
-    els.sub.textContent = ms ? 'よみかた： ' + ms : '';
-    els.sub.className = 'sub-line';
+    if (ms) {
+      setSub('よみかた： ' + ms, () => FUN.kanji(r));
+    } else if (Calc.isInt(r) && Calc.intDigits(r) >= 73) {
+      setSub(`${Calc.intDigits(r)}けた！ むりょうたいすう より 大きい数`, () => FUN.inspect(r));
+    } else if (!Calc.isInt(r) && r.d <= 10000n) {
+      setSub(`分数にすると： ${r.n} / ${r.d}`, () => FUN.inspect(r));
+    } else {
+      setSub('', null);
+    }
   }
 
   function showError(msg) {
     Sound.error();
     restartAnim(els.display, 'shake');
-    els.sub.textContent = '⚠️ ' + msg;
-    els.sub.className = 'sub-line error';
+    setSub('⚠️ ' + msg, null, true);
     mascotSay(msg, 'sad');
     vibrate([30, 40, 30]);
   }
@@ -347,8 +502,6 @@
       showError(e.message || 'けいさん できないよ');
       return;
     }
-    r = Number(r.toPrecision(15));
-    if (Object.is(r, -0)) r = 0;
     showResult(r, exprText + ' =');
     addHistory(exprText, r);
     celebrate(r);
@@ -360,7 +513,7 @@
     const rect = els.display.getBoundingClientRect();
     const cx = rect.left + rect.width * 0.7;
     const cy = rect.top + rect.height * 0.6;
-    const glyphs = F(r).replace(/[^0-9]/g, '').split('');
+    const glyphs = F(r).replace(/[^0-9]/g, '').slice(0, 20).split('');
     const sp = quiet ? null : NumFun.special(r);
 
     if (!sp || sp.level === 0) {
@@ -430,6 +583,9 @@
       Sound.nope();
       if (btn) restartAnim(btn, 'nope');
       if (k === 'ans') mascotSay('まだ こたえが ないよ', 'sad', 1800);
+      else if (/^[0-9]$|^00$/.test(k) && segDigitCount(curNumberSeg()) >= MAX_DIGITS) {
+        mascotSay(`ひとつの数は ${MAX_DIGITS}けた まで だよ`, 'sad', 1800);
+      }
       return;
     }
 
@@ -476,24 +632,47 @@
   }
 
   function bindKeys() {
+    let holdTimer = null;
+    let repeatTimer = null;
+    const stopRepeat = () => {
+      clearTimeout(holdTimer);
+      clearInterval(repeatTimer);
+      holdTimer = null;
+      repeatTimer = null;
+    };
+
     $$('[data-k]').forEach((btn) => {
       btn.addEventListener('pointerdown', (e) => {
         e.preventDefault();
         btn.classList.add('pressed');
         FX.ripple(btn, e.clientX, e.clientY);
         pressKey(btn.dataset.k, btn);
+        // ⌫ を長押しすると連続で消せる
+        if (btn.dataset.k === 'back') {
+          stopRepeat();
+          holdTimer = setTimeout(() => {
+            repeatTimer = setInterval(() => {
+              if (!back()) { stopRepeat(); return; }
+              Sound.back();
+              render();
+            }, 65);
+          }, 380);
+        }
       });
-      const up = () => btn.classList.remove('pressed');
+      const up = () => {
+        btn.classList.remove('pressed');
+        if (btn.dataset.k === 'back') stopRepeat();
+      };
       ['pointerup', 'pointerleave', 'pointercancel'].forEach((t) => btn.addEventListener(t, up));
     });
 
-    // パソコンのキーボードでも使えるように
+    // パソコン・iPad外付けキーボードでも使えるように
     const KB = {
       '+': '+', '-': '-', '*': '*', 'x': '*', '/': '/', '%': '%', '^': 'pow', '(': '(', ')': ')', '!': 'fact',
       '.': '.', 'Enter': '=', '=': '=', 'Backspace': 'back', 'Escape': 'clear', 'Delete': 'clear',
     };
     document.addEventListener('keydown', (e) => {
-      if (!els.card.hidden) {
+      if (state.cardOpen) {
         if (e.key === 'Escape' || e.key === 'Enter') closeCard();
         return;
       }
@@ -509,6 +688,32 @@
         setTimeout(() => visible.classList.remove('pressed'), 120);
       }
       pressKey(k, visible);
+    });
+
+    // 貼り付け（ペースト）で数字を入れられる
+    document.addEventListener('paste', (e) => {
+      if (state.cardOpen || state.busy) return;
+      const raw = (e.clipboardData && e.clipboardData.getData('text')) || '';
+      const norm = raw
+        .replace(/[０-９]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xfee0))
+        .replace(/[，,\s_]/g, '')
+        .replace(/[−ー―]/g, '-')
+        .replace(/．/g, '.');
+      if (!/^-?\d+(\.\d+)?$/.test(norm)) return;
+      e.preventDefault();
+      if (state.justEvaluated) startFresh();
+      if (norm[0] === '-') inputKey('-');
+      const body = norm[0] === '-' ? norm.slice(1) : norm;
+      let inserted = 0;
+      for (const ch of body) {
+        const ok = ch === '.' ? inputDot() : inputDigit(ch);
+        if (ok) inserted++;
+      }
+      if (inserted) {
+        Sound.pop();
+        render();
+        mascotSay('はりつけたよ！', 'happy', 1600);
+      }
     });
   }
 
@@ -564,12 +769,10 @@
   }
 
   /* =========================================================
-     履歴
+     履歴（旧バージョンの数値データとも互換）
      ========================================================= */
-  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-
   function addHistory(exprText, r) {
-    state.history.unshift({ e: exprText, r, t: F(r) });
+    state.history.unshift({ e: exprText, r: Calc.serialize(r), t: F(r) });
     if (state.history.length > 50) state.history.length = 50;
     store.set('ken-history', state.history);
     renderHistory();
@@ -581,7 +784,10 @@
       return;
     }
     els.histList.innerHTML = state.history
-      .map((h, i) => `<button class="hist-item" data-i="${i}"><span class="he">${esc(h.e)} =</span><span class="hr">${esc(h.t)}</span></button>`)
+      .map((h, i) => {
+        const longCls = String(h.t).length > 18 ? ' long' : '';
+        return `<button class="hist-item" data-i="${i}"><span class="he">${esc(h.e)} =</span><span class="hr${longCls}">${formatHtml(String(h.t))}</span></button>`;
+      })
       .join('');
   }
 
@@ -591,9 +797,14 @@
       if (!b || state.busy) return;
       const h = state.history[Number(b.dataset.i)];
       if (!h) return;
-      showResult(h.r, h.e + ' =');
-      Sound.pop();
-      mascotSay('りれきから よびだしたよ！', 'happy', 1800);
+      try {
+        const val = Calc.parse(h.r);
+        showResult(val, h.e + ' =');
+        Sound.pop();
+        mascotSay('りれきから よびだしたよ！', 'happy', 1800);
+      } catch (err) {
+        showError('りれきを よみこめなかったよ');
+      }
     });
 
     let confirmTimer = null;
@@ -626,6 +837,7 @@
   let closeTimer = null;
   function openCard(title, html, actions = []) {
     clearTimeout(closeTimer);
+    state.cardOpen = true;
     els.cardTitle.textContent = title;
     els.cardBody.innerHTML = html;
     els.cardActions.innerHTML = '';
@@ -648,7 +860,8 @@
   }
 
   function closeCard() {
-    if (els.card.hidden) return;
+    if (!state.cardOpen) return;
+    state.cardOpen = false;
     els.card.classList.remove('show');
     Sound.back();
     closeTimer = setTimeout(() => { els.card.hidden = true; }, 230);
@@ -660,39 +873,43 @@
   const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
   const chip = (text, i) => `<span class="chip" style="--cc:${DIGIT_COLORS[i % 10]};--d:${Math.min(i, 40) * 0.03}s">${text}</span>`;
 
-  /** いまの数（答え or 入力中の式の値） */
+  /** いまの数（Calc の分数オブジェクト） */
   function currentValue() {
     if (state.justEvaluated) return state.lastResult;
     if (state.tokens.length) {
       try {
-        return Number(Calc.evaluate(internal(), { deg: state.deg }).toPrecision(15));
+        return Calc.evaluate(internal(), { deg: state.deg });
       } catch (e) {
         return null;
       }
     }
-    return state.lastResult != null ? state.lastResult : 0;
+    return state.lastResult != null ? state.lastResult : Calc.ZERO;
   }
 
-  function needInt(v, min, max, what) {
-    if (!Number.isInteger(v) || v < min) {
-      mascotSay(`${what || (min >= 1 ? '1いじょうの せいすう' : '0いじょうの せいすう')}で ためしてね`, 'sad');
+  /** 整数かチェックして BigInt を返す（ダメなら null） */
+  function needInt(r, minBig, maxBig, what) {
+    if (!Calc.isInt(r) || r.n < minBig) {
+      mascotSay(`${what || (minBig >= 1n ? '1いじょうの せいすう' : '0いじょうの せいすう')}で ためしてね`, 'sad');
       Sound.nope();
-      return false;
+      return null;
     }
-    if (v > max) {
-      mascotSay(`${F(max)} までの 数で ためしてね`, 'sad');
+    if (r.n > maxBig) {
+      const limDigits = maxBig.toString().length;
+      const msg = limDigits > 12 ? `${limDigits - 1}けた までの 数で ためしてね` : `${FB(maxBig)} までの 数で ためしてね`;
+      mascotSay(msg, 'sad');
       Sound.nope();
-      return false;
+      return null;
     }
-    return true;
+    return r.n;
   }
 
   const FUN = {
-    inspect(v) {
-      const p = NumFun.properties(v);
+    inspect(r) {
+      const p = NumFun.properties(r);
       const yes = p.items.filter((x) => x.yes).length;
+      const s = F(r);
       const html =
-        `<div class="big-answer">${F(v)}</div>` +
+        `<div class="big-answer ${answerSizeClass(s)}">${formatHtml(s)}</div>` +
         (p.note ? `<p class="note">${esc(p.note)}</p>` : '') +
         `<div class="props">` +
         p.items.map((x, i) => `<div class="prop ${x.yes ? 'yes' : ''}" style="--d:${i * 0.04}s"><div class="pk">${x.yes ? '✨ ' : ''}${esc(x.k)}</div><div class="pv">${esc(x.v)}</div></div>`).join('') +
@@ -706,114 +923,161 @@
       }
     },
 
-    prime(v) {
-      if (!needInt(v, 0, NumFun.PRIME_LIMIT)) return;
+    prime(r) {
+      const v = needInt(r, 0n, NumFun.PRIME_LIMIT);
+      if (v === null) return;
+      const s = FB(v);
       const next = NumFun.nextPrime(v);
       const prev = NumFun.prevPrime(v);
-      const around = `<div class="kv"><span class="k">まえの そすう</span><span class="v">${prev ? F(prev) : 'なし'}</span><span class="k">つぎの そすう</span><span class="v">${F(next)}</span></div>`;
+      const around = `<div class="kv"><span class="k">まえの そすう</span><span class="v">${prev !== null ? FB(prev) : 'なし'}</span><span class="k">つぎの そすう</span><span class="v">${FB(next)}</span></div>`;
       if (NumFun.isPrime(v)) {
-        openCard('💎 そすう チェック', `<div class="big-answer">${F(v)}</div><div class="verdict yes">⭕ そすう！</div><p>1 と ${F(v)} でしか わりきれない <b>とくべつな数</b> だよ</p>${around}`);
+        openCard('💎 そすう チェック',
+          `<div class="big-answer ${answerSizeClass(s)}">${formatHtml(s)}</div><div class="verdict yes">⭕ そすう！</div>` +
+          `<p>1 と ${s} でしか わりきれない <b>とくべつな数</b> だよ</p>${around}`);
         setTimeout(() => { Sound.fanfare(); FX.confetti(1); }, 150);
         mascotSay('そすう はっけん！ やったね！', 'wow');
-      } else if (v < 2) {
-        openCard('💎 そすう チェック', `<div class="big-answer">${F(v)}</div><div class="verdict no">❌ そすうじゃない</div><p>そすうは <b>2いじょう</b> の数で きまるんだ</p>${around}`);
+      } else if (v < 2n) {
+        openCard('💎 そすう チェック',
+          `<div class="big-answer">${s}</div><div class="verdict no">❌ そすうじゃない</div>` +
+          `<p>そすうは <b>2いじょう</b> の数で きまるんだ</p>${around}`);
         mascotSay('0 と 1 は そすうじゃ ないんだ', 'happy');
       } else {
-        const p = NumFun.factorize(v)[0][0];
-        openCard('💎 そすう チェック', `<div class="big-answer">${F(v)}</div><div class="verdict no">❌ そすうじゃない</div><p>${F(v)} = <b>${F(p)}</b> × <b>${F(v / p)}</b> で わりきれるよ</p>${around}`);
+        const res = NumFun.factorize(v, 500);
+        const firstP = res.factors.length ? res.factors[0][0] : null;
+        const desc = firstP
+          ? `<p>${s} = <b>${FB(firstP)}</b> × <b>${FB(v / firstP)}</b> で わりきれるよ</p>`
+          : `<p>1 と じぶん いがいにも わりきれる数が あるよ（大きすぎて さがし中！）</p>`;
+        openCard('💎 そすう チェック',
+          `<div class="big-answer ${answerSizeClass(s)}">${formatHtml(s)}</div><div class="verdict no">❌ そすうじゃない</div>${desc}${around}`);
         mascotSay('おしい！ でも つぎの そすうは ちかいよ', 'happy');
       }
     },
 
-    factor(v) {
-      if (!needInt(v, 2, NumFun.PRIME_LIMIT, '2いじょうの せいすう')) return;
-      const f = NumFun.factorize(v);
-      const expr = f.map(([p, e]) => F(p) + (e > 1 ? Calc.toSuperscript(e) : '')).join(' × ');
+    factor(r) {
+      const v = needInt(r, 2n, NumFun.FACTOR_LIMIT, '2いじょうの せいすう');
+      if (v === null) return;
+      const s = FB(v);
+      const res = NumFun.factorize(v, 1000);
+      const exprParts = res.factors.map(([p, e]) => FB(p) + (e > 1 ? Calc.toSuperscript(e) : ''));
+      res.unknown.forEach((u) => exprParts.push(`(${FB(u)}?)`));
       const list = [];
-      f.forEach(([p, e]) => { for (let i = 0; i < e; i++) list.push(F(p)); });
-      const chips = list.slice(0, 60).map((t, i) => chip(t, i)).join(' ');
-      const isP = f.length === 1 && f[0][1] === 1;
+      res.factors.forEach(([p, e]) => { for (let i = 0; i < e && list.length < 60; i++) list.push(FB(p)); });
+      const chips = list.map((t, i) => chip(t, i)).join(' ');
+      const isP = res.complete && res.factors.length === 1 && res.factors[0][1] === 1;
+      const note = !res.complete
+        ? 'すごく 大きい数だから、わかった ところまで わけたよ！'
+        : isP
+          ? 'そすう だから これいじょう わけられない！'
+          : 'そすう（これいじょう わけられない数）の かけざんに したよ';
       openCard('🧩 そいんすう ぶんかい',
-        `<div class="big-answer sm">${F(v)}</div><div class="eq">= ${expr}</div><div class="chips">${chips}</div>` +
-        `<p class="note">${isP ? 'そすう だから これいじょう わけられない！' : 'そすう（これいじょう わけられない数）の かけざんに したよ'}</p>`);
-      mascotSay(isP ? 'これは そすう だね！' : `${list.length}この そすうで できてるよ！`, isP ? 'wow' : 'happy');
+        `<div class="big-answer ${answerSizeClass(s) || 'sm'}">${formatHtml(s)}</div>` +
+        `<div class="eq">= ${exprParts.join(' × ')}</div>` +
+        (chips ? `<div class="chips">${chips}${res.unknown.length ? ' …' : ''}</div>` : '') +
+        `<p class="note">${note}</p>`);
+      mascotSay(!res.complete ? 'むずかしい数だね！' : isP ? 'これは そすう だね！' : `${list.length}この そすうで できてるよ！`, isP ? 'wow' : 'happy');
     },
 
-    divisors(v) {
-      if (!needInt(v, 1, NumFun.PRIME_LIMIT)) return;
-      const ds = NumFun.divisors(v);
-      const shown = ds.slice(0, 300);
-      let pairs = '';
-      if (ds.length <= 40) {
-        const half = Math.ceil(ds.length / 2);
-        pairs = '<p class="note">かけざんの ペア</p><div class="chips">' +
-          ds.slice(0, half).map((d, i) => chip(`${F(d)} × ${F(v / d)}`, i + 3)).join('') + '</div>';
+    divisors(r) {
+      const v = needInt(r, 1n, NumFun.FACTOR_LIMIT);
+      if (v === null) return;
+      const s = FB(v);
+      const res = v === 1n ? { factors: [], complete: true, unknown: [] } : NumFun.factorize(v, 1000);
+      if (!res.complete) {
+        openCard('🍰 やくすう',
+          `<div class="big-answer ${answerSizeClass(s) || 'sm'}">${formatHtml(s)}</div>` +
+          `<p>この数は 大きくて むずかしすぎて、やくすうを ぜんぶ さがせなかったよ</p>`);
+        mascotSay('ちょう むずかしい 数だね！', 'wow');
+        return;
       }
-      openCard('🍰 やくすう',
-        `<div class="big-answer sm">${F(v)}</div><p>わりきれる数（やくすう）は <b>${ds.length}こ</b></p>` +
-        `<div class="chips">${shown.map((d, i) => chip(F(d), i)).join('')}${ds.length > 300 ? ' …' : ''}</div>${pairs}`);
-      mascotSay(`やくすうは ${ds.length}こ あったよ！`, 'happy');
+      const total = NumFun.divisorCount(res.factors);
+      let body = `<div class="big-answer ${answerSizeClass(s) || 'sm'}">${formatHtml(s)}</div><p>わりきれる数（やくすう）は <b>${FB(total)}こ</b></p>`;
+      if (total <= 5000n) {
+        const ds = NumFun.divisorsFrom(res.factors);
+        const shown = ds.slice(0, 300);
+        body += `<div class="chips">${shown.map((d, i) => chip(FB(d), i)).join('')}${ds.length > 300 ? ' …' : ''}</div>`;
+        if (ds.length <= 40) {
+          const half = Math.ceil(ds.length / 2);
+          body += '<p class="note">かけざんの ペア</p><div class="chips">' +
+            ds.slice(0, half).map((d, i) => chip(`${FB(d)} × ${FB(v / d)}`, i + 3)).join('') + '</div>';
+        }
+      } else {
+        body += `<p class="note">やくすうが 多すぎて ぜんぶは ならべられないよ！ すごい！</p>`;
+      }
+      openCard('🍰 やくすう', body);
+      mascotSay(`やくすうは ${FB(total)}こ あったよ！`, 'happy');
     },
 
-    bin(v) {
-      if (!needInt(v, 0, NumFun.MAX_SAFE)) return;
+    bin(r) {
+      const v = needInt(r, 0n, BIN_HEX_LIMIT);
+      if (v === null) return;
+      const s = FB(v);
       const raw = v.toString(2);
       const padded = raw.padStart(Math.ceil(raw.length / 4) * 4, '0');
       const groups = padded.match(/.{4}/g);
-      let idx = 0;
-      const bits = groups.map((g) => `<div class="bit-group">${g.split('').map((ch) => `<span class="bit ${ch === '1' ? 'on' : ''}" style="--d:${(idx++) * 0.02}s"></span>`).join('')}</div>`).join('');
+      let bitsHtml = '';
+      if (raw.length <= 128) {
+        let idx = 0;
+        bitsHtml = `<div class="bits">${groups.map((g) => `<div class="bit-group">${g.split('').map((ch) => `<span class="bit ${ch === '1' ? 'on' : ''}" style="--d:${Math.min(idx++, 60) * 0.015}s"></span>`).join('')}</div>`).join('')}</div>`;
+      }
+      const note = raw.length <= 128
+        ? '2しんすうは 0 と 1 だけで あらわす数。コンピューターの ことば だよ！<br>ひかっている ライトが「1」だよ'
+        : `${raw.length}けたの ながーい 2しんすう！ コンピューターの ことば だよ`;
       openCard('💡 2しんすう',
-        `<div class="big-answer sm">${F(v)}</div><div class="eq">= ${groups.join(' ')}</div><div class="bits">${bits}</div>` +
-        `<p class="note">2しんすうは 0 と 1 だけで あらわす数。コンピューターの ことば だよ！<br>ひかっている ライトが「1」だよ</p>`);
+        `<div class="big-answer ${answerSizeClass(s) || 'sm'}">${formatHtml(s)}</div><div class="eq" style="${groups.length > 8 ? 'font-size:clamp(14px,2.5vmin,22px)' : ''}">= ${groups.join(' ')}</div>${bitsHtml}<p class="note">${note}</p>`);
       mascotSay(`${raw.length}けたの 2しんすう に なったよ`, 'happy');
     },
 
-    hex(v) {
-      if (!needInt(v, 0, NumFun.MAX_SAFE)) return;
+    hex(r) {
+      const v = needInt(r, 0n, BIN_HEX_LIMIT);
+      if (v === null) return;
       const hex = v.toString(16).toUpperCase();
       openCard('🤖 16しんすう',
-        `<div class="big-answer mono">${hex}</div>` +
-        `<div class="kv"><span class="k">10しんすう</span><span class="v">${F(v)}</span><span class="k">16しんすう</span><span class="v">${hex}</span><span class="k">8しんすう</span><span class="v">${v.toString(8)}</span><span class="k">2しんすう</span><span class="v">${v.toString(2)}</span></div>` +
+        `<div class="big-answer mono ${answerSizeClass(hex)}">${hex}</div>` +
+        `<div class="kv"><span class="k">10しんすう</span><span class="v">${FB(v)}</span><span class="k">16しんすう</span><span class="v">${hex}</span><span class="k">8しんすう</span><span class="v">${v.toString(8)}</span><span class="k">2しんすう</span><span class="v">${v.toString(2)}</span></div>` +
         `<p class="note">16しんすうは 0〜9 と A〜F の 16この もじで あらわすよ<br>A=10, B=11, C=12, D=13, E=14, F=15</p>`);
       mascotSay('ロボットの ことばみたい！', 'happy');
     },
 
-    roman(v) {
-      if (!needInt(v, 1, 3999)) return;
-      const r = NumFun.toRoman(v);
-      const chips = r.parts.map(([n, s], i) => chip(`${s} = ${n}`, i)).join('');
+    roman(r) {
+      const v = needInt(r, 1n, 3999n);
+      if (v === null) return;
+      const ro = NumFun.toRoman(v);
+      const chips = ro.parts.map(([n, s], i) => chip(`${s} = ${n}`, i)).join('');
       openCard('🏛️ ローマ数字',
-        `<div class="big-answer">${r.text}</div><div class="chips">${chips}</div>` +
+        `<div class="big-answer">${ro.text}</div><div class="chips">${chips}</div>` +
         `<p class="note">I=1, V=5, X=10, L=50, C=100, D=500, M=1000<br>ローマ数字には 0 が ないんだよ</p>`);
       mascotSay('むかしの ローマの 数字だよ！', 'happy');
     },
 
-    kanji(v) {
-      if (!needInt(v, 0, NumFun.MAX_SAFE)) return;
+    kanji(r) {
+      const v = needInt(r, 0n, NumFun.KANJI_LIMIT - 1n);
+      if (v === null) return;
       const kan = NumFun.toKanji(v);
       const yomi = NumFun.toYomi(v);
       const ms = NumFun.toManShin(v);
       openCard('✍️ かんすうじ',
-        `<div class="big-answer ${kan.length > 10 ? 'sm' : ''}">${kan}</div><div class="yomi">${yomi}</div>` +
-        `<div class="kv"><span class="k">すうじ</span><span class="v">${F(v)}</span>${ms ? `<span class="k">まぜがき</span><span class="v">${ms}</span>` : ''}</div>`,
-        [{ label: '🗣️ よみあげる', fn: () => speak(v) }]);
+        `<div class="big-answer ${answerSizeClass(kan)}">${kan}</div><div class="yomi">${yomi}</div>` +
+        `<div class="kv"><span class="k">すうじ</span><span class="v">${FB(v)}</span>${ms ? `<span class="k">まぜがき</span><span class="v">${ms}</span>` : ''}</div>`,
+        [{ label: '🗣️ よみあげる', fn: () => speak(r) }]);
       mascotSay('かんじで かくと こうなるよ', 'happy');
     },
 
-    table(v) {
-      if (!Number.isFinite(v)) return;
+    table(r) {
+      const base = F(r);
+      const longCls = base.length > 14 ? ' long' : '';
       const rows = [];
       for (let i = 1; i <= 9; i++) {
-        const ans = Number((v * i).toPrecision(12));
-        rows.push(`<div class="kuku-row" style="--d:${i * 0.07}s"><span class="a">${F(v)}</span>×<span class="b">${i}</span>=<span class="c">${F(ans)}</span></div>`);
+        const ans = F(Calc.mul(r, Calc.fromInt(i)));
+        const rowCls = ans.length > 16 ? ' long' : longCls;
+        rows.push(`<div class="kuku-row${rowCls}" style="--d:${i * 0.07}s"><span class="a">${esc(base)}</span>×<span class="b">${i}</span>=<span class="c">${esc(ans)}</span></div>`);
         Sound.note(i - 1, 0.1 + i * 0.07);
       }
-      openCard(`📋 ${F(v)} の だん`, `<div class="kuku">${rows.join('')}</div>`);
-      mascotSay(`${F(v)} の だん、いえるかな？`, 'happy');
+      openCard(`📋 ${base.length > 16 ? base.slice(0, 14) + '…' : base} の だん`, `<div class="kuku">${rows.join('')}</div>`);
+      mascotSay('かけざんの ひょうが できたよ！', 'happy');
     },
 
-    speak(v) {
-      if (!speak(v)) mascotSay('この きかいでは よみあげ できないみたい', 'sad');
+    speak(r) {
+      if (!speak(r)) mascotSay('この きかいでは よみあげ できないみたい', 'sad');
       else mascotSay('よみあげるよ！ 🗣️', 'happy', 1800);
     },
   };
@@ -823,7 +1087,7 @@
     if (f === 'roulette') return roulette();
     if (f === 'trivia') return showTrivia();
     const v = currentValue();
-    if (v == null || !Number.isFinite(v)) {
+    if (v == null) {
       showError('いまの しきが へんだよ');
       return;
     }
@@ -835,9 +1099,12 @@
     state.busy = true;
     startFresh();
     els.expr.textContent = '🎰 ルーレット';
-    els.sub.textContent = '';
+    setSub('', null);
+    els.digitBadge.hidden = true;
+    els.btnCopy.hidden = true;
     els.main.classList.remove('result', 'rainbow', 'pop');
     const target = 1 + Math.floor(Math.random() * 100);
+    const targetR = Calc.fromInt(target);
     let delay = 35;
     mascotSay('ドキドキ…！', 'wow', 4000);
     const tick = () => {
@@ -849,9 +1116,9 @@
         setTimeout(tick, delay);
       } else {
         state.busy = false;
-        showResult(target, '🎰 ルーレット');
-        addHistory('🎰 ルーレット', target);
-        celebrate(target);
+        showResult(targetR, '🎰 ルーレット');
+        addHistory('🎰 ルーレット', targetR);
+        celebrate(targetR);
       }
     };
     tick();
@@ -895,16 +1162,82 @@
   }
 
   /* =========================================================
+     コピー・サブラインタップ
+     ========================================================= */
+  function copyText(text) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      return navigator.clipboard.writeText(text).catch(() => copyFallback(text));
+    }
+    copyFallback(text);
+    return Promise.resolve();
+  }
+
+  function copyFallback(text) {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand('copy'); } catch (e) { /* 何もしない */ }
+    ta.remove();
+  }
+
+  function bindDisplayActions() {
+    els.btnCopy.addEventListener('click', () => {
+      Sound.unlock();
+      const raw = (els.main.textContent || '').replace(/,/g, '').replace(/−/g, '-');
+      if (!raw) return;
+      copyText(raw).then(() => {
+        Sound.copy();
+        const r = els.btnCopy.getBoundingClientRect();
+        FX.burst(r.left + r.width / 2, r.top + r.height / 2, { count: 10, speed: [2, 6], size: [6, 12], life: [25, 40] });
+        mascotSay('コピー したよ！ 📋', 'happy', 1800);
+      });
+    });
+
+    els.sub.addEventListener('click', () => {
+      if (state.subAction && !state.busy) {
+        Sound.unlock();
+        state.subAction();
+      }
+    });
+  }
+
+  /* =========================================================
      よみあげ（音声合成）
      ========================================================= */
-  function speak(v, isAnswer) {
-    if (!('speechSynthesis' in window)) return false;
-    let text;
-    if (Number.isInteger(v) && Math.abs(v) <= NumFun.MAX_SAFE) {
-      text = (v < 0 ? 'マイナス ' : '') + NumFun.toYomi(Math.abs(v));
-    } else {
-      text = String(Number(v.toPrecision(12))).replace('-', 'マイナス ');
+  const DIGIT_YOMI = ['ぜろ', 'いち', 'に', 'さん', 'よん', 'ご', 'ろく', 'なな', 'はち', 'きゅう'];
+  const SUP_REV = { '⁰': '0', '¹': '1', '²': '2', '³': '3', '⁴': '4', '⁵': '5', '⁶': '6', '⁷': '7', '⁸': '8', '⁹': '9', '⁻': '-' };
+
+  function toSpeechText(r) {
+    if (Calc.isInt(r)) {
+      const a = r.n < 0n ? -r.n : r.n;
+      const yomi = NumFun.toYomi(a);
+      if (yomi) return (r.n < 0n ? 'マイナス、' : '') + yomi;
     }
+    const s = F(r);
+    const neg = s.startsWith('−');
+    const body = neg ? s.slice(1) : s;
+    const [mant, expSup] = body.split('×10');
+    const [ipStr, fpStr] = mant.replace(/,/g, '').split('.');
+    let out = (neg ? 'マイナス、' : '') + (NumFun.toYomi(BigInt(ipStr)) || ipStr);
+    if (fpStr) {
+      const head = fpStr.slice(0, 20).split('').map((d) => DIGIT_YOMI[Number(d)]).join(' ');
+      out += ' てん ' + head + (fpStr.length > 20 ? '、てんてんてん' : '');
+    }
+    if (expSup) {
+      const expStr = expSup.split('').map((c) => SUP_REV[c] || c).join('');
+      const expNeg = expStr.startsWith('-');
+      const expAbs = BigInt(expNeg ? expStr.slice(1) : expStr);
+      out += ' かける じゅうの ' + (expNeg ? 'マイナス ' : '') + (NumFun.toYomi(expAbs) || expStr) + ' じょう';
+    }
+    return out;
+  }
+
+  function speak(r, isAnswer) {
+    if (!('speechSynthesis' in window)) return false;
+    let text = toSpeechText(r);
     if (isAnswer) text = 'こたえは、' + text;
     speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(text);
@@ -962,38 +1295,6 @@
     });
   }
 
-  /* =========================================================
-     ホーム画面用アイコンをその場で作る
-     ========================================================= */
-  function makeTouchIcon() {
-    try {
-      const c = document.createElement('canvas');
-      c.width = c.height = 180;
-      const g = c.getContext('2d');
-      const grad = g.createLinearGradient(0, 0, 180, 180);
-      grad.addColorStop(0, '#7c4dff');
-      grad.addColorStop(1, '#ff5c8a');
-      g.fillStyle = grad;
-      g.fillRect(0, 0, 180, 180);
-      g.fillStyle = '#ffd23f';
-      g.beginPath();
-      g.arc(90, 78, 52, 0, Math.PI * 2);
-      g.fill();
-      g.fillStyle = '#2b2250';
-      g.beginPath(); g.ellipse(72, 72, 7, 10, 0, 0, Math.PI * 2); g.fill();
-      g.beginPath(); g.ellipse(108, 72, 7, 10, 0, 0, Math.PI * 2); g.fill();
-      g.lineWidth = 6;
-      g.lineCap = 'round';
-      g.strokeStyle = '#2b2250';
-      g.beginPath(); g.moveTo(74, 94); g.quadraticCurveTo(90, 110, 106, 94); g.stroke();
-      g.fillStyle = '#fff';
-      g.font = '800 34px "Hiragino Maru Gothic ProN", sans-serif';
-      g.textAlign = 'center';
-      g.fillText('1+2=3', 90, 166);
-      $('#touchIcon').href = c.toDataURL('image/png');
-    } catch (e) { /* 何もしない */ }
-  }
-
   /* ---------- 小物 ---------- */
   function vibrate(p) {
     if (navigator.vibrate) {
@@ -1004,7 +1305,7 @@
   function greet() {
     const h = new Date().getHours();
     const g = h >= 4 && h < 10 ? 'おはよう' : h < 17 ? 'こんにちは' : 'こんばんは';
-    mascotSay(`けんちゃん、${g}！ いっしょに けいさん しよう！`, 'happy', 3500);
+    mascotSay(`けんちゃん、${g}！ 45けた まで けいさん できるよ！`, 'happy', 3500);
     mascotAnim('jump');
   }
 
@@ -1017,12 +1318,17 @@
     bindTabs();
     bindHistory();
     bindFun();
+    bindDisplayActions();
     bindHeader();
     renderHistory();
     updateHeaderButtons();
     setTab(wideMQ.matches ? 'func' : 'basic', true);
-    makeTouchIcon();
     render();
+
+    // オフラインでも動かせるように Service Worker を登録
+    if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    }
 
     // iOS の音のロック解除（最初にさわったとき）
     ['touchend', 'pointerup', 'click', 'keydown'].forEach((t) =>

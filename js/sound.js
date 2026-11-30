@@ -165,6 +165,10 @@
         tone(1500 + Math.random() * 1500, { type: 'sine', dur: 0.12, vol: 0.06, when: i * 0.05 });
       }
     },
+    copy() {
+      tone(880, { type: 'triangle', dur: 0.09, vol: 0.18 });
+      tone(1318.5, { type: 'triangle', dur: 0.14, vol: 0.18, when: 0.06 });
+    },
     /** 音階で順番に鳴らす（かけざん表など） */
     note(i, when = 0) {
       const f = NOTES[i % 10] * (i >= 10 ? 2 : 1);

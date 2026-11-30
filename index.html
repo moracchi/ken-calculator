@@ -10,8 +10,9 @@
   <meta name="theme-color" content="#1b1446">
   <meta name="format-detection" content="telephone=no">
   <title>けんちゃん専用計算機</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='46' fill='%23ffd23f'/%3E%3Ctext x='50' y='66' font-size='46' text-anchor='middle' font-weight='bold' fill='%235b2dbf'%3E123%3C/text%3E%3C/svg%3E">
-  <link rel="apple-touch-icon" id="touchIcon" href="">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800&display=swap" rel="stylesheet">
@@ -70,9 +71,13 @@
     <section class="display" id="display">
       <div class="disp-top">
         <span id="modeBadge" class="badge">DEG</span>
+        <span id="digitBadge" class="badge badge-digits" hidden></span>
         <div class="expr-line"><span id="exprLine"></span></div>
+        <button id="btnCopy" class="copy-btn" aria-label="コピー" title="コピー" hidden>📋</button>
       </div>
-      <div id="mainLine" class="main-line">0</div>
+      <div id="mainBox" class="main-box">
+        <div id="mainLine" class="main-line">0</div>
+      </div>
       <div id="subLine" class="sub-line"></div>
     </section>
 
