@@ -1389,7 +1389,7 @@
 
     // オフラインでも動かせるように Service Worker を登録
     if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
-      navigator.serviceWorker.register('./sw.js').catch(() => {});
+      navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).catch(() => {});
     }
 
     // iOS の音のロック解除（最初にさわったとき）

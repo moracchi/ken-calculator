@@ -3,7 +3,7 @@
  * オンライン時は最新ファイルを取得してキャッシュを更新し、
  * オフライン時はキャッシュからアプリを起動します。
  */
-const CACHE = 'ken-calc-v3';
+const CACHE = 'ken-calc-v4';
 const ASSETS = [
   './',
   './index.html',
@@ -41,8 +41,9 @@ self.addEventListener('fetch', (e) => {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
 
+  // cache: 'no-cache' … ブラウザの一時保存を使わず、毎回 GitHub に「新しい版がある？」と確かめる
   e.respondWith(
-    fetch(req)
+    fetch(req, { cache: 'no-cache' })
       .then((res) => {
         if (res && res.ok) {
           const copy = res.clone();
