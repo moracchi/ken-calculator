@@ -72,6 +72,7 @@
     tokens: [],
     justEvaluated: false,
     lastResult: null, // Calc の分数 {n: bigint, d: bigint}
+    repeat: null,     // ＝れんぞく用：さいごの「演算子＋数」 {op: トークン, val: 分数}
     deg: true,
     tab: 'basic',
     busy: false,
@@ -177,11 +178,13 @@
   function startFresh() {
     state.tokens = [];
     state.justEvaluated = false;
+    state.repeat = null;
   }
 
   function continueFromResult() {
     state.tokens = state.lastResult != null ? [literal(state.lastResult)] : [];
     state.justEvaluated = false;
+    state.repeat = null;
   }
 
   function inputDigit(d) {
@@ -455,6 +458,7 @@
     state.lastResult = r;
     state.justEvaluated = true;
     state.tokens = [];
+    state.repeat = null;
     els.expr.textContent = exprText;
     els.main.innerHTML = formatHtml(F(r));
     els.main.classList.remove('rainbow');
@@ -484,9 +488,65 @@
     vibrate([30, 40, 30]);
   }
 
+  /**
+   * 式のさいごの「演算子＋数」をとりだす（＝を つづけて おしたときに くりかえす計算）
+   * 例：2×2 → {×, 2}、10−3 → {−, 3}、1+2×3 → {×, 3}
+   */
+  function findRepeat() {
+    const t = state.tokens;
+    // とじていないカッコは自動でとじるので、その分だけ内側にいるとして数える
+    let depth = 0;
+    for (const k of t) {
+      if (k.kind === 'open' || k.kind === 'func') depth++;
+      else if (k.kind === 'close') depth--;
+    }
+    for (let i = t.length - 1; i > 0; i--) {
+      const k = t[i];
+      if (k.kind === 'close') depth++;
+      else if (k.kind === 'open' || k.kind === 'func') depth--;
+      if (depth !== 0 || k.kind !== 'op') continue;
+      const prev = t[i - 1];
+      if (prev.kind === 'op' || prev.kind === 'open' || prev.kind === 'func') continue; // 2×−3 のマイナスは符号
+      const rest = t.slice(i + 1);
+      if (!rest.length) return null;
+      try {
+        return { op: k, val: Calc.evaluate(rest.map((x) => x.v).join(''), { deg: state.deg }) };
+      } catch (e) {
+        return null;
+      }
+    }
+    return null;
+  }
+
+  /** ＝を つづけて おしたとき：前の答えに、さいごの「演算子＋数」をもう一度つかう（4 → 8 → 16…） */
+  function repeatEquals() {
+    const { op, val } = state.repeat;
+    const base = state.lastResult;
+    const baseText = base.n < 0n && op.v === '^' ? `(${F(base)})` : F(base);
+    const valText = val.n < 0n ? `(${F(val)})` : F(val);
+    const exprText = `${baseText}${op.d}${valText}`;
+    let r;
+    try {
+      r = Calc.evaluate(`{${Calc.serialize(base)}}${op.v}{${Calc.serialize(val)}}`, { deg: state.deg });
+    } catch (e) {
+      showError(e.message || 'けいさん できないよ');
+      return;
+    }
+    const rep = state.repeat;
+    showResult(r, exprText + ' =');
+    state.repeat = rep;
+    addHistory(exprText, r);
+    celebrate(r);
+    if (state.voice) speak(r, true);
+  }
+
   function equals() {
     if (state.justEvaluated) {
-      // もう一度おしたら、もう一度おいわい
+      if (state.repeat && state.lastResult != null) {
+        repeatEquals();
+        return;
+      }
+      // くりかえす計算がないときは、もう一度おいわい
       celebrate(state.lastResult, true);
       return;
     }
@@ -502,7 +562,9 @@
       showError(e.message || 'けいさん できないよ');
       return;
     }
+    const rep = findRepeat();
     showResult(r, exprText + ' =');
+    state.repeat = rep;
     addHistory(exprText, r);
     celebrate(r);
     if (state.voice) speak(r, true);

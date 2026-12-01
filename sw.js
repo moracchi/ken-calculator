@@ -3,7 +3,7 @@
  * オンライン時は最新ファイルを取得してキャッシュを更新し、
  * オフライン時はキャッシュからアプリを起動します。
  */
-const CACHE = 'ken-calc-v2';
+const CACHE = 'ken-calc-v3';
 const ASSETS = [
   './',
   './index.html',
