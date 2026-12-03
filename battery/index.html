@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="バッテリー">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#fff6e5">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" href="icon.png">
+<title>かぞくのバッテリー</title>
+<style>
+  :root{
+    --bg:#fff6e5; --card:#ffffff; --ink:#3a2f28; --sub:#8a7b70; --line:#efe3d3;
+    --green:#34c759; --yellow:#ffcc00; --red:#ff3b30;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html,body{margin:0; background:var(--bg); color:var(--ink);}
+  body{
+    font-family:"Hiragino Maru Gothic ProN","Hiragino Maru Gothic Pro","Rounded Mplus 1c","Hiragino Sans","Noto Sans JP",system-ui,sans-serif;
+    touch-action:manipulation; -webkit-user-select:none; user-select:none;
+    padding:calc(env(safe-area-inset-top) + 12px) calc(env(safe-area-inset-right) + 12px) calc(env(safe-area-inset-bottom) + 24px) calc(env(safe-area-inset-left) + 12px);
+  }
+  .wrap{max-width:1000px; margin:0 auto;}
+  header{display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; margin-bottom:14px;}
+  h1{font-size:clamp(22px,5vw,32px); margin:0; letter-spacing:.04em;}
+  h1 span{display:inline-block; transform:rotate(-8deg);}
+  .seg{display:flex; background:#f3e6d2; border-radius:999px; padding:4px; gap:2px;}
+  .seg button{border:0; background:transparent; font:inherit; font-size:clamp(13px,3.4vw,16px); padding:8px 12px; border-radius:999px; color:var(--sub); cursor:pointer; line-height:1.1;}
+  .seg button small{display:block; font-size:10px; opacity:.8;}
+  .seg button.on{background:#fff; color:var(--ink); box-shadow:0 2px 6px rgba(0,0,0,.08); font-weight:bold;}
+
+  .people{display:grid; grid-template-columns:repeat(3,1fr); gap:clamp(8px,2vw,18px);}
+  .card{background:var(--card); border-radius:22px; padding:clamp(10px,2.5vw,20px) clamp(6px,2vw,16px); text-align:center; box-shadow:0 4px 0 var(--line); border-top:8px solid var(--c);}
+  .name{font-size:clamp(17px,4.5vw,26px); font-weight:bold; color:var(--c);}
+  .pct{font-size:clamp(30px,9vw,56px); font-weight:bold; margin:2px 0 4px; cursor:pointer; font-variant-numeric:tabular-nums; border-radius:12px;}
+  .pct:active{background:#f6efe5;}
+  .pct small{font-size:.5em;}
+  .status{font-size:clamp(11px,3vw,15px); color:var(--sub); height:1.4em; margin-bottom:6px; white-space:nowrap; overflow:hidden;}
+
+  .batt{position:relative; width:min(62%,150px); margin:14px auto 12px; touch-action:none; cursor:ns-resize;}
+  .cap{width:38%; height:12px; margin:0 auto; background:#5b4d43; border-radius:6px 6px 0 0;}
+  .body{position:relative; aspect-ratio:1/1.75; border:clamp(5px,1.4vw,8px) solid #5b4d43; border-radius:clamp(14px,3vw,24px); overflow:hidden; background:#f7f1ea;}
+  .fill{position:absolute; left:0; right:0; bottom:0; height:50%; background:var(--green); transition:height 1s linear, background-color .4s;}
+  .batt.drag .fill{transition:background-color .2s;}
+  .fill::after{content:""; position:absolute; left:8%; top:6px; width:16%; bottom:6px; border-radius:99px; background:rgba(255,255,255,.35);}
+  .face{position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-size:clamp(30px,9vw,60px); pointer-events:none;}
+  .bolt{position:absolute; top:6%; right:8%; font-size:clamp(18px,5vw,30px); display:none; pointer-events:none; animation:pulse 1s ease-in-out infinite;}
+  .charging .bolt{display:block;}
+  .charging .fill{background-image:linear-gradient(135deg,rgba(255,255,255,.28) 25%,transparent 25%,transparent 50%,rgba(255,255,255,.28) 50%,rgba(255,255,255,.28) 75%,transparent 75%); background-size:28px 28px; animation:stripes 1s linear infinite;}
+  @keyframes stripes{to{background-position:28px 0;}}
+  @keyframes pulse{50%{transform:scale(1.25);}}
+  .pop{animation:pop .5s;}
+  @keyframes pop{40%{transform:scale(1.08);}}
+
+  .btns{display:grid; grid-template-columns:1fr 1fr; gap:6px;}
+  .btns button,.big{border:0; font:inherit; font-weight:bold; font-size:clamp(15px,4vw,20px); padding:10px 0; border-radius:14px; background:#f3e6d2; color:var(--ink); cursor:pointer;}
+  .btns button:active,.big:active{transform:translateY(2px);}
+  .btns .chg{grid-column:1/3; background:#fff1b8; white-space:nowrap; font-size:clamp(13px,3.6vw,20px);}
+  .btns .chg.on{background:#ffd60a;}
+
+  .panel{background:var(--card); border-radius:22px; padding:16px; margin-top:16px; box-shadow:0 4px 0 var(--line);}
+  .panel h2{font-size:clamp(17px,4.5vw,22px); margin:0;}
+  .panelhead{display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px;}
+  .legend{display:flex; gap:14px; justify-content:center; font-size:14px; margin-top:6px; color:var(--sub);}
+  .legend i{display:inline-block; width:14px; height:4px; border-radius:2px; vertical-align:middle; margin-right:4px;}
+  #chart{width:100%; height:auto; display:block;}
+  .tools{display:flex; flex-wrap:wrap; gap:8px; justify-content:center; margin-top:14px;}
+  .tools .big{padding:10px 16px; font-size:15px;}
+  .tools .ghost{background:transparent; color:var(--sub); font-weight:normal; font-size:13px;}
+
+  .modal{position:fixed; inset:0; background:rgba(58,47,40,.45); display:none; align-items:center; justify-content:center; z-index:10; padding:16px;}
+  .modal.open{display:flex;}
+  .sheet{background:#fff; border-radius:26px; padding:18px; width:min(340px,100%); text-align:center;}
+  .sheet .who{font-size:20px; font-weight:bold;}
+  .sheet .disp{font-size:56px; font-weight:bold; margin:4px 0 10px; font-variant-numeric:tabular-nums;}
+  .keys{display:grid; grid-template-columns:repeat(3,1fr); gap:8px;}
+  .keys button{border:0; font:inherit; font-size:26px; font-weight:bold; padding:14px 0; border-radius:16px; background:#f3e6d2; color:var(--ink); cursor:pointer;}
+  .keys button:active{transform:translateY(2px);}
+  .keys .ok{background:var(--green); color:#fff;}
+  .keys .del{font-size:17px;}
+  .sheet .cancel{margin-top:10px; border:0; background:none; font:inherit; color:var(--sub); font-size:15px; padding:8px 16px; cursor:pointer;}
+  .sheet p{color:var(--sub); font-size:14px; line-height:1.6;}
+  .sheet .row{display:flex; gap:8px; justify-content:center;}
+  .sheet .row .big{padding:10px 18px;}
+  .danger{background:#ffd5d2 !important;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1><span>🔋</span> かぞくのバッテリー</h1>
+    <div class="seg" id="speed"></div>
+  </header>
+
+  <section class="people" id="people"></section>
+
+  <section class="panel">
+    <div class="panelhead">
+      <h2>📈 バッテリーのうごき</h2>
+      <div class="seg" id="range"></div>
+    </div>
+    <svg id="chart" viewBox="0 0 640 260"></svg>
+    <div class="legend" id="legend"></div>
+    <div class="tools">
+      <button class="big" id="morning">☀️ あさ！ぜんぶ100%</button>
+      <button class="big ghost" id="clear">きろくをけす</button>
+    </div>
+  </section>
+</div>
+
+<div class="modal" id="keypad">
+  <div class="sheet">
+    <div class="who" id="kpWho"></div>
+    <div class="disp"><span id="kpVal">0</span><small style="font-size:.5em">%</small></div>
+    <div class="keys" id="keys"></div>
+    <button class="cancel" id="kpCancel">やめる</button>
+  </div>
+</div>
+
+<div class="modal" id="confirm">
+  <div class="sheet">
+    <div class="who">きろくをけしますか？</div>
+    <p>グラフのきろくが ぜんぶ きえます。<br>バッテリーの いまの すうじは そのままです。</p>
+    <div class="row">
+      <button class="big" id="cfNo">やめる</button>
+      <button class="big danger" id="cfYes">けす</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const KEY = 'family-battery-v1';
+  const MIN = 60e3, HOUR = 3600e3, DAY = 86400e3;
+  const SPEEDS = {
+    stop:   {label:'とめる',   sub:'へらない',   ms:Infinity},
+    slow:   {label:'ゆっくり', sub:'1にちで0%',  ms:DAY},
+    normal: {label:'ふつう',   sub:'1じかんで0%', ms:HOUR},
+    fast:   {label:'はやい',   sub:'5ふんで0%',  ms:5*MIN},
+  };
+  const RANGES = {
+    hour: {label:'1じかん'},
+    day:  {label:'きょう'},
+    week: {label:'1しゅうかん'},
+  };
+  const DEFAULT = () => ({
+    people: [
+      {id:'papa', name:'パパ',     color:'#3b82f6', level:80,  charging:false},
+      {id:'mama', name:'ママ',     color:'#ec4899', level:60,  charging:false},
+      {id:'ken',  name:'けんちゃん', color:'#f59e0b', level:100, charging:false},
+    ],
+    speed: 'normal',
+    range: 'hour',
+    lastTick: Date.now(),
+    history: [],
+  });
+
+  const clamp = v => Math.max(0, Math.min(100, v));
+  // ---------- 保存 ----------
+  let state;
+  try { state = JSON.parse(localStorage.getItem(KEY)) || DEFAULT(); } catch(e){ state = DEFAULT(); }
+  if (!state.people || state.people.length !== 3) state = DEFAULT();
+  state.history = state.history || [];
+  state.people.forEach(p => { p.level = clamp(Number(p.level) || 0); p.charging = !!p.charging; });
+  if (!SPEEDS[state.speed]) state.speed = 'normal';
+  if (!RANGES[state.range]) state.range = 'hour';
+  let saveTimer = 0;
+  function save(now){
+    if (now) { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch(e){} return; }
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(() => save(true), 400);
+  }
+
+  // ---------- 計算 ----------
+  const levels = () => state.people.map(p => Math.round(p.level));
+  function rates(){
+    const ms = SPEEDS[state.speed].ms;
+    const decay = isFinite(ms) ? 100 / ms : 0;              // %/ms
+    const charge = 4 * (decay || 100 / HOUR);                // 充電は減る速さの4倍（とめる時は「ふつう」基準）
+    return {decay, charge};
+  }
+  const dragging = new Set();
+  function advance(now){
+    const dt = Math.max(0, now - state.lastTick);
+    state.lastTick = now;
+    if (!dt) return;
+    const {decay, charge} = rates();
+    for (const p of state.people){
+      if (dragging.has(p.id)) continue;
+      p.level = clamp(p.level + (p.charging ? charge : -decay) * dt);
+    }
+  }
+
+  // ---------- きろく ----------
+  function sample(force, user, t){
+    const now = t || Date.now(), l = levels();
+    const h = state.history, last = h[h.length - 1];
+    if (last && l.every((v,i) => v === last.l[i])) return;
+    if (!force && last && now - last.t < MIN) return;
+    if (user && last && last.u && now - last.t < 1500){ last.l = l; last.t = now; }
+    else h.push(user ? {t:now, l, u:1} : {t:now, l});
+    const cutoff = now - 31 * DAY;
+    while (h.length && (h[0].t < cutoff || h.length > 8000)) h.shift();
+    save();
+  }
+  // ユーザー操作の前後で記録（グラフに段差が残るように）
+  function change(fn){
+    advance(Date.now());
+    sample(true, false);
+    fn();
+    sample(true, true);
+    render();
+  }
+
+  // ---------- 画面 ----------
+  const $ = id => document.getElementById(id);
+  const peopleEl = $('people');
+  const cards = {};
+
+  function face(v, charging){
+    if (charging && v < 100) return '😋';
+    if (v >= 100) return '🤩';
+    if (v >= 70) return '😆';
+    if (v >= 45) return '😊';
+    if (v >= 20) return '😐';
+    if (v > 0) return '😵‍💫';
+    return '💤';
+  }
+  function statusText(v, charging){
+    if (charging) return v >= 100 ? 'まんたん！' : 'じゅうでんちゅう';
+    if (v >= 100) return 'まんたん！';
+    if (v <= 0) return 'からっぽ…';
+    if (v < 20) return 'もうすぐ 0%！';
+    return '';
+  }
+  const fillColor = v => v >= 50 ? 'var(--green)' : v >= 20 ? 'var(--yellow)' : 'var(--red)';
+
+  function buildCards(){
+    for (const p of state.people){
+      const el = document.createElement('div');
+      el.className = 'card';
+      el.style.setProperty('--c', p.color);
+      el.innerHTML = `
+        <div class="name">${p.name}</div>
+        <div class="batt"><div class="cap"></div><div class="body"><div class="fill"></div><div class="face"></div><div class="bolt">⚡</div></div></div>
+        <div class="pct"><span class="num">0</span><small>%</small></div>
+        <div class="status"></div>
+        <div class="btns">
+          <button data-d="-10">−10</button><button data-d="10">＋10</button>
+          <button class="chg">⚡ じゅうでん</button>
+        </div>`;
+      peopleEl.appendChild(el);
+      const c = {
+        el, batt: el.querySelector('.batt'), body: el.querySelector('.body'), fill: el.querySelector('.fill'),
+        face: el.querySelector('.face'), num: el.querySelector('.num'), status: el.querySelector('.status'),
+        chg: el.querySelector('.chg'), pct: el.querySelector('.pct'), last: null,
+      };
+      cards[p.id] = c;
+
+      el.querySelectorAll('[data-d]').forEach(b => b.addEventListener('click', () => {
+        change(() => { p.level = clamp(Math.round(p.level) + Number(b.dataset.d)); });
+        bump(c);
+      }));
+      c.chg.addEventListener('click', () => change(() => { p.charging = !p.charging; }));
+      c.pct.addEventListener('click', () => openKeypad(p));
+
+      // さわって増やす・減らす
+      const setFromY = y => {
+        const r = c.body.getBoundingClientRect();
+        p.level = clamp(Math.round((r.bottom - y) / r.height * 100));
+        renderCard(p);
+      };
+      c.batt.addEventListener('pointerdown', e => {
+        e.preventDefault();
+        advance(Date.now()); sample(true, false);
+        dragging.add(p.id); c.batt.classList.add('drag');
+        try { c.batt.setPointerCapture(e.pointerId); } catch(_){}
+        setFromY(e.clientY);
+      });
+      c.batt.addEventListener('pointermove', e => { if (dragging.has(p.id)) setFromY(e.clientY); });
+      const end = () => {
+        if (!dragging.has(p.id)) return;
+        dragging.delete(p.id); c.batt.classList.remove('drag');
+        state.lastTick = Date.now();
+        sample(true, true); render();
+      };
+      c.batt.addEventListener('pointerup', end);
+      c.batt.addEventListener('pointercancel', end);
+    }
+  }
+  function bump(c){ c.batt.classList.remove('pop'); void c.batt.offsetWidth; c.batt.classList.add('pop'); }
+
+  function renderCard(p){
+    const c = cards[p.id], v = Math.round(p.level);
+    c.fill.style.height = p.level + '%';
+    c.fill.style.backgroundColor = fillColor(v);
+    c.num.textContent = v;
+    c.face.textContent = face(v, p.charging);
+    c.status.textContent = statusText(v, p.charging);
+    c.batt.classList.toggle('charging', !!p.charging);
+    c.chg.classList.toggle('on', !!p.charging);
+    c.chg.textContent = p.charging ? '🔌 ストップ' : '⚡ じゅうでん';
+    if (p.charging && v >= 100 && c.last !== null && c.last < 100) bump(c);
+    c.last = v;
+  }
+
+  function buildSeg(el, items, key){
+    el.innerHTML = '';
+    for (const [k, it] of Object.entries(items)){
+      const b = document.createElement('button');
+      b.innerHTML = it.label + (it.sub ? `<small>${it.sub}</small>` : '');
+      b.dataset.k = k;
+      b.addEventListener('click', () => {
+        advance(Date.now());
+        state[key] = k; save(true); render();
+      });
+      el.appendChild(b);
+    }
+  }
+  function renderSeg(el, key){ el.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.k === state[key])); }
+
+  // ---------- グラフ ----------
+  const svg = $('chart'), PL = 34, PR = 12, PT = 12, PB = 28;
+  let W = 640, H = 260;
+  const pad2 = n => String(n).padStart(2, '0');
+  function rangeSpec(now){
+    if (state.range === 'hour') return {from: now - HOUR, ticks: stepTicks(now - HOUR, now, 15*MIN), fmt: d => `${d.getHours()}:${pad2(d.getMinutes())}`};
+    if (state.range === 'day'){
+      const m = new Date(now); m.setHours(0,0,0,0);
+      const from = Math.min(m.getTime(), now - HOUR);
+      return {from, ticks: stepTicks(m.getTime(), now, 3*HOUR), fmt: d => `${d.getHours()}じ`};
+    }
+    const from = now - 7*DAY, ticks = [];
+    const d = new Date(from); d.setHours(0,0,0,0);
+    for (let t = d.getTime() + DAY; t <= now; t += DAY) ticks.push(t);
+    return {from, ticks, fmt: d => `${d.getMonth()+1}/${d.getDate()}`};
+  }
+  function stepTicks(from, to, step){
+    const out = [];
+    // ローカル時刻のキリのいい時間にそろえる
+    const off = new Date().getTimezoneOffset() * MIN;
+    let t = Math.ceil((from - off) / step) * step + off;
+    for (; t <= to; t += step) out.push(t);
+    return out;
+  }
+  function renderChart(){
+    W = Math.max(280, Math.round(svg.clientWidth || 640)); H = W < 520 ? 210 : 260;
+    svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+    const now = Date.now(), spec = rangeSpec(now), from = spec.from, span = now - from;
+    const x = t => PL + (t - from) / span * (W - PL - PR);
+    const y = v => PT + (1 - v / 100) * (H - PT - PB);
+    let s = '';
+    for (const v of [0, 50, 100]){
+      s += `<line x1="${PL}" x2="${W-PR}" y1="${y(v)}" y2="${y(v)}" stroke="#efe3d3" stroke-width="1"/>`;
+      s += `<text x="${PL-6}" y="${y(v)+4}" text-anchor="end" font-size="11" fill="#8a7b70">${v}</text>`;
+    }
+    for (const t of spec.ticks){
+      const d = new Date(t);
+      s += `<line x1="${x(t)}" x2="${x(t)}" y1="${PT}" y2="${H-PB}" stroke="#f5ede2" stroke-width="1"/>`;
+      s += `<text x="${x(t)}" y="${H-8}" text-anchor="middle" font-size="11" fill="#8a7b70">${spec.fmt(d)}</text>`;
+    }
+    // 範囲内の点（直前の1点も含めて線をつなぐ）
+    const h = state.history;
+    let i0 = h.findIndex(p => p.t >= from);
+    if (i0 === -1) i0 = h.length;
+    const pts = h.slice(Math.max(0, i0 - 1));
+    const cur = {t: now, l: levels()};
+    state.people.forEach((p, k) => {
+      const seq = pts.concat([cur]).map(pt => [Math.max(pt.t, from), pt.l[k]]);
+      const d = seq.map(([t, v], j) => `${j ? 'L' : 'M'}${x(t).toFixed(1)},${y(v).toFixed(1)}`).join('');
+      s += `<path d="${d}" fill="none" stroke="${p.color}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" opacity=".9"/>`;
+      s += `<circle cx="${x(now)}" cy="${y(cur.l[k])}" r="5" fill="${p.color}"/>`;
+    });
+    svg.innerHTML = s;
+  }
+
+  function render(){
+    state.people.forEach(renderCard);
+    renderSeg($('speed'), 'speed');
+    renderSeg($('range'), 'range');
+    renderChart();
+    save();
+  }
+
+  // ---------- すうじ入力 ----------
+  let kpPerson = null, kpStr = '';
+  function openKeypad(p){
+    kpPerson = p; kpStr = '';
+    $('kpWho').textContent = `${p.name}のバッテリー`;
+    $('kpWho').style.color = p.color;
+    $('kpVal').textContent = Math.round(p.level);
+    $('kpVal').style.opacity = .35;
+    $('keypad').classList.add('open');
+  }
+  function closeKeypad(){ $('keypad').classList.remove('open'); kpPerson = null; }
+  function buildKeys(){
+    const keys = ['7','8','9','4','5','6','1','2','3','del','0','ok'];
+    for (const k of keys){
+      const b = document.createElement('button');
+      b.textContent = k === 'del' ? 'けす' : k === 'ok' ? 'OK' : k;
+      if (k === 'del') b.className = 'del';
+      if (k === 'ok') b.className = 'ok';
+      b.addEventListener('click', () => {
+        if (k === 'ok'){
+          if (kpStr !== '' && kpPerson){
+            const p = kpPerson, v = clamp(Number(kpStr));
+            change(() => { p.level = v; });
+            bump(cards[p.id]);
+          }
+          closeKeypad(); return;
+        }
+        if (k === 'del') kpStr = kpStr.slice(0, -1);
+        else { kpStr = (kpStr === '0' ? '' : kpStr) + k; if (Number(kpStr) > 100) kpStr = '100'; }
+        $('kpVal').textContent = kpStr === '' ? Math.round(kpPerson.level) : kpStr;
+        $('kpVal').style.opacity = kpStr === '' ? .35 : 1;
+      });
+      $('keys').appendChild(b);
+    }
+  }
+  $('kpCancel').addEventListener('click', closeKeypad);
+  $('keypad').addEventListener('click', e => { if (e.target.id === 'keypad') closeKeypad(); });
+
+  // ---------- その他ボタン ----------
+  $('morning').addEventListener('click', () => {
+    change(() => state.people.forEach(p => { p.level = 100; p.charging = false; }));
+    Object.values(cards).forEach(bump);
+  });
+  $('clear').addEventListener('click', () => $('confirm').classList.add('open'));
+  $('cfNo').addEventListener('click', () => $('confirm').classList.remove('open'));
+  $('cfYes').addEventListener('click', () => {
+    state.history = []; sample(true, false); save(true);
+    $('confirm').classList.remove('open'); render();
+  });
+
+  // ---------- 凡例 ----------
+  $('legend').innerHTML = state.people.map(p => `<span><i style="background:${p.color}"></i>${p.name}</span>`).join('');
+
+  // ---------- スタート ----------
+  buildCards(); buildKeys();
+  buildSeg($('speed'), SPEEDS, 'speed');
+  buildSeg($('range'), RANGES, 'range');
+  // とじていた間の変化：とじた時点の値をきろくしてから時間をすすめる
+  sample(true, false, state.lastTick);
+  advance(Date.now());
+  sample(true, false);
+  render();
+
+  let tickN = 0;
+  setInterval(() => {
+    advance(Date.now());
+    sample(false, false);
+    state.people.forEach(renderCard);
+    if (++tickN % 5 === 0) renderChart();
+    save();
+  }, 1000);
+  window.addEventListener('resize', renderChart);
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible'){ advance(Date.now()); sample(true, false); render(); }
+    else { advance(Date.now()); save(true); }
+  });
+  window.addEventListener('pagehide', () => { advance(Date.now()); save(true); });
+})();
+</script>
+</body>
+</html>
