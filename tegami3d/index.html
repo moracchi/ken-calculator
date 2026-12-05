@@ -338,6 +338,7 @@ const persist=()=>{try{localStorage.setItem(KEY,JSON.stringify(SV));}catch(e){}}
 /* ============ データ ============ */
 /* こうしん りれき（あたらしい じゅん） */
 const VERSIONS=[
+ {v:'1.6.1',d:'2026/12/6',n:['きくつぎせんぱいが まいかい いっしょに くるように']},
  {v:'1.6',d:'2026/12/6',n:['ランキング（あそんだ あとと、さいしょの メニューから みられる）','3かいに 1かい、きくつぎせんぱいと いっしょに てがみを とりに いく（ハイタッチ +3・いっしょ +5）']},
  {v:'1.5.1',d:'2026/12/6',n:['よみあげの よみかたを なおした（いってらっしゃい・2ねん1くみ）']},
  {v:'1.5',d:'2026/12/5',n:['じむしつの さきを ひだりに まがれる みち（つきあたりは せんせいの しょうこうぐち）','すいそうは その みちの みぎがわ。「あいさつ」で えさやり（+5）','おきゃくさん／ゆうびんやさんを しょくいんしつへ あんない（+10）','ポストの まえで しせんが かってに うごかないように','てがみの ★ えんしゅつ（★が ふえると きん・にじいろに！）']},
@@ -711,7 +712,7 @@ function evBoo(dz){const ev={z:dz,range:3.2};let p=null,t=0,st=0;
  ev.update=dt=>{t+=dt;if(!p)return;p.faceTo(P.x,P.z,8,dt);if(t>1.2&&p.anim==='cheer')p.play('idle');
   if(st<2&&(t>6||(st===1&&t>2.6))){st=2;p.solid=false;const o=doorOut(dz),x0=p.g.position.x;tween(.6,k=>{p.g.position.x=lerp(x0,o.x0,k);},()=>{p.remove();openDoor(DOOR[dz],false);ev.done=true;});}};
  return ev;}
-// きくつぎせんぱい（3かいに 1かい、いっしょに てがみを とりに いく）
+// きくつぎせんぱい（まいかい いっしょに てがみを とりに いく）
 const SPN='きくつぎせんぱい';
 const SP_TALK=['ポスト、てがみ あるかなあ','ろうかは あるこうね','あいさつ わすれずにね','ぼくも 1ねんせいの とき、\nてがみがかり だったんだ','からっぽでも、いくのが たのしいんだよね','けんちゃん、あるくの はやく なったね'];
 function setupSenpai(){const p=spawnPerson('senpai');p.keep=true;p.g.scale.setScalar(1.12);p.g.position.set(P.x-.8,0,P.z-1.6);peopleFrom(p);p.setYaw(Math.PI);
@@ -1233,7 +1234,7 @@ function startRun(){
  audioOn();clearRun();R=newRun();paused=false;
  Object.assign(P,{x:0,z:START_Z,y:0,vy:0,ground:true,yaw:0,pitch:-.04,roll:0,vx:0,vz:0,stun:0,slip:0,shake:0,running:false,lock:false,hs:0});
  IN.lastLook=-9;
- setupPhase('go');setupRooms();if((SV.plays+1)%3===0)setupSenpai();if(SV.plays+1>=3&&Math.random()<.4)setupMission();if(SV.plays+1>=2&&Math.random()<.5)setupStamps();
+ setupPhase('go');setupRooms();setupSenpai();if(SV.plays+1>=3&&Math.random()<.4)setupMission();if(SV.plays+1>=2&&Math.random()<.5)setupStamps();
  state='play';document.body.classList.add('play');setControls(true);
  document.querySelectorAll('.ov').forEach(o=>o.classList.remove('on'));
  $('pDot').classList.remove('ret');
