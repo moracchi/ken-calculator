@@ -100,7 +100,8 @@ body.ctl #bOpen.show{display:flex;animation:glowR .8s infinite}
 /* overlays */
 .ov{position:fixed;inset:0;z-index:20;display:none;align-items:center;justify-content:center;padding:calc(var(--st) + 14px) 14px calc(var(--sb) + 14px);background:rgba(25,40,32,.45)}
 .ov.on{display:flex}
-#card,#book,#how{z-index:25}
+#card,#book,#how,#log{z-index:25}
+.lv{padding:8px 2px;border-bottom:1px dashed #e0d2b6}.lv:last-child{border:0}.lv b{color:#c0392b;font-size:19px}.lv small{color:#8a6a4a;margin-left:8px;font-size:14px}.lv ul{margin:4px 0 0;padding-left:1.3em;font-size:16px;line-height:1.55}
 #title{background:linear-gradient(180deg,rgba(25,40,32,.15),rgba(25,40,32,.55))}
 .board{position:relative;width:min(100%,720px);max-height:100%;overflow:auto;touch-action:pan-y;-webkit-overflow-scrolling:touch;background:radial-gradient(circle at 18% 12%,rgba(255,255,255,.08),transparent 38%),var(--board);color:var(--chalk);border:12px solid var(--wood);border-radius:22px;box-shadow:inset 0 0 0 3px rgba(0,0,0,.18),0 12px 0 var(--wood2);padding:22px 22px 24px;text-align:center}
 .board h2{margin:0 0 10px;font-size:32px;line-height:1.15;color:var(--yel)}
@@ -197,13 +198,13 @@ body.ctl #bOpen.show{display:flex;animation:glowR .8s infinite}
   <div class="logo">てがみがかり <span class="d3">3D</span></div>
   <p>2ねん1くみから ろうかを まっすぐ。つきあたりの しょくいんしつの ポストを みに いこう！</p>
   <div class="row"><button class="btn big" id="bStart">はじめる</button></div>
-  <div class="row"><button class="btn sub" id="bCard">スタンプカード</button><button class="btn sub" id="bBook">シールちょう</button><button class="btn sub" id="bHow">あそびかた</button></div>
+  <div class="row"><button class="btn sub" id="bCard">スタンプカード</button><button class="btn sub" id="bBook">シールちょう</button><button class="btn sub" id="bHow">あそびかた</button><button class="btn sub" id="bLog">こうしん りれき</button></div>
   <div class="row"><button class="btn tg" id="bVoice">こえ：オン</button><button class="btn tg" id="bSfx">おと：オン</button></div>
   <div class="stats" id="tStats"></div>
   <div class="badge50" id="tBadge">🏅 ほんものの けんちゃんと おなじ！</div>
   <p class="note">ほんものの けんちゃんは 50かい いって、てがみが あったのは 1かいだけ。それでも まんぞく！</p>
   <p class="adult" id="homeHint">（おとなの方へ）Safariの共有ボタン →「ホーム画面に追加」から開くと、全画面で遊べて、スタンプなどの記録も消えにくくなります。<button id="bHomeX">とじる</button></p>
-  <p class="note"><a class="lnk" href="../tegami/">2Dばんで あそぶ</a></p>
+  <p class="note"><a class="lnk" href="../tegami/">2Dばんで あそぶ</a>　<span id="tVer"></span></p>
 </div></div>
 
 <div class="ov" id="how"><div class="board how">
@@ -216,6 +217,12 @@ body.ctl #bOpen.show{display:flex;animation:glowR .8s infinite}
   <p><b>ポスト</b>：ちかくで「あける」。てがみは めったに ない。あったら 2ねん1くみまで とどけよう！</p>
   <p class="note">パソコン：WASDで あるく／マウスを おしたまま うごかして みる／Space ジャンプ／Shift いそぐ／H あいさつ／E あける</p>
   <div class="row"><button class="btn" data-close>わかった！</button></div>
+</div></div>
+
+<div class="ov" id="log"><div class="board how">
+  <h2>こうしん りれき</h2>
+  <div class="paper" id="logList"></div>
+  <div class="row"><button class="btn" data-close>とじる</button></div>
 </div></div>
 
 <div class="ov" id="card"><div class="board">
@@ -287,6 +294,11 @@ try{const r=localStorage.getItem(KEY);if(r)SV=Object.assign(blank(),JSON.parse(r
 const persist=()=>{try{localStorage.setItem(KEY,JSON.stringify(SV));}catch(e){}};
 
 /* ============ データ ============ */
+/* こうしん りれき（あたらしい じゅん） */
+const VERSIONS=[
+ {v:'1.2',d:'2026/12/5',n:['ゴールドスター（+10）','おつかい：おてがみを ほかの へやへ とどける（+10）','ごみひろい（+1）','まどの ことりに あいさつ（+3）','しょくいんしつの ほしが とれるように','よみあげの よみかたを なおした']},
+ {v:'1.1',d:'2026/12/5',n:['2ねん1くみと しょくいんしつに はいれる','こくばんの らくがきけし・プリントの おてつだい','だいしゃの むきを なおした']},
+ {v:'1.0',d:'2026/12/5',n:['はじめての 3Dばん']}];
 const STK=[
  {id:'ichigo',e:'🍓',n:'いちご'},{id:'neko',e:'🐱',n:'ねこ'},{id:'inu',e:'🐶',n:'いぬ'},
  {id:'hima',e:'🌻',n:'ひまわり'},{id:'oni',e:'🍙',n:'おにぎり'},{id:'den',e:'🚃',n:'でんしゃ'},
@@ -1178,7 +1190,7 @@ function showResult(n,kind,newBest){
 function refreshTitle(){
  const ns=STK.filter(s=>SV.stk[s.id]).length;
  $('tStats').innerHTML=SV.plays?`<b>いった ${SV.plays}かい</b><b>てがみ ${SV.letters}つう</b><b>シール ${ns}/${STK.length}</b><b>さいこう ${SV.bestCombo}コンボ</b><b>じこベスト ${SV.bestScore}</b>`:'';
- $('tBadge').classList.toggle('on',!!SV.title50);
+ $('tBadge').classList.toggle('on',!!SV.title50);$('tVer').textContent='ver '+VERSIONS[0].v;
  const standalone=window.navigator.standalone===true||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches);
  $('homeHint').classList.toggle('on',!standalone&&!SV.homeHint);
  ['bVoice','bVoice2'].forEach(id=>{$(id).textContent='こえ：'+(SV.voice?'オン':'オフ');$(id).classList.toggle('off',!SV.voice);});
@@ -1193,6 +1205,7 @@ function renderCard(){const pages=Math.max(1,Math.ceil(SV.stamps.length/50));let
 function openBook(){const ns=STK.filter(s=>SV.stk[s.id]).length;$('bkCount').textContent=`${ns}/${STK.length}`;
  $('sGrid').innerHTML=STK.map(s=>{const c=SV.stk[s.id]||0;return c?`<div class="stk has${s.k?' kira':''}"><span class="e">${s.e}</span>${s.n}${c>1?` ×${c}`:''}</div>`:`<div class="stk${s.k?' kira':''}"><span class="e">？</span>${s.k?'きらきら':'？？？'}</div>`;}).join('');
  $('book').classList.add('on');}
+function renderLog(){$('logList').innerHTML=VERSIONS.map(x=>`<div class="lv"><b>ver ${x.v}</b><small>${x.d}</small><ul>${x.n.map(t=>`<li>${t}</li>`).join('')}</ul></div>`).join('');}
 function goTitle(){clearRun();R=null;state='title';paused=false;document.body.classList.remove('play');setControls(false);document.querySelectorAll('.ov').forEach(o=>o.classList.remove('on'));refreshTitle();$('title').classList.add('on');hush();}
 function pauseGame(){if(state!=='play'||paused||!R||R.phase==='end')return;paused=true;IN.dashBtn=IN.kdash=false;IN.stickId=null;IN.mx=IN.my=0;stickReset();hush();refreshTitle();$('pause').classList.add('on');}
 function resumeGame(){paused=false;$('pause').classList.remove('on');}
@@ -1231,7 +1244,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){pauseGame(
 
 const click=(id,fn)=>$(id).addEventListener('click',e=>{audioOn();fn(e);});
 click('bStart',startRun);click('bAgain',startRun);
-click('bCard',()=>openCard(false));click('bRCard',()=>openCard(true));click('bBook',openBook);click('bHow',()=>$('how').classList.add('on'));
+click('bCard',()=>openCard(false));click('bRCard',()=>openCard(true));click('bBook',openBook);click('bHow',()=>$('how').classList.add('on'));click('bLog',()=>{renderLog();$('log').classList.add('on');});
 click('bRTitle',goTitle);click('bQuit',goTitle);click('bRetry',()=>{resumeGame();startRun();});click('bResume',resumeGame);click('bPause',pauseGame);
 click('cPrev',()=>{if(cardPage>0){cardPage--;renderCard();}});click('cNext',()=>{const pages=Math.max(1,Math.ceil(SV.stamps.length/50));if(cardPage<pages-1){cardPage++;renderCard();}});
 click('bHomeX',()=>{SV.homeHint=true;persist();refreshTitle();});
