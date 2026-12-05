@@ -28,6 +28,9 @@
   h1{font-size:clamp(22px,5vw,32px); margin:0; letter-spacing:.04em;}
   h1 span{display:inline-block; transform:rotate(-8deg);}
   .seg{display:flex; background:#f3e6d2; border-radius:999px; padding:4px; gap:2px;}
+  #speed{max-width:100%;}
+  #speed button{flex:1; padding:8px 6px; white-space:nowrap;}
+  @media (max-width:640px){ #speed{width:100%;} #speed button{padding:8px 2px; font-size:13px;} #speed button small{font-size:9px;} }
   .seg button{border:0; background:transparent; font:inherit; font-size:clamp(13px,3.4vw,16px); padding:8px 12px; border-radius:999px; color:var(--sub); cursor:pointer; line-height:1.1;}
   .seg button small{display:block; font-size:10px; opacity:.8;}
   .seg button.on{background:#fff; color:var(--ink); box-shadow:0 2px 6px rgba(0,0,0,.08); font-weight:bold;}
@@ -38,7 +41,9 @@
   .pct{font-size:clamp(30px,9vw,56px); font-weight:bold; margin:2px 0 4px; cursor:pointer; font-variant-numeric:tabular-nums; border-radius:12px;}
   .pct:active{background:#f6efe5;}
   .pct small{font-size:.5em;}
-  .status{font-size:clamp(11px,3vw,15px); color:var(--sub); height:1.4em; margin-bottom:6px; white-space:nowrap; overflow:hidden;}
+  .bubble{position:relative; display:flex; align-items:center; justify-content:center; height:2.9em; margin:8px 0 0; padding:2px 8px; border-radius:14px; background:#fff3d6; font-size:clamp(11px,3vw,15px); line-height:1.25; font-weight:bold; cursor:pointer;}
+  .bubble::after{content:""; position:absolute; left:50%; bottom:-8px; transform:translateX(-50%); border:8px solid transparent; border-top-color:#fff3d6; border-bottom:0;}
+  .bubble.pop{animation:pop .35s;}
 
   .batt{position:relative; width:min(62%,150px); margin:14px auto 12px; touch-action:none; cursor:ns-resize;}
   .cap{width:38%; height:12px; margin:0 auto; background:#5b4d43; border-radius:6px 6px 0 0;}
@@ -47,6 +52,33 @@
   .batt.drag .fill{transition:background-color .2s;}
   .fill::after{content:""; position:absolute; left:8%; top:6px; width:16%; bottom:6px; border-radius:99px; background:rgba(255,255,255,.35);}
   .face{position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-size:clamp(30px,9vw,60px); pointer-events:none;}
+  .face .emo{display:inline-block; line-height:1;}
+  .a-jump .emo{animation:jump .8s ease-in-out infinite;}
+  .a-bounce .emo{animation:bounce 1.1s ease-in-out infinite;}
+  .a-sway .emo{animation:sway 2s ease-in-out infinite;}
+  .a-droop .emo{animation:droop 3s ease-in-out infinite;}
+  .a-shiver .emo{animation:shiver .2s linear infinite;}
+  .a-dizzy .emo{animation:dizzy 1.4s ease-in-out infinite;}
+  .a-sleep .emo{animation:breathe 2.6s ease-in-out infinite;}
+  .a-eat .emo{animation:chomp .45s ease-in-out infinite;}
+  .r0 .emo{animation:react0 .6s ease-out;}
+  .r1 .emo{animation:react1 .6s ease-out;}
+  @keyframes jump{0%,100%{transform:translateY(0) scale(1,1)}12%{transform:translateY(0) scale(1.15,.85)}45%{transform:translateY(-35%) scale(.95,1.05)}78%{transform:translateY(0) scale(1.12,.88)}}
+  @keyframes bounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-16%)}}
+  @keyframes sway{0%,100%{transform:rotate(-10deg)}50%{transform:rotate(10deg)}}
+  @keyframes droop{0%,100%{transform:translateY(10%) rotate(-6deg)}50%{transform:translateY(16%) rotate(6deg)}}
+  @keyframes shiver{0%,100%{transform:translateX(-3px)}50%{transform:translateX(3px)}}
+  @keyframes dizzy{0%,100%{transform:rotate(-22deg) translateX(-8%)}50%{transform:rotate(22deg) translateX(8%)}}
+  @keyframes breathe{0%,100%{transform:translateY(22%) scale(1)}50%{transform:translateY(22%) scale(1.1)}}
+  @keyframes chomp{0%,100%{transform:scale(1)}50%{transform:scale(1.14,.88)}}
+  @keyframes react0{0%{transform:scale(.5)}50%{transform:scale(1.4)}100%{transform:scale(1)}}
+  @keyframes react1{0%{transform:scale(.5)}50%{transform:scale(1.4)}100%{transform:scale(1)}}
+  .fx{position:absolute; left:50%; top:8%; font-size:clamp(16px,4.5vw,28px); font-weight:bold; color:#8a7b70; pointer-events:none; z-index:3; animation:floatup 1.7s ease-out forwards;}
+  .fx.burst{left:50%; top:50%; animation:burst 1.1s ease-out forwards;}
+  @keyframes floatup{0%{opacity:0; transform:translate(-50%,0) scale(.6)}15%{opacity:1}100%{opacity:0; transform:translate(calc(-50% + var(--dx)),-160%) scale(1.2) rotate(var(--rot))}}
+  @keyframes burst{0%{opacity:1; transform:translate(-50%,-50%) scale(.4)}100%{opacity:0; transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) scale(1.3) rotate(var(--rot))}}
+  .low .fill{animation:lowblink 1s steps(2) infinite;}
+  @keyframes lowblink{50%{opacity:.45}}
   .bolt{position:absolute; top:6%; right:8%; font-size:clamp(18px,5vw,30px); display:none; pointer-events:none; animation:pulse 1s ease-in-out infinite;}
   .charging .bolt{display:block;}
   .charging .fill{background-image:linear-gradient(135deg,rgba(255,255,255,.28) 25%,transparent 25%,transparent 50%,rgba(255,255,255,.28) 50%,rgba(255,255,255,.28) 75%,transparent 75%); background-size:28px 28px; animation:stripes 1s linear infinite;}
@@ -138,6 +170,7 @@
   const SPEEDS = {
     stop:   {label:'とめる',   sub:'へらない',   ms:Infinity},
     slow:   {label:'ゆっくり', sub:'1にちで0%',  ms:DAY},
+    eight:  {label:'8じかん',  sub:'8じかんで0%', ms:8*HOUR},
     normal: {label:'ふつう',   sub:'1じかんで0%', ms:HOUR},
     fast:   {label:'はやい',   sub:'5ふんで0%',  ms:5*MIN},
   };
@@ -220,22 +253,92 @@
   const peopleEl = $('people');
   const cards = {};
 
-  function face(v, charging){
-    if (charging && v < 100) return '😋';
-    if (v >= 100) return '🤩';
-    if (v >= 70) return '😆';
-    if (v >= 45) return '😊';
-    if (v >= 20) return '😐';
-    if (v > 0) return '😵‍💫';
-    return '💤';
+  // ---------- かお・ふきだし ----------
+  const MOODS = [
+    {min:100, face:'🤩', a:'a-jump',   lines:['まんたん！','げんき100ばい！','なんでもできる！']},
+    {min:90,  face:'😆', a:'a-jump',   lines:['げんきもりもり！','あそぼー！','はしりたい！']},
+    {min:80,  face:'😄', a:'a-bounce', lines:['げんきいっぱい！','るんるん♪','きょうもがんばる！']},
+    {min:70,  face:'😁', a:'a-bounce', lines:['いいかんじ！','まだまだいける！','にこにこ']},
+    {min:60,  face:'😊', a:'a-sway',   lines:['げんきだよ','いいちょうし♪','ふんふふーん']},
+    {min:50,  face:'🙂', a:'a-sway',   lines:['はんぶんくらい','まあまあかな','ふつうだよ']},
+    {min:40,  face:'😐', a:'',         lines:['ちょっとつかれた','ひとやすみしたい','おやつたべたい']},
+    {min:30,  face:'😕', a:'a-droop',  lines:['つかれてきた…','ねむくなってきた','じゅうでんしたいな']},
+    {min:20,  face:'😩', a:'a-droop',  lines:['へとへと…','あしがおもい…','もうすぐピンチ']},
+    {min:10,  face:'😰', a:'a-shiver', lines:['ピンチ！','はやくじゅうでんして！','ひやあせ…']},
+    {min:1,   face:'😵‍💫', a:'a-dizzy', lines:['もうだめ〜','ふらふら…','めがまわる〜']},
+    {min:0,   face:'😴', a:'a-sleep',  lines:['ぐーぐー…','すやすや…','むにゃむにゃ…']},
+  ];
+  const CHARGE      = {face:'😋', a:'a-eat',    lines:['もぐもぐ','パワーチャージ！','おいしい〜','エネルギーごくごく']};
+  const CHARGE_FULL = {face:'🥰', a:'a-bounce', lines:['おなかいっぱい！','まんたん！ありがとう']};
+  const mood = (v, ch) => ch ? (v >= 100 ? CHARGE_FULL : CHARGE) : MOODS.find(m => v >= m.min);
+  const pick = a => a[Math.floor(Math.random() * a.length)];
+  const rnd = (a, b) => a + Math.random() * (b - a);
+
+  function react(c, face, line, ms){ c.react = {face, line, until: Date.now() + (ms || 1500)}; c.reactKey = (c.reactKey || 0) + 1; }
+  function fx(c, chars, opt = {}){
+    if (c.batt.querySelectorAll('.fx').length > 24) return;
+    const n = opt.n || 1;
+    for (let i = 0; i < n; i++){
+      const s = document.createElement('span');
+      s.className = 'fx' + (opt.burst ? ' burst' : '');
+      s.textContent = pick(chars);
+      if (opt.burst){
+        const ang = rnd(0, Math.PI * 2), r = rnd(60, 130);
+        s.style.setProperty('--dx', Math.cos(ang) * r + 'px');
+        s.style.setProperty('--dy', Math.sin(ang) * r + 'px');
+      } else {
+        s.style.setProperty('--dx', rnd(-35, 35) + 'px');
+        s.style.left = rnd(30, 70) + '%';
+        if (opt.top) s.style.top = opt.top;
+      }
+      s.style.setProperty('--rot', rnd(-40, 40) + 'deg');
+      s.addEventListener('animationend', () => s.remove());
+      c.batt.appendChild(s);
+    }
   }
-  function statusText(v, charging){
-    if (charging) return v >= 100 ? 'まんたん！' : 'じゅうでんちゅう';
-    if (v >= 100) return 'まんたん！';
-    if (v <= 0) return 'からっぽ…';
-    if (v < 20) return 'もうすぐ 0%！';
-    return '';
+
+  // かお・ふきだし・ふわふわを 0.25びょうごとに こうしん
+  function updateFace(p){
+    const c = cards[p.id], now = Date.now(), v = Math.round(p.level), ch = !!p.charging;
+    const m = mood(v, ch);
+    if (m !== c.mood){ c.mood = m; c.lineIdx = Math.floor(Math.random() * m.lines.length); c.lineAt = now; }
+    else if (now - c.lineAt > 7000){ c.lineIdx++; c.lineAt = now; }
+    let face = m.face, a = m.a, line = m.lines[c.lineIdx % m.lines.length];
+    if (c.react && now < c.react.until){ face = c.react.face; line = c.react.line; a = 'a-react r' + (c.reactKey % 2); }
+    else {
+      c.react = null;
+      if (v > 0 && !ch){
+        if (!c.blinkAt) c.blinkAt = now + rnd(2000, 6000);
+        if (now >= c.blinkAt){ face = '😌'; if (now >= c.blinkAt + 250) c.blinkAt = now + rnd(2500, 6500); }
+      }
+    }
+    if (c.emo.textContent !== face) c.emo.textContent = face;
+    const cls = 'face ' + a;
+    if (c.face.className !== cls) c.face.className = cls;
+    if (c.btxt.textContent !== line){
+      c.btxt.textContent = line;
+      c.bubble.classList.remove('pop'); void c.bubble.offsetWidth; c.bubble.classList.add('pop');
+    }
+    // まわりの ふわふわ
+    const every = (ms) => { if (!c.fxAt || now - c.fxAt >= ms){ c.fxAt = now + rnd(-200, 200); return true; } return false; };
+    if (dragging.has(p.id)) return;
+    if (ch && v < 100){ if (every(700)) fx(c, ['✨','⚡','🍙','🍎']); }
+    else if (ch){ if (every(1400)) fx(c, ['💖','💕']); }
+    else if (v <= 0){ if (every(1300)) fx(c, ['💤','z','Z'], {top:'22%'}); }
+    else if (v < 20){ if (every(1600)) fx(c, ['💦']); }
+    else if (v >= 90){ if (every(2200)) fx(c, ['🎵','⭐','✨','🌟']); }
+    else if (v >= 60){ if (every(4000)) fx(c, ['🎵','♪']); }
   }
+
+  // きりのいい ところを こえたときの イベント
+  function crossings(p, c, from, to){
+    if (from === null || from === to) return;
+    if (to >= 100 && from < 100){ react(c, '🥳', 'まんたん！やったー！', 2500); fx(c, ['🎉','✨','⭐','🎊','💖'], {burst:true, n:14}); bump(c); }
+    else if (to <= 0 && from > 0){ react(c, '😵', 'ばたんきゅー…', 2200); fx(c, ['💫','⭐'], {burst:true, n:8}); }
+    else if (to < 20 && from >= 20 && !p.charging){ react(c, '😱', 'やばい！ピンチ！', 2000); fx(c, ['💦','❗'], {burst:true, n:6}); }
+    else if (to >= 50 && from < 50){ react(c, '😃', 'げんきでてきた！', 1500); fx(c, ['✨'], {burst:true, n:5}); }
+  }
+
   const fillColor = v => v >= 50 ? 'var(--green)' : v >= 20 ? 'var(--yellow)' : 'var(--red)';
 
   function buildCards(){
@@ -245,9 +348,9 @@
       el.style.setProperty('--c', p.color);
       el.innerHTML = `
         <div class="name">${p.name}</div>
-        <div class="batt"><div class="cap"></div><div class="body"><div class="fill"></div><div class="face"></div><div class="bolt">⚡</div></div></div>
+        <div class="bubble"><span class="btxt"></span></div>
+        <div class="batt"><div class="cap"></div><div class="body"><div class="fill"></div><div class="face"><span class="emo"></span></div><div class="bolt">⚡</div></div></div>
         <div class="pct"><span class="num">0</span><small>%</small></div>
-        <div class="status"></div>
         <div class="btns">
           <button data-d="-10">−10</button><button data-d="10">＋10</button>
           <button class="chg">⚡ じゅうでん</button>
@@ -255,22 +358,37 @@
       peopleEl.appendChild(el);
       const c = {
         el, batt: el.querySelector('.batt'), body: el.querySelector('.body'), fill: el.querySelector('.fill'),
-        face: el.querySelector('.face'), num: el.querySelector('.num'), status: el.querySelector('.status'),
+        face: el.querySelector('.face'), emo: el.querySelector('.emo'), num: el.querySelector('.num'),
+        bubble: el.querySelector('.bubble'), btxt: el.querySelector('.btxt'),
         chg: el.querySelector('.chg'), pct: el.querySelector('.pct'), last: null,
       };
       cards[p.id] = c;
 
       el.querySelectorAll('[data-d]').forEach(b => b.addEventListener('click', () => {
+        const up = Number(b.dataset.d) > 0;
         change(() => { p.level = clamp(Math.round(p.level) + Number(b.dataset.d)); });
-        bump(c);
+        if (!c.react || c.react.until - Date.now() < 1600){
+          if (up){ const r = pick([['😋','ありがとう！'],['😆','パワーアップ！'],['🤗','うれしい！']]); react(c, r[0], r[1], 1300); fx(c, ['✨','💪'], {burst:true, n:4}); }
+          else { const r = pick([['😖','いたっ！'],['😲','へっちゃった！'],['🥺','ええ〜']]); react(c, r[0], r[1], 1300); fx(c, ['💨'], {n:2}); }
+        }
+        bump(c); updateFace(p);
       }));
-      c.chg.addEventListener('click', () => change(() => { p.charging = !p.charging; }));
+      c.chg.addEventListener('click', () => {
+        change(() => { p.charging = !p.charging; });
+        if (p.charging){ react(c, '🤤', 'いただきまーす！', 1500); fx(c, ['🔌','⚡'], {burst:true, n:5}); }
+        else react(c, '😌', 'ごちそうさま！', 1500);
+        updateFace(p);
+      });
       c.pct.addEventListener('click', () => openKeypad(p));
+      c.bubble.addEventListener('click', () => { react(c, '🤭', pick(['くすぐったい！','なになに？','えへへ']), 1200); updateFace(p); });
 
       // さわって増やす・減らす
       const setFromY = y => {
         const r = c.body.getBoundingClientRect();
+        const before = p.level;
         p.level = clamp(Math.round((r.bottom - y) / r.height * 100));
+        if (p.level > before + 0.5) react(c, '😆', 'うおー！', 600);
+        else if (p.level < before - 0.5) react(c, '😨', 'ひえ〜！', 600);
         renderCard(p);
       };
       c.batt.addEventListener('pointerdown', e => {
@@ -298,13 +416,13 @@
     c.fill.style.height = p.level + '%';
     c.fill.style.backgroundColor = fillColor(v);
     c.num.textContent = v;
-    c.face.textContent = face(v, p.charging);
-    c.status.textContent = statusText(v, p.charging);
     c.batt.classList.toggle('charging', !!p.charging);
+    c.batt.classList.toggle('low', v < 20 && !p.charging);
     c.chg.classList.toggle('on', !!p.charging);
     c.chg.textContent = p.charging ? '🔌 ストップ' : '⚡ じゅうでん';
-    if (p.charging && v >= 100 && c.last !== null && c.last < 100) bump(c);
+    crossings(p, c, c.last, v);
     c.last = v;
+    updateFace(p);
   }
 
   function buildSeg(el, items, key){
@@ -407,8 +525,11 @@
         if (k === 'ok'){
           if (kpStr !== '' && kpPerson){
             const p = kpPerson, v = clamp(Number(kpStr));
+            const up = v >= Math.round(p.level);
             change(() => { p.level = v; });
-            bump(cards[p.id]);
+            const c = cards[p.id];
+            if (!c.react) react(c, up ? '😆' : '😮', up ? 'わーい！' : 'おっと！', 1300);
+            bump(c); updateFace(p);
           }
           closeKeypad(); return;
         }
@@ -426,7 +547,7 @@
   // ---------- その他ボタン ----------
   $('morning').addEventListener('click', () => {
     change(() => state.people.forEach(p => { p.level = 100; p.charging = false; }));
-    Object.values(cards).forEach(bump);
+    state.people.forEach(p => { const c = cards[p.id]; react(c, '😎', 'おはよう！', 2200); fx(c, ['☀️','✨','🌈'], {burst:true, n:8}); bump(c); updateFace(p); });
   });
   $('clear').addEventListener('click', () => $('confirm').classList.add('open'));
   $('cfNo').addEventListener('click', () => $('confirm').classList.remove('open'));
@@ -448,6 +569,7 @@
   sample(true, false);
   render();
 
+  setInterval(() => state.people.forEach(updateFace), 250);
   let tickN = 0;
   setInterval(() => {
     advance(Date.now());
