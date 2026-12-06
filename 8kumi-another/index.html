@@ -91,12 +91,18 @@ body.play #hud{display:flex}
 #noteBox.eerie{background:#fff4f4;border-color:#8c2626}
 #noteBox.aqua{background:#f0fbff;border-color:#1d6f91}
 #noteBox.gold{background:#fffbe6;border-color:#b8860b}
+#noteBox.miss{background:#fff1ef;border-color:#c9382b;box-shadow:0 7px 0 rgba(120,20,15,.32),0 0 24px rgba(255,115,102,.32)}
 #noteTag{position:absolute;left:14px;top:-15px;background:var(--board);color:var(--chalk);font-weight:800;font-size:13px;padding:3px 12px;border-radius:999px;white-space:nowrap}
 #noteBox.eerie #noteTag{background:#8c2626}
 #noteBox.aqua #noteTag{background:#1d6f91}
 #noteBox.gold #noteTag{background:#b8860b}
+#noteBox.miss #noteTag{background:#c9382b;font-size:14px}
 #noteText{font-weight:800;font-size:19px;line-height:1.5;white-space:pre-line;padding-top:2px}
 #noteSub{font-size:12px;font-weight:700;color:#7a6855;margin-top:4px;text-align:right}
+#noteSub.star{color:#9a6b00}
+/* 校内放送バナー */
+#paBar{position:fixed;z-index:10;left:50%;top:calc(var(--st) + 58px);transform:translateX(-50%);width:min(92vw,580px);background:rgba(38,16,24,.94);color:#ffe4e8;border:3px solid #ff5c6c;border-radius:14px;padding:9px 16px;font-weight:800;font-size:16px;line-height:1.45;text-align:center;box-shadow:0 5px 0 rgba(0,0,0,.35);display:none;pointer-events:none}
+#paBar.on{display:block;animation:popT .25s}
 @media(max-width:860px){
   #noteBox{bottom:auto;top:calc(var(--st) + 64px);width:min(92vw,500px)}
 }
@@ -201,6 +207,7 @@ body.ctl #stick{display:block}
 </div>
 
 <div id="toast"></div>
+<div id="paBar"></div>
 <div id="big"></div>
 <div id="layer"></div>
 
@@ -240,9 +247,10 @@ body.ctl #stick{display:block}
     <button class="btn tg" id="bVoice">こえ：オン</button>
     <button class="btn tg" id="bSfx">おと：オン</button>
     <button class="btn tg off" id="bFishHud">さかなのかず：オフ</button>
+    <button class="btn tg" id="bMissAnn">こたえアナウンス：オン</button>
   </div>
   <div class="stats" id="tStats"></div>
-  <p class="note">「てがみがかり 3D」の こうしゃで あそぶ かんさつ＆なぞとき アナザーばん（全28しゅるい）</p>
+  <p class="note">「てがみがかり 3D」の こうしゃで あそぶ かんさつ＆なぞとき アナザーばん（全34しゅるい）</p>
   <p class="note"><a class="lnk" href="https://moracchi.github.io/ken-calculator/8kumi/">ほんけ「8くみ でぐち」</a>　／　<a class="lnk" href="https://moracchi.github.io/ken-calculator/tegami3d/">てがみがかり 3D</a></p>
 </div></div>
 
@@ -251,12 +259,12 @@ body.ctl #stick{display:block}
   <h2>あそびかた</h2>
   <p><b>あるく</b>：がめんの ひだりがわを ゆびで うごかす。</p>
   <p><b>まわりを みる</b>：みぎがわを ゆびで なぞる（かってに まえに もどらないよ）。</p>
-  <p><b>🔍 しらべる</b>：ひかったら おしてみよう！ ポスト・すいそう・こくばん・コピーき・ポスター・かんばん・ひとを くわしく しらべられるよ。しらべないと わからない いへんも あるかも…？</p>
+  <p><b>🔍 しらべる</b>：ひかったら おしてみよう！ ポスト・すいそう（えさやりも できる！）・とけい・スピーカー・こくばん・コピーき・ポスター・かんばん・ひとを くわしく しらべられるよ。いへんを しらべてから ひきかえすと、ずかんに ⭐ が つくよ！</p>
   <p><b>🔄 ふりむく</b>：ワンタップで うしろを むけるよ。いへんを みつけた ときに べんり！</p>
   <p><b>💨 いそぐ</b>：おしてる あいだ はやく すすむよ。</p>
   <p><b>⬆️ ジャンプ</b>：「すずのま」の すずを ならしたり、だいしゃを とびこえたり できるよ。</p>
-  <p><b>🐠 すいそうと ノート</b>：まがりかどの すいそうの さかなが <b>いまの かず（0〜8）</b>だよ。まちがえて 0ぴきに なったら、すいそうの よこの <b>「かんさつノート」</b>を しらべると こたえが みられるよ。</p>
-  <p class="note">パソコン：WASD / ↑↓ あるく・←→ / マウスドラッグ みる・E/F/H しらべる・R ふりむく・Shift いそぐ・Space ジャンプ・Esc ひとやすみ</p>
+  <p><b>🐠 すいそうと ノート</b>：まがりかどの すいそうの さかなが <b>いまの かず（0〜8）</b>だよ。まちがえて 0ぴきに もどると <b>なにが まちがっていたか アナウンス</b> されるよ（設定でオフもOK）。<b>「かんさつノート」</b>で さいきんの きろくも みかえせるよ。</p>
+  <p class="note">パソコン（日本語入力オンのままOK）：WASD / ↑↓ あるく・←→ 左右をみる・I/K（PgUp/PgDn）上下をみる・C 正面にもどす・E/F/H しらべる・R ふりむく・Shift いそぐ・Space ジャンプ・Esc メモをとじる／ひとやすみ</p>
   <div class="row"><button class="btn" data-close>わかった！</button></div>
 </div></div>
 
@@ -278,7 +286,7 @@ body.ctl #stick{display:block}
     <div class="rrow"><span>あるいた ろうか</span><b id="rLoops">0かい</b></div>
     <div class="rrow"><span>0ぴきに もどった かいすう</span><b id="rMiss">0かい</b></div>
     <div class="rrow"><span>こんかい みつけた いへん</span><b id="rFoundN">0しゅ</b></div>
-    <div class="rrow"><span>いへん ずかん</span><b id="rZukan">0 / 28</b></div>
+    <div class="rrow"><span>いへん ずかん</span><b id="rZukan">0 / 34</b></div>
     <div id="rNewWrap" style="margin-top:10px;display:none">
       <div style="font-size:14px;font-weight:800;color:#6a543d">こんかい せいかいした いへん</div>
       <div class="rchips" id="rChips"></div>
@@ -300,6 +308,7 @@ body.ctl #stick{display:block}
     <button class="btn tg" id="bVoice2">こえ：オン</button>
     <button class="btn tg" id="bSfx2">おと：オン</button>
     <button class="btn tg off" id="bFishHud2">さかなのかず：オフ</button>
+    <button class="btn tg" id="bMissAnn2">こたえアナウンス：オン</button>
   </div>
   <div class="row">
     <button class="btn sub" id="bPBook">📖 いへん ずかん</button>
@@ -347,7 +356,7 @@ const spick=a=>a[Math.floor(SRNG()*a.length)];
 
 /* ============ セーブデータ（localStorage） ============ */
 const KEY='hachikumi-another-v1';
-const blank=()=>({clears:0,bestTime:0,loops:0,found:{},insp:{},voice:true,sfx:true,fishHud:false});
+const blank=()=>({clears:0,bestTime:0,loops:0,found:{},insp:{},voice:true,sfx:true,fishHud:false,missAnnounce:true});
 let SV=blank();
 try{const r=localStorage.getItem(KEY);if(r)SV=Object.assign(blank(),JSON.parse(r));}catch(e){}
 const persist=()=>{try{localStorage.setItem(KEY,JSON.stringify(SV));}catch(e){}};
@@ -398,6 +407,12 @@ const SFX={
   bubble(){[0,.09,.19].forEach((w,i)=>tone(480+i*150,.08,'sine',.075,w,920+i*180));},
   fishUp(){tone(587,.14,'sine',.07,0,880);tone(1175,.25,'triangle',.06,.1);},
   reset(){tone(280,.28,'sine',.05,0,170);},
+  missAnnounce(){[523,466,415,311].forEach((f,i)=>tone(f,.28,'triangle',.085,i*.17));},
+  paWeird(){[523,622,740,466].forEach((f,i)=>tone(f,.42,'triangle',.075,i*.28,f*.98));},
+  clockTick(odd){tone(odd?1280:940,.028,'square',.022);},
+  birdLow(){[520,440,392].forEach((f,i)=>tone(f,.11,'sine',.06,i*.09,f*.92));},
+  splash(){noise(.12,.06,1800,0,'bandpass');tone(540,.09,'sine',.06,0,920);},
+  starMark(){tone(1046,.08,'triangle',.07);tone(1568,.14,'triangle',.07,.06);},
   door(){noise(.28,.05,900);},
   creak(){tone(270,.32,'sawtooth',.025,0,175);noise(.14,.06,1350);},
   bell(i){const f=[1568,1760,2093][i%3];[1,2.76,5.4].forEach((m,k)=>tone(f*m,1.4/(k+1),'sine',.09/(k+1)));},
@@ -437,7 +452,11 @@ const YOMI=[
   ['もどれ','戻れ'],['もどる','戻る'],['もどって','戻って'],['はしれ','走れ'],
   ['あるこう','歩こう'],['あらおう','洗おう'],['えがお','笑顔'],['よてい','予定'],
   ['さんすう','算数'],['がっきゅう','学級'],['つうしん','通信'],['ふしぎ','不思議'],
-  ['まど','窓'],['ゆか','床'],['ほしぞら','星空'],['すず','鈴'],['すきま','隙間']
+  ['まど','窓'],['ゆか','床'],['ほしぞら','星空'],['すず','鈴'],['すきま','隙間'],
+  ['とけい','時計'],['ぎゃく','逆'],['じかん','時間'],['こうないほうそう','校内放送'],
+  ['ほうそう','放送'],['あしあと','足跡'],['ぬれた','濡れた'],['かみひこうき','紙飛行機'],
+  ['ことり','小鳥'],['みのがし','見逃し'],['きろく','記録'],['ばしょ','場所'],
+  ['えさ','餌'],['くうき','空気'],['とまった','止まった'],['ならぶ','並ぶ']
 ];
 let JV=null;
 function pickVoice(){
@@ -863,7 +882,42 @@ let floorGrayMesh=null,floorWoodLongMesh=null,floorStripMesh=null;
 let lightStripMesh=null,wbMesh=null,boardSecretMesh=null,printsMesh=null;
 let exitClosedGroup=null,exitOpenGroup=null;
 const POST_REFS={grp:new THREE.Group(),door:new THREE.Group(),redBody:null,blueBody:null,label:null,env:null,glowMat:null,glow:null,isOpen:false};
-const AQ_FISH_LIST=[],AQ_BUB=[],AQ_SPARK=[];
+const AQ_FISH_LIST=[],AQ_BUB=[],AQ_SPARK=[],AQ_FOOD=[],AQ_BURST=[];
+let aqFeedT=0,aqFoodGeo=null,aqBurstGeo=null;
+/* 常設：廊下の両面かけ時計（通常 10:15）＆ 校内放送スピーカー */
+const CLOCK_Z=-46,SPEAKER_Z=[-34,-90];
+const clockCanvas=document.createElement('canvas');clockCanvas.width=clockCanvas.height=256;
+const clockCtx=clockCanvas.getContext('2d');
+const clockTex=new THREE.CanvasTexture(clockCanvas);
+let lastClockKey='';
+function drawClockFace(hourVal,minVal,crazy){
+  const qk=(crazy?'1:':'0:')+Math.round(hourVal*20)+':'+Math.round(minVal*4);
+  if(qk===lastClockKey)return;lastClockKey=qk;
+  const g=clockCtx,w=256,cx=128,cy=128,r=114;
+  g.clearRect(0,0,w,w);
+  g.fillStyle=crazy?'#fff0f0':'#fffdf7';
+  g.beginPath();g.arc(cx,cy,r,0,7);g.fill();
+  g.lineWidth=14;g.strokeStyle=crazy?'#b81d13':'#244c3d';g.stroke();
+  // 目盛りと数字
+  g.fillStyle=crazy?'#8a1818':'#24302a';
+  g.textAlign='center';g.textBaseline='middle';
+  for(let i=1;i<=12;i++){
+    const a=(i/12)*Math.PI*2-Math.PI/2;
+    g.font=`900 ${i%3===0?24:18}px ${FONT}`;
+    const num=crazy&&i===12?'13':crazy&&i===6?'?':String(i);
+    g.fillText(num,cx+Math.cos(a)*84,cy+Math.sin(a)*84);
+  }
+  // 時針・分針
+  const ha=(hourVal/12)*Math.PI*2-Math.PI/2;
+  const ma=(minVal/60)*Math.PI*2-Math.PI/2;
+  g.lineCap='round';
+  g.strokeStyle=crazy?'#9b1111':'#1c2420';
+  g.lineWidth=11;g.beginPath();g.moveTo(cx,cy);g.lineTo(cx+Math.cos(ha)*54,cy+Math.sin(ha)*54);g.stroke();
+  g.lineWidth=7;g.beginPath();g.moveTo(cx,cy);g.lineTo(cx+Math.cos(ma)*76,cy+Math.sin(ma)*76);g.stroke();
+  g.fillStyle=crazy?'#ff3b30':'#d4a017';g.beginPath();g.arc(cx,cy,9,0,7);g.fill();
+  clockTex.needsUpdate=true;
+}
+const speakerLampMat=new THREE.MeshBasicMaterial({color:0x364740});
 
 /* ============ 校舎ビルド部品 ============ */
 function corkBoard(S,side,z,w,h){
@@ -1349,6 +1403,28 @@ function buildWorld(){
   DOORZ.forEach(z=>DOOR[z]=makeDoor(z));
   END_DOOR=makeEndDoor(ENDX);
   [DOOR[CLASS_DOOR].a,DOOR[CLASS_DOOR].b,END_DOOR.a,END_DOOR.b].forEach(m=>m.visible=false);
+
+  // 常設：廊下の両面かけ時計（z=-46 の東側パネルから突き出し・正面から見やすい位置）
+  drawClockFace(10.25,15,false);
+  const ckGrp=new THREE.Group();ckGrp.position.set(HW-.52,2.38,CLOCK_Z);
+  const ckg=new GB();
+  ckg.box(.26,0,0,.44,.08,.07,0x555555,0); // 取り付けアーム
+  ckg.box(0,0,0,.58,.58,.1,0x333c38,0);   // 時計本体枠
+  ckGrp.add(new THREE.Mesh(ckg.geo(),MAT));
+  const cka=textPlane(clockTex,.54,.54,{transparent:true});cka.position.z=.055;
+  const ckb=textPlane(clockTex,.54,.54,{transparent:true});ckb.position.z=-.055;ckb.rotation.y=Math.PI;
+  ckGrp.add(cka,ckb);scene.add(ckGrp);
+
+  // 常設：校内放送スピーカー（左壁の上 2か所）
+  SPEAKER_Z.forEach(sz=>{
+    const spg=new GB();
+    spg.box(-HW+.12,2.42,sz,.22,.28,.44,0xcfb991,0);
+    spg.box(-HW+.235,2.42,sz,.02,.22,.36,0x555b58,0);
+    scene.add(new THREE.Mesh(spg.geo(),MAT));
+    const lamp=new THREE.Mesh(new THREE.BoxGeometry(.03,.04,.04),speakerLampMat);
+    lamp.position.set(-HW+.245,2.52,sz+.14);scene.add(lamp);
+  });
+
   buildPost();
 }
 
@@ -1489,6 +1565,36 @@ const PAPER_RED_GEO=(()=>{
   for(let i=0;i<4;i++)g.box(0,.0115,-.07+i*.045,.22,.004,.016,0xd93838,0);
   return g.geo();
 })();
+/* 新異変用ジオメトリ（かみひこうき・ことり・あしあと・巨大ボール） */
+const PLANE_GEO=(()=>{
+  const g=new GB();
+  g.box(0,0,0,.05,.04,.38,0xffffff,0);
+  g.box(-.11,.01,-.03,.18,.012,.26,0xf2f6ff,0);
+  g.box(.11,.01,-.03,.18,.012,.26,0xf2f6ff,0);
+  g.box(-.19,.015,-.08,.045,.012,.12,0xffffff,0);
+  g.box(.19,.015,-.08,.045,.012,.12,0xffffff,0);
+  return g.geo();
+})();
+const BIRD_GEO=(()=>{
+  const g=new GB();
+  g.box(0,.07,0,.13,.11,.2,0x9c6b3c,0);g.box(0,.15,.07,.1,.1,.1,0x9c6b3c,0);
+  g.box(0,.13,.13,.04,.03,.05,0xffa94d,0);
+  g.box(.051,.17,.09,.012,.028,.028,0x111111,0);g.box(-.051,.17,.09,.012,.028,.028,0x111111,0);
+  g.box(0,.1,-.13,.09,.03,.1,0x7a5230,0);g.box(0,.06,.02,.1,.06,.1,0xf1e0c5,0);
+  return g.geo();
+})();
+const FOOT_TEX=texCanvas(64,128,g=>{
+  g.fillStyle='rgba(78,184,235,0.82)';
+  g.beginPath();g.ellipse(32,46,16,28,0,0,7);g.fill();
+  g.beginPath();g.ellipse(32,96,12,18,0,0,7);g.fill();
+  g.fillStyle='rgba(220,248,255,0.65)';
+  g.beginPath();g.ellipse(27,36,4,10,0,0,7);g.fill();
+});
+const FOOT_GEO=new THREE.PlaneGeometry(.19,.36).rotateX(-Math.PI/2);
+const FOOT_MAT=new THREE.MeshBasicMaterial({map:FOOT_TEX,transparent:true,depthWrite:false});
+const BIG_BALL_GEO=new THREE.IcosahedronGeometry(.86,2);
+BIG_BALL_GEO.computeVertexNormals&&BIG_BALL_GEO.computeVertexNormals();
+const BIG_BALL_MAT=new THREE.MeshLambertMaterial({color:0xe23e34});
 
 /* 紙吹雪（クリア演出） */
 const CONF_N=160,CF=[],ZERO_M=new THREE.Matrix4().makeScale(0,0,0),_m=new THREE.Matrix4(),_q=new THREE.Quaternion(),_e=new THREE.Euler(),ONE=new V3(1,1,1);
@@ -1565,6 +1671,29 @@ function initMainAquarium(){
     m.position.set(lerp(xmin,xmax,i/9),rand(ymin,ymax),lerp(zmin,zmax,(i%3)/2));
     m.visible=false;AQ_GROUP.add(m);AQ_SPARK.push({m,ph:i*.7});
   }
+  // えさ粒・正解時お祝い泡のジオメトリ
+  const fg=new GB();fg.box(0,0,0,.022,.015,.022,0xffcc5c,0);aqFoodGeo=fg.geo();
+  const bg2=new GB();bg2.box(0,0,0,.032,.032,.032,0xbff6ff,0);aqBurstGeo=bg2.geo();
+}
+function feedAquarium(){
+  if(!aqFoodGeo)return;
+  const xmin=AQ.x0+.18,xmax=AQ.x1-.18,zmin=AQ.zb+.11,zmax=AQ.zf-.10;
+  const cx=clamp(P.x,xmin+.15,xmax-.15);
+  aqFeedT=4.2;
+  for(let i=0;i<14;i++){
+    const m=new THREE.Mesh(aqFoodGeo,MAT);
+    m.position.set(clamp(cx+rand(-.38,.38),xmin,xmax),AQ.y1-.06,rand(zmin,zmax));
+    AQ_GROUP.add(m);AQ_FOOD.push({m,vy:rand(.045,.085),t:0});
+  }
+}
+function popNewFishBubbles(fishIdx){
+  if(!aqBurstGeo||fishIdx<0||fishIdx>=AQ_FISH_LIST.length)return;
+  const p=AQ_FISH_LIST[fishIdx].m.position;
+  for(let i=0;i<14;i++){
+    const m=new THREE.Mesh(aqBurstGeo,LIGHT_MAT);
+    m.position.set(p.x+rand(-.16,.16),p.y+rand(-.08,.08),p.z+rand(-.08,.08));
+    AQ_GROUP.add(m);AQ_BURST.push({m,vx:rand(-.12,.12),vy:rand(.18,.38),t:0});
+  }
 }
 function setAquariumCount(n){
   for(let i=0;i<8;i++){
@@ -1576,16 +1705,34 @@ function setAquariumCount(n){
 }
 function updMainAquarium(dt,T){
   const curStage=R?R.stage:3; // タイトル画面では3匹泳いで見栄えよく
+  const ymax=AQ.y1-.11;
+  if(aqFeedT>0){aqFeedT-=dt;if(aqFeedT<=0)AQ_FISH_LIST.forEach(f=>f.t=f.nt());}
   for(let i=0;i<8;i++){
     const f=AQ_FISH_LIST[i];if(!f.m.visible)continue;
-    const dx=f.t.x-f.m.position.x,dy=f.t.y-f.m.position.y,dz=f.t.z-f.m.position.z;
+    let tg=f.t;
+    if(aqFeedT>0&&AQ_FOOD.length){
+      const fp=AQ_FOOD[i%AQ_FOOD.length].m.position;
+      tg=tv.set(fp.x,Math.min(ymax,fp.y),fp.z);
+    }
+    const dx=tg.x-f.m.position.x,dy=tg.y-f.m.position.y,dz=tg.z-f.m.position.z;
     const dd=Math.hypot(dx,dy,dz);
-    if(dd<.035)f.t=f.nt();
+    if(dd<.035){if(aqFeedT<=0)f.t=f.nt();}
     else{
-      const step=Math.min(f.speed*dt,dd);
+      const step=Math.min(f.speed*(aqFeedT>0?2.1:1)*dt,dd);
       f.m.position.x+=dx/dd*step;f.m.position.y+=dy/dd*step;f.m.position.z+=dz/dd*step;
     }
-    f.m.rotation.y=angDamp(f.m.rotation.y,Math.atan2(dx,dz)+Math.sin(T*8+f.ph)*.18,6,dt);
+    f.m.rotation.y=angDamp(f.m.rotation.y,Math.atan2(dx,dz)+Math.sin(T*(aqFeedT>0?13:8)+f.ph)*.18,6,dt);
+  }
+  for(let i=AQ_FOOD.length-1;i>=0;i--){
+    const fo=AQ_FOOD[i];fo.t+=dt;
+    fo.m.position.y=Math.max(AQ.y0+.075,fo.m.position.y-fo.vy*dt);
+    if(fo.t>4.2+i*.1){AQ_GROUP.remove(fo.m);AQ_FOOD.splice(i,1);}
+  }
+  for(let i=AQ_BURST.length-1;i>=0;i--){
+    const bu=AQ_BURST[i];bu.t+=dt;
+    bu.m.position.x+=bu.vx*dt;bu.m.position.y+=bu.vy*dt;
+    const sc=Math.max(.01,1-bu.t/1.15);bu.m.scale.setScalar(sc);
+    if(bu.t>1.15||bu.m.position.y>AQ.y1-.06){AQ_GROUP.remove(bu.m);AQ_BURST.splice(i,1);}
   }
   if(rainbowFishMat&&curStage>=8){
     rainbowFishMat.color.setHSL((T*.38)%1,.9,.65);
@@ -1611,20 +1758,22 @@ function addInspStatic(o){INSP_STATIC.push(o);}
 function addInspLoop(o){INSP_LOOP.push(o);}
 
 function initStaticInspectables(){
-  // 移設後の水槽
+  // 移設後の水槽（カウント確認＋魚がいれば えさやり演出！）
   addInspStatic({
     x:AQ.xc,y:1.15,z:AQ.zf+.1,r:3.4,area:'sps1',
-    label:()=>'🐠 すいそうを しらべる',
+    label:()=>R&&R.stage>0?'🐠 すいそう（えさやり）':'🐠 すいそうを しらべる',
     on:()=>{
       SFX.bubble();
       const n=R.stage;
       if(n===0){
         showNote('🐠 すいそう','さかなは まだ 0ぴき…\nぶくぶくと あわ だけが でている。\nせいかいすると 1ぴきずつ ふえるよ！','aqua');
       }else if(n>=8){
-        showNote('✨ すいそう（8ぴき！）','ぜんぶで 8ぴき！ にじいろの きんぎょが ひかってる！\nこの さきの「8くみ でぐち」が ひらいたよ！','gold');
+        feedAquarium();
+        showNote('✨ すいそう（8ぴき！）','ぜんぶで 8ぴき！ にじいろの きんぎょが えさに あつまってきた！\nこの さきの「8くみ でぐち」が ひらいたよ！','gold');
       }else{
+        feedAquarium();
         const newest=FISH_SPECS[n-1].name;
-        showNote(`🐠 すいそう（いま ${n}ひき）`,`さかなを かぞえたよ…… いま ${n}ひき およいでいる！\nいちばん あたらしいのは「${newest}」。\nあと ${8-n}ひきで 8くみ でぐち！`,'aqua');
+        showNote(`🐠 すいそう（いま ${n}ひき）`,`えさを あげたよ！ ぱくぱく♪ いま ${n}ひき およいでいる！\nいちばん あたらしいのは「${newest}」。\nあと ${8-n}ひきで 8くみ でぐち！`,'aqua');
       }
     }
   });
@@ -1637,24 +1786,55 @@ function initStaticInspectables(){
       showNote('📋 ごあんない（ルール）','・いへんが なければ → じむしつの さきへ すすむ\n・いへんが あったら → 2ねん1くみの ほうへ ひきかえす\n・すいそうの さかなが 8ぴきで「8くみ でぐち」へ！','');
     }
   });
-  // かんさつノート（任意で見られる前回ミス時の答え合わせ＆図鑑進捗）
+  // かんさつノート（前回ミス時の答え合わせ＋直近3件の判定きろく＆図鑑進捗）
   addInspStatic({
     x:5.35,y:.85,z:1.95,r:2.6,area:'sps1',
     label:()=>'📓 かんさつノートを みる',
     on:()=>{
       SFX.paper();
       const fc=Object.keys(SV.found).length;
+      const hist=R.history.length?('\n— さいきんの きろく —\n'+R.history.slice(-3).reverse().join('\n')):'';
       if(R.lastMiss){
         if(R.lastMiss.type==='false_back'){
-          showNote('📓 かんさつノート（さっきの こたえ）',`さっきの ろうかには いへんが なかったよ。\n（ひきかえして 0ぴきに もどった）\nみつけた いへん：${fc} / ${ANOMALIES.length}`,'gold');
+          showNote('📓 かんさつノート（さっきの こたえ）',`さっきは いへんが なかったよ（ひきかえし ミス）。\nずかん：${fc} / ${ANOMALIES.length}${hist}`,'gold',9);
         }else{
           const a=R.lastMiss.anom;
-          showNote('📓 かんさつノート（さっきの こたえ）',`さっきの ろうかには いへんが あったよ！\nヒント：【${a.place}】の あたり「${a.name}」\nみつけた いへん：${fc} / ${ANOMALIES.length}`,'eerie');
+          showNote('📓 かんさつノート（さっきの こたえ）',`さっきの いへん：【${a.place}】「${a.e} ${a.name}」\n${a.desc}\nずかん：${fc} / ${ANOMALIES.length}${hist}`,'miss',9);
         }
       }else{
-        showNote('📓 かんさつノート',`「おかしな ところを みのがさないように メモしよう」\nこんかいの ループ：${R.loops}かいめ\nいへん ずかん：${fc} / ${ANOMALIES.length}`,'');
+        showNote('📓 かんさつノート',`「おかしな ところを みのがさないように メモしよう」\nこんかいの ループ：${R.loops}かいめ ／ ずかん：${fc} / ${ANOMALIES.length}${hist}`,'',8);
       }
     }
+  });
+  // 常設：廊下のかけ時計
+  addInspStatic({
+    x:HW-.52,y:2.2,z:CLOCK_Z,r:3.8,area:'c',prio:.25,
+    label:()=>'🕰️ とけいを しらべる',
+    on:()=>{
+      if(R.anom&&R.anom.id==='clock_crazy'){
+        markInspected('clock_crazy');SFX.inspectEerie();
+        showNote('🕰️ くるった とけい！','とけいの はりが すごい はやさで ぎゃくかいてん している！\nすうじも「13」や「？」に なっている……！','eerie');
+      }else{
+        SFX.inspect();
+        showNote('🕰️ ろうかの とけい','「10じ 15ふん（やすみじかん）」を さしている。\nいつもの とおりだ。','');
+      }
+    }
+  });
+  // 常設：校内放送スピーカー
+  SPEAKER_Z.forEach(sz=>{
+    addInspStatic({
+      x:-HW+.22,y:2.2,z:sz,r:3.6,area:'c',prio:.2,
+      label:()=>'📢 スピーカーを しらべる',
+      on:()=>{
+        if(R.anom&&R.anom.id==='weird_broadcast'){
+          markInspected('weird_broadcast');SFX.inspectEerie();
+          showNote('📢 あやしい こうないほうそう','あかい ランプが てんめつ している！\n「……8くみは ありません…… ひきかえして……」と きこえる！','eerie');
+        }else{
+          SFX.inspect();
+          showNote('📢 こうないほうそう スピーカー','ランプは きえていて、しずかだ。\nいつもの とおり。','');
+        }
+      }
+    });
   });
   // 8くみ出口（stage===8 のときだけ）
   addInspStatic({
@@ -1819,6 +1999,7 @@ function doInspect(){
 
 function markInspected(id){
   if(!R||!R.anom||R.anom.id!==id)return;
+  if(!R.inspectedThisLoop){R.justMarked=true;SFX.starMark();}
   R.inspectedThisLoop=true;
 }
 
@@ -1964,6 +2145,10 @@ function resetWorldState(){
   wbMesh.material.map=whiteBoardNormalTex;wbMesh.material.needsUpdate=true;
   STAFF_CHAIRS.forEach(c=>c.m.rotation.y=c.baseYaw);
   printsMesh.visible=true;printsMesh.position.set(COPIER.x,1.05,COPIER.z);
+  // かけ時計・スピーカー・校内放送バナー
+  drawClockFace(10.25,15,false);
+  speakerLampMat.color.setHex(0x364740);
+  $('paBar').classList.remove('on');
   $('vig').className='';
 }
 
@@ -2448,6 +2633,147 @@ const ANOMALIES=[
           f.m.rotation.y=Math.atan2(dx,dz);
         }
       }});
+    }},
+  /* --- 追加6種（全34種） --- */
+  {id:'clock_crazy',name:'くるった とけい',e:'🕰️',place:'プレイルーム まえの とけい',desc:'いつも 10:15 の とけいが、ぎゃくかいてんで ぐるぐる まわっている！',
+    setup(){
+      let minV=15,hrV=10.25,tickT=0,odd=false;
+      drawClockFace(hrV,minV,true);
+      LOOP_ENTS.push({update(dt){
+        minV=(minV-dt*52)%60;if(minV<0)minV+=60;
+        hrV=(hrV-dt*2.4)%12;if(hrV<0)hrV+=12;
+        drawClockFace(hrV,minV,true);
+        tickT-=dt;
+        if(tickT<=0&&areaOf(P.x,P.z)==='c'&&Math.abs(P.z-CLOCK_Z)<22){
+          tickT=.22;odd=!odd;SFX.clockTick(odd);
+        }
+      }});
+    }},
+  {id:'weird_broadcast',name:'あやしい ほうそう',e:'📢',place:'ろうかの スピーカー',desc:'あかい ランプが ひかり「8くみは ありません。ひきかえして」と ほうそうが ながれる。',
+    setup(){
+      let fired=false,t=0,paT=0;
+      const lines=[
+        '📢 ピンポンパンポーン…「8くみは ありません… いま すぐ ひきかえして…」',
+        '📢 こうないほうそう…「うしろへ もどりましょう… さかなが まっています…」'
+      ];
+      const msg=pick(lines);
+      LOOP_ENTS.push({update(dt){
+        t+=dt;
+        speakerLampMat.color.setHex(Math.sin(t*10)>0?0xff3b30:0x4a1010);
+        if(!fired&&areaOf(P.x,P.z)==='c'&&P.z<-24){
+          fired=true;paT=9.5;
+          SFX.paWeird();
+          const el=$('paBar');el.textContent=msg;el.classList.add('on');
+          after(.9,()=>{if(R&&R.anom&&R.anom.id==='weird_broadcast')speak('ほうそうです。はちくみは、ありません。いますぐ、ひきかえしてください。',{rate:.9,pitch:.82});});
+        }
+        if(paT>0){paT-=dt;if(paT<=0)$('paBar').classList.remove('on');}
+      }});
+    }},
+  {id:'red_footprints',name:'ぬれた あしあと',e:'👣',place:'スマイルルーム〜プレイルーム',desc:'だれも いないのに、ひかる みずいろの あしあとが 1ぽずつ ふえていく！',
+    setup(){
+      const prints=[];
+      for(let i=0;i<18;i++){
+        const m=new THREE.Mesh(FOOT_GEO,FOOT_MAT);
+        const side=i%2?-.22:.22;
+        m.position.set(-.35+side,.016,-14-i*1.15);
+        m.rotation.y=i%2?-.08:.08;
+        m.visible=i<5; // 最初の5歩は見えていて、近づくと先へ増えていく
+        LOOP_GROUP.add(m);prints.push(m);
+      }
+      let shown=5,stepT=.4;
+      addInspLoop({
+        getX:()=>-.35,getZ:()=>clamp(P.z-1,-34,-14),r:4.0,area:'c',prio:.75,
+        ok:()=>P.z<-10&&P.z>-38,
+        label:()=>'👣 あしあとを しらべる',
+        on:()=>{
+          markInspected('red_footprints');SFX.splash();SFX.inspectEerie();
+          showNote('👣 ぬれた あしあと','だれも いないのに、つめたい みずの あしあとが\nおくへ むかって 1ぽずつ ふえていく……！','aqua');
+        }
+      });
+      LOOP_ENTS.push({update(dt){
+        if(areaOf(P.x,P.z)==='c'&&P.z<-11&&shown<prints.length){
+          stepT-=dt;
+          if(stepT<=0){
+            stepT=.45;prints[shown].visible=true;shown++;
+            if(Math.abs(P.z-prints[shown-1].position.z)<16)SFX.splash();
+          }
+        }
+      }});
+    }},
+  {id:'giant_ball',name:'おおきな ボール',e:'🔴',place:'プレイルーム まえ',desc:'ろうか いっぱいの きょだいな あかい ボールが ころがってくる！',
+    setup(){
+      const m=new THREE.Mesh(BIG_BALL_GEO,BIG_BALL_MAT);
+      const x=-.3;let z=-68,active=false,cool=0;
+      m.position.set(x,.86,z);LOOP_GROUP.add(m);
+      const sh=new THREE.Mesh(SHADOW_GEO,SHADOW_MAT);sh.scale.set(2.1,1,2.1);sh.position.set(x,.015,z);LOOP_GROUP.add(sh);
+      addInspLoop({
+        getX:()=>x,getZ:()=>z,r:5.0,area:'c',prio:.95,
+        label:()=>'🔴 おおきな ボール',
+        on:()=>{
+          markInspected('giant_ball');SFX.inspectEerie();
+          showNote('🔴 きょだいボール！','プレイルームの ボールが こんなに おおきく！？\nひかれない うちに ひきかえそう！','eerie');
+        }
+      });
+      LOOP_ENTS.push({update(dt){
+        cool-=dt;
+        if(!active&&areaOf(P.x,P.z)==='c'&&P.z<-22)active=true;
+        if(active){
+          z+=3.2*dt;
+          if(z>-10)z=-10;
+          m.position.set(x,.86,z);m.rotation.x+=dt*3.7;
+          sh.position.set(x,.015,z);
+        }
+        if(cool<=0&&areaOf(P.x,P.z)==='c'&&Math.hypot(P.x-x,P.z-z)<1.12){
+          cool=1.1;SFX.bump();P.shake=.42;P.vz=6.5;
+          toast('うわっ！ おおきな ボールに おしかえされた！',2.4);
+        }
+      }});
+    }},
+  {id:'paper_plane_rain',name:'とまった かみひこうき',e:'✈️',place:'7くみ まえ',desc:'たくさんの かみひこうきが、くうちゅうで ピタッと とまって ういている！',
+    setup(){
+      const pr=makeRng(707);
+      for(let i=0;i<14;i++){
+        const m=new THREE.Mesh(PLANE_GEO,MAT);
+        m.scale.setScalar(1.25);
+        m.position.set(-1.35+pr()*2.7,.95+pr()*1.45,-52-i*1.6);
+        m.rotation.set((pr()-.5)*.28,(pr()-.5)*.5,(pr()-.5)*.45);
+        LOOP_GROUP.add(m);
+      }
+      addInspLoop({
+        getX:()=>0,getZ:()=>clamp(P.z-1,-74,-52),r:4.5,area:'c',prio:.8,
+        ok:()=>P.z<-48&&P.z>-78,
+        label:()=>'✈️ かみひこうきを しらべる',
+        on:()=>{
+          markInspected('paper_plane_rain');SFX.paper();SFX.inspectEerie();
+          showNote('✈️ とまった かみひこうき','14きの かみひこうきが、くうちゅうで じかんが とまった みたいに\nピタッと うごかない……！','eerie');
+        }
+      });
+    }},
+  {id:'window_birds',name:'ならぶ ことりたち',e:'🐦',place:'みぎの まどぎわ',desc:'10わの ことりが ずらっと ならび、いっせいに こっちを みてくる！',
+    setup(){
+      const birds=[];
+      for(let i=0;i<10;i++){
+        const z=-25-i*1.9;
+        const g=new THREE.Group();
+        const m=new THREE.Mesh(BIRD_GEO,MAT);m.scale.setScalar(1.35);
+        g.add(m);g.position.set(HW-.12,.89,z);g.rotation.y=-Math.PI/2;
+        LOOP_GROUP.add(g);birds.push(g);
+      }
+      addInspLoop({
+        getX:()=>HW-.15,getZ:()=>clamp(P.z,-43,-25),r:3.8,area:'c',prio:.85,
+        ok:()=>P.z<-22&&P.z>-46,
+        label:()=>'🐦 ことりたちを しらべる',
+        on:()=>{
+          markInspected('window_birds');SFX.birdLow();
+          showNote('🐦 ならぶ ことりたち','「……ちゅん…… もどれ……」\n10わ ぜんいんが おなじ かくどで こっちを みつめている……！','eerie');
+        }
+      });
+      LOOP_ENTS.push({update(dt){
+        for(const g of birds){
+          const a=Math.atan2(P.x-g.position.x,P.z-g.position.z);
+          g.rotation.y=angDamp(g.rotation.y,a,10,dt);
+        }
+      }});
     }}
 ];
 const ANOM_BY=Object.fromEntries(ANOMALIES.map(a=>[a.id,a]));
@@ -2455,14 +2781,14 @@ const ANOM_BY=Object.fromEntries(ANOMALIES.map(a=>[a.id,a]));
 /* ============ ゲーム状態＆プレイヤー ============ */
 let state='title',R=null,paused=false;
 const P={x:12.6,z:3.0,y:0,vy:0,ground:true,yaw:Math.PI/2,pitch:-.03,roll:0,vx:0,vz:0,shake:0,lock:false,stepT:1,hs:0,turning:false};
-const IN={mx:0,my:0,keys:{},dashBtn:false,kdash:false,stickId:null,lookId:null,sx:0,sy:0,lx:0,ly:0};
+const IN={mx:0,my:0,keys:{},codes:{},dashBtn:false,kdash:false,stickId:null,lookId:null,sx:0,sy:0,lx:0,ly:0};
 const DBG={forceId:null}; // null=自動, 'none'=異変なし, その他=異変ID
 
 function newRun(){
   return{
     stage:0,loops:0,resets:0,t:0,armed:false,tpCool:0,
-    anom:null,inspectedThisLoop:false,normalStreak:0,
-    recentIds:[],lastMiss:null,
+    anom:null,inspectedThisLoop:false,justMarked:false,justUp:false,normalStreak:0,
+    recentIds:[],lastMiss:null,history:[],
     runFound:[],runNew:{},
     warnedNotArmed:false,curTarget:null,exitAnnounced:false,clearing:false
   };
@@ -2506,18 +2832,28 @@ function bigText(text,cls,dur){
   bigT=dur||1.8;
 }
 
-let noteT=0,noteOrigin=null;
-function showNote(tag,text,cls,dur){
+let noteT=0,noteOrigin=null,noteMaxDist=4.6;
+function showNote(tag,text,cls,dur,opts){
+  opts=opts||{};
   hideToast();
-  const box=$('noteBox');
+  const box=$('noteBox'),sub=$('noteSub');
   box.className='on'+(cls?' '+cls:'');
   $('noteTag').textContent=tag||'しらべた';
   $('noteText').textContent=text;
+  if(R&&R.justMarked){
+    R.justMarked=false;
+    sub.textContent='⭐ ずかんの ★マーク よやく！ ひきかえすと きろくされるよ';
+    sub.className='star';
+  }else{
+    sub.textContent=opts.sub||'タップ / Esc で とじる（あるくと じどうで とじるよ）';
+    sub.className='';
+  }
   noteT=dur||6.5;
+  noteMaxDist=opts.maxDist||4.6;
   noteOrigin={x:P.x,z:P.z};
-  if(dur!==1.8)speak(text,{pitch:cls==='eerie'?.92:1.12});
+  if(dur!==1.8)speak(opts.speakText||text,{pitch:cls==='eerie'||cls==='miss'?.92:1.12});
 }
-function hideNote(){$('noteBox').className='';noteT=0;noteOrigin=null;}
+function hideNote(){$('noteBox').className='';noteT=0;noteOrigin=null;noteMaxDist=4.6;}
 $('noteBox').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();SFX.tick();hideNote();});
 
 function setControls(on){
@@ -2556,6 +2892,7 @@ function buildLoop(stage,isFirstLoop){
   exitClosedGroup.visible=!exitUnlocked;
   exitOpenGroup.visible=exitUnlocked;
   R.inspectedThisLoop=false;
+  R.justMarked=false;
 
   if(exitUnlocked){
     // 8匹クリア状態：異変なし・出口が輝く
@@ -2578,34 +2915,70 @@ function buildLoop(stage,isFirstLoop){
 
 function judge(choice){
   // choice: 'forward' (異変なし判断) | 'back' (異変あり判断)
-  const hadAnom=!!R.anom;
+  const prevStage=R.stage;
+  const prevAnom=R.anom;
+  const hadAnom=!!prevAnom;
   const ok=(choice==='forward'&&!hadAnom)||(choice==='back'&&hadAnom);
   R.loops++;SV.loops++;
+  hideNote();
   if(ok){
     if(hadAnom){
-      const id=R.anom.id;
+      const id=prevAnom.id;
       const isNew=!SV.found[id];
       SV.found[id]=1;
       if(R.inspectedThisLoop)SV.insp[id]=1;
       if(!R.runFound.includes(id))R.runFound.push(id);
       if(isNew)R.runNew[id]=1;
+      R.history.push(`⭕ ${prevAnom.e} ${prevAnom.name}`);
+    }else{
+      R.history.push('⭕ いへん なし（すすむ）');
     }
+    if(R.history.length>6)R.history.shift();
     R.lastMiss=null;
     R.stage=Math.min(8,R.stage+1);
-    if(R.stage>=8){
-      SFX.exitOpen();
-    }else{
-      SFX.fishUp();
-    }
+    R.justUp=true;
+    if(R.stage>=8)SFX.exitOpen();
+    else SFX.fishUp();
+    persist();
+    buildLoop(R.stage,false);
   }else{
     R.resets++;
-    R.lastMiss=hadAnom?{type:'missed',anom:R.anom}:{type:'false_back'};
+    R.justUp=false;
+    R.lastMiss=hadAnom?{type:'missed',anom:prevAnom}:{type:'false_back'};
+    R.history.push(hadAnom?`❌ みのがし：${prevAnom.name}`:'❌ いへん なし（もどりすぎ）');
+    if(R.history.length>6)R.history.shift();
     R.stage=0;
-    SFX.reset();
+    if(SV.missAnnounce)SFX.missAnnounce();else SFX.reset();
+    persist();
+    buildLoop(R.stage,false);
+    if(SV.missAnnounce){
+      const stageTxt=prevStage>0?`${prevStage}ぴき → 0ぴき`:'0ぴきの まま';
+      bigText(prevStage>0?`${prevStage}ぴき → 0ぴき…`:'ざんねん… 0ぴき','eerie',2.5);
+      if(hadAnom){
+        showNote(
+          `📢 まちがい！（${stageTxt}）`,
+          `いへんを みのがしたよ！\n【${prevAnom.place}】「${prevAnom.e} ${prevAnom.name}」\n${prevAnom.desc}`,
+          'miss',12,
+          {
+            maxDist:24,
+            speakText:`ざんねん、0ぴきにもどったよ。${prevAnom.place}に、${prevAnom.name}のいへんがあったよ。`,
+            sub:'タップ / Esc で とじる（かんさつノートでも みかえせるよ）'
+          }
+        );
+      }else{
+        showNote(
+          `📢 まちがい！（${stageTxt}）`,
+          'さっきの ろうかには いへんが なかったよ！\nいへんが ない ときは、そのまま すすもう。',
+          'miss',11,
+          {
+            maxDist:24,
+            speakText:'ざんねん、0ぴきにもどったよ。さっきのろうかには、いへんがなかったよ。',
+            sub:'タップ / Esc で とじる（かんさつノートでも みかえせるよ）'
+          }
+        );
+      }
+    }
   }
-  persist();
-  buildLoop(R.stage,false);
-  hideNote();
 }
 
 function checkPortals(prevZ){
@@ -2736,14 +3109,17 @@ function updatePlayer(dt){
   let ix=0,iy=0;
   if(ctl){
     ix=IN.mx;iy=IN.my;
-    const K=IN.keys;
-    if(K.w||K.arrowup)iy+=1;
-    if(K.s||K.arrowdown)iy-=1;
-    if(K.a)ix-=1;
-    if(K.d)ix+=1;
+    const K=IN.keys,CD=IN.codes;
+    // e.code も併用し、日本語入力(IME)オンのままでも移動・視点操作できるようにする
+    if(K.w||CD.KeyW||K.arrowup||CD.ArrowUp)iy+=1;
+    if(K.s||CD.KeyS||K.arrowdown||CD.ArrowDown)iy-=1;
+    if(K.a||CD.KeyA)ix-=1;
+    if(K.d||CD.KeyD)ix+=1;
     if(!P.turning){
-      if(K.arrowleft)P.yaw=wrapA(P.yaw+2.1*dt);
-      if(K.arrowright)P.yaw=wrapA(P.yaw-2.1*dt);
+      if(K.arrowleft||CD.ArrowLeft)P.yaw=wrapA(P.yaw+2.1*dt);
+      if(K.arrowright||CD.ArrowRight)P.yaw=wrapA(P.yaw-2.1*dt);
+      if(K.i||CD.KeyI||CD.PageUp)P.pitch=clamp(P.pitch+1.35*dt,-.62,.52);
+      if(K.k||CD.KeyK||CD.PageDown)P.pitch=clamp(P.pitch-1.35*dt,-.62,.52);
     }
   }
   let m=Math.hypot(ix,iy);if(m>1){ix/=m;iy/=m;m=1;}if(m<.12)ix=iy=0;
@@ -2796,9 +3172,18 @@ function updatePlayer(dt){
   // メイン廊下（2ねん1くみ前）へ入ったら引き返し判定を有効化
   if(!R.armed&&(P.z<=-4.5||areaOf(P.x,P.z)==='room'))R.armed=true;
 
+  // 正解後に水槽前へ来たら、新しく増えた魚が泡を出してアピール！
+  if(R.justUp&&R.stage>0&&R.stage<8&&areaOf(P.x,P.z)==='sps1'&&P.x<10.6){
+    R.justUp=false;
+    popNewFishBubbles(R.stage-1);
+    SFX.bubble();
+    const newest=FISH_SPECS[R.stage-1].name;
+    toast(`🐠 チャポン♪ あたらしい「${newest}」が ふえたよ！`,3.2);
+  }
   // 8匹そろって水槽前に来たら祝福メッセージ
   if(exitUnlocked&&!R.exitAnnounced&&areaOf(P.x,P.z)==='sps1'&&P.x<12.5){
-    R.exitAnnounced=true;
+    R.exitAnnounced=true;R.justUp=false;
+    popNewFishBubbles(7);
     bigText('🐠 さかな 8ぴき！\n「8くみ でぐち」が ひらいた！','gold',2.6);
     speak('さかなが 8ぴき そろったよ！ 8くみ でぐち が ひらいた！',{pitch:1.25});
   }
@@ -2852,7 +3237,7 @@ function updUI(dt){
   if(bigT>0){bigT-=dt;if(bigT<=0)$('big').className='';}
   if(noteT>0){
     noteT-=dt;
-    if(noteOrigin&&Math.hypot(P.x-noteOrigin.x,P.z-noteOrigin.z)>4.6)hideNote();
+    if(noteOrigin&&Math.hypot(P.x-noteOrigin.x,P.z-noteOrigin.z)>noteMaxDist)hideNote();
     else if(noteT<=0)hideNote();
   }
   if(state!=='play'||!R)return;
@@ -2892,6 +3277,7 @@ function refreshTitle(){
   ['bVoice','bVoice2'].forEach(id=>{$(id).textContent='こえ：'+(SV.voice?'オン':'オフ');$(id).classList.toggle('off',!SV.voice);});
   ['bSfx','bSfx2'].forEach(id=>{$(id).textContent='おと：'+(SV.sfx?'オン':'オフ');$(id).classList.toggle('off',!SV.sfx);});
   ['bFishHud','bFishHud2'].forEach(id=>{$(id).textContent='さかなのかず：'+(SV.fishHud?'オン':'オフ');$(id).classList.toggle('off',!SV.fishHud);});
+  ['bMissAnn','bMissAnn2'].forEach(id=>{$(id).textContent='こたえアナウンス：'+(SV.missAnnounce?'オン':'オフ');$(id).classList.toggle('off',!SV.missAnnounce);});
 }
 
 function openBook(){
@@ -2967,23 +3353,37 @@ holdBtn($('bJump'),jump);
 holdBtn($('bDash'),()=>{IN.dashBtn=true;},()=>{IN.dashBtn=false;});
 
 addEventListener('keydown',e=>{
-  const k=(e.key||'').toLowerCase();
-  if(e.repeat&&k!=='shift'){IN.keys[k]=true;return;}
-  if(k===' '||k==='spacebar'){e.preventDefault();audioOn();jump();}
-  else if(k==='shift')IN.kdash=true;
-  else if(k==='e'||k==='f'||k==='h'){audioOn();doInspect();}
-  else if(k==='r'){audioOn();quickTurn();}
-  else if(k==='enter'&&state==='title'&&$('title').classList.contains('on')){audioOn();startRun();}
-  else if(k==='escape'){
+  const tag=e.target&&e.target.tagName;
+  if(tag==='SELECT'||tag==='INPUT'||tag==='TEXTAREA')return;
+  const k=(e.key||'').toLowerCase(),c=e.code||'';
+  if(state==='play'&&!paused&&['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','PageUp','PageDown','Space'].includes(c))e.preventDefault();
+  if(e.repeat&&k!=='shift'&&c!=='ShiftLeft'&&c!=='ShiftRight'){IN.keys[k]=true;if(c)IN.codes[c]=true;return;}
+  if(k===' '||k==='spacebar'||c==='Space'){
+    if(state==='play'&&!paused){e.preventDefault();audioOn();jump();}
+  }
+  else if(k==='shift'||c==='ShiftLeft'||c==='ShiftRight')IN.kdash=true;
+  else if(k==='e'||k==='f'||k==='h'||c==='KeyE'||c==='KeyF'||c==='KeyH'){audioOn();doInspect();}
+  else if(k==='r'||c==='KeyR'){audioOn();quickTurn();}
+  else if(k==='c'||c==='KeyC'){if(state==='play'&&!paused&&!P.lock)P.pitch=-.03;}
+  else if((k==='enter'||c==='Enter')&&tag!=='BUTTON'&&tag!=='A'){
+    if(state==='title'&&$('title').classList.contains('on')&&!$('book').classList.contains('on')&&!$('how').classList.contains('on')){audioOn();startRun();}
+    else if(state==='result'&&$('result').classList.contains('on')&&!$('book').classList.contains('on')){audioOn();startRun();}
+  }
+  else if(k==='escape'||c==='Escape'){
     const sub=['book','how'].find(id=>$(id).classList.contains('on'));
     if(sub)$(sub).classList.remove('on');
+    else if(noteT>0){SFX.tick();hideNote();}
     else if(paused)resumeGame();
     else pauseGame();
   }
-  IN.keys[k]=true;
+  IN.keys[k]=true;if(c)IN.codes[c]=true;
 });
-addEventListener('keyup',e=>{const k=(e.key||'').toLowerCase();if(k==='shift')IN.kdash=false;IN.keys[k]=false;});
-addEventListener('blur',()=>{IN.keys={};IN.kdash=false;IN.dashBtn=false;});
+addEventListener('keyup',e=>{
+  const k=(e.key||'').toLowerCase(),c=e.code||'';
+  if(k==='shift'||c==='ShiftLeft'||c==='ShiftRight')IN.kdash=false;
+  IN.keys[k]=false;if(c)IN.codes[c]=false;
+});
+addEventListener('blur',()=>{IN.keys={};IN.codes={};IN.kdash=false;IN.dashBtn=false;});
 document.addEventListener('touchmove',e=>{if(!e.target.closest||!e.target.closest('.board'))e.preventDefault();},{passive:false});
 document.addEventListener('gesturestart',e=>e.preventDefault());
 document.addEventListener('dblclick',e=>e.preventDefault());
@@ -3000,9 +3400,11 @@ click('bResume',resumeGame);click('bPause',pauseGame);
 const tgV=()=>{SV.voice=!SV.voice;persist();refreshTitle();if(SV.voice)speak('こえ、オン',{pitch:1.15});else hush();};
 const tgS=()=>{SV.sfx=!SV.sfx;persist();refreshTitle();};
 const tgF=()=>{SV.fishHud=!SV.fishHud;persist();refreshTitle();};
+const tgM=()=>{SV.missAnnounce=!SV.missAnnounce;persist();refreshTitle();};
 click('bVoice',tgV);click('bVoice2',tgV);
 click('bSfx',tgS);click('bSfx2',tgS);
 click('bFishHud',tgF);click('bFishHud2',tgF);
+click('bMissAnn',tgM);click('bMissAnn2',tgM);
 document.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',()=>{audioOn();SFX.tick();b.closest('.ov').classList.remove('on');}));
 
 /* ============ リサイズ＆ホームアイコン ============ */
@@ -3036,7 +3438,7 @@ if(DEBUG){
     .concat(ANOMALIES.map((a,i)=>`<option value="${a.id}">${i+1}. ${a.name}</option>`)).join('');
   d.innerHTML=`<b>DEBUG</b> <select id="dbgSel">${opts}</select>
     <button data-a="apply">このいへんで再生成</button>
-    <button data-a="wAq">水槽</button><button data-a="w21">2-1</button><button data-a="wSuzu">すず</button>
+    <button data-a="wAq">水槽</button><button data-a="w21">2-1</button><button data-a="wClock">とけい</button><button data-a="wSuzu">すず</button>
     <button data-a="wPost">ポスト</button><button data-a="wSide">わきみち</button>
     <button data-a="sUp">魚+1</button><button data-a="s7">魚7</button><button data-a="s8">魚8(出口)</button>
     <button data-a="allZ">ずかん全開</button><button data-a="clr">初期化</button>
@@ -3048,6 +3450,7 @@ if(DEBUG){
     if(a==='apply'&&R){buildLoop(R.stage,false);}
     if(a==='wAq'&&R){P.x=10.5;P.z=3.2;P.yaw=Math.PI/2;}
     if(a==='w21'&&R){P.x=0;P.z=-6;P.yaw=0;R.armed=true;}
+    if(a==='wClock'&&R){P.x=0;P.z=-40;P.yaw=0;R.armed=true;}
     if(a==='wSuzu'&&R){P.x=0;P.z=-88;P.yaw=0;R.armed=true;}
     if(a==='wPost'&&R){P.x=0;P.z=-152;P.yaw=0;R.armed=true;}
     if(a==='wSide'&&R){P.x=-3.2;P.z=-147.5;P.yaw=Math.PI/2;R.armed=true;}
