@@ -151,8 +151,8 @@ body.ctl #stick{display:block}
   <div class="rules">
     <div><b>いへんを みつけたら</b>すぐに ひきかえす ↩️</div>
     <div><b>いへんが なかったら</b>ひきかえさない。まっすぐ いって、つきあたりの てまえを ひだりへ</div>
-    <div><b>すいそうの さかな と「〇くみ」ポスター</b>が いまの ばんごう。まちがえると 0に もどる</div>
-    <div><b>さかなが 8ぴきに なったら</b>8くみ でぐちが ひらく！</div>
+    <div><b>すいそうの うえの「〇くみ」ポスター</b>が いまの ばんごう。まちがえると 0くみに もどる</div>
+    <div><b>ポスターが 8くみに なったら</b>8くみ でぐちが ひらく！</div>
   </div>
   <div class="row"><button class="btn big" id="bStart">はじめる</button></div>
   <div class="row"><button class="btn sub" id="bZukan">いへん ずかん</button><button class="btn sub" id="bHow">あそびかた</button><button class="btn sub" id="bLog">こうしん りれき</button></div>
@@ -165,7 +165,8 @@ body.ctl #stick{display:block}
 <div class="ov" id="how"><div class="board how">
   <h2>あそびかた</h2>
   <p><b>ルール</b>：ろうかは ぐるっと つながっていて、なんども おなじ ろうかに もどってくる。いつもと ちがう ところ（<b>いへん</b>）が あったら、すぐに <b>ひきかえす</b>。なにも なかったら、ひきかえさずに すすむ（じむしつの さきを ひだりへ）。</p>
-  <p><b>すいそう</b>：かどを まがった ところの すいそう。<b>さかなの かず が いまの ばんごう</b>。せいかいだと 1ぴき ふえる。まちがえると 0ぴきに もどる。8ひきで 8くみ でぐちが ひらく！</p>
+  <p><b>「〇くみ」ポスター</b>：かどを まがった ところの すいそうの うえ。<b>ポスターの ばんごうが いまの ばんごう</b>。せいかいだと 1つ ふえる。まちがえると 0くみに もどる。8くみで 8くみ でぐちが ひらく！</p>
+  <p><b>すいそう</b>：いつもは さかなが 5ひき およいでる。すいそうの なかにも いへんが おきる ことが あるよ。</p>
   <p><b>しらべる</b>：ひかったら おす。ポスターの もじを よんだり、さかなを かぞえたり、とけいを みたり。<b>しらべないと わからない いへん</b>も あるよ。</p>
   <p><b>ひきかえす</b>：おすと くるっと うしろを むく。</p>
   <p><b>あるく・みる</b>：ひだりがわに ゆびを おいて うごかす。みぎがわを なぞると まわりが みえる。<b>いそぐ</b>：おしてる あいだ はやく すすむ。</p>
@@ -244,6 +245,7 @@ const persist=()=>{try{localStorage.setItem(KEY,JSON.stringify(SV));}catch(e){}}
 
 /* ============ データ ============ */
 const VERSIONS=[
+ {v:'1.2',d:'2026/12/9',n:['ばんごうは「〇くみ」ポスターだけに。すいそうの さかなは いつも 5ひき およぐ','すいそうの いへん 6こ（いない・ふえてる・おおきな さかな・さかさま・アヒル・ピンクの みず）で ぜんぶで 44こ']},
  {v:'1.1',d:'2026/12/9',n:['すいそうの かべに「〇くみ」の ポスター（8ばんでぐちの ばんごう かんばん みたいに）','あたらしい いへん 5こ（ゆき・にじ・かってに うごく ドア・ウインク・うわばき）で ぜんぶで 38こ','ひみつの 8シール：ろうかの どこかに 8まい かくれてる。しらべて あつめよう','クリアの ときに しょうごう（いへん はかせ など）']},
  {v:'1.0',d:'2026/12/6',n:['はじめての「8くみ でぐち」','てがみがかり3Dの ろうかを そのまま つかって、ろうかが ループする','じむしつの さきを ひだり → みぎ → ひだりで、2ねん1くみの まえに もどる','すいそうは さいごの かどの すぐ さき。さかなの かず＝いまの ばんごう','「あいさつ」を「しらべる」に。しらべないと わからない いへんも','いへん 33こ・いへん ずかん・ポストの ひみつの てがみ','よみあげ：2ねん1くみ・8くみを ただしく よむ']}];
 
@@ -282,6 +284,12 @@ const ANOM_META=[
  {id:'kochoEvening',i:'🌆',n:'こうちょうせんせいが「こんばんは」',lv:3,h:'こうちょうせんせいを しらべて あいさつを きいて'},
  {id:'mathWrong',i:'✏️',n:'こくばんの けいさんが まちがい',lv:3,h:'2ねん1くみの こくばんの けいさん'},
  {id:'plateKuma',i:'🐻',n:'2ねん1くみが 2ねん1くまに',lv:3,h:'2ねん1くみの なまえの ふだ'},
+ {id:'tankEmpty',i:'🫙',n:'すいそうの さかなが いない',lv:1,h:'すいそうの なか'},
+ {id:'tankBig',i:'🐋',n:'すいそうに おおきな さかな',lv:1,h:'すいそうの さかなの おおきさ'},
+ {id:'tankDuck',i:'🦆',n:'すいそうに アヒル',lv:1,h:'すいそうの みずの うえ'},
+ {id:'tankPink',i:'💗',n:'すいそうの みずが ピンク',lv:1,h:'すいそうの みずの いろ'},
+ {id:'tankUpside',i:'🙃',n:'さかなが さかさまに およぐ',lv:2,h:'すいそうの さかなの むき'},
+ {id:'tankMore',i:'🐟',n:'さかなが 6ぴきに ふえてる',lv:3,h:'すいそうの さかなを かぞえて。いつもは 5ひき'},
  {id:'snow',i:'❄️',n:'ろうかに ゆきが ふってる',lv:1,h:'ろうかの くうきを よく みて'},
  {id:'rainbow',i:'🌈',n:'まどの そとに にじ',lv:1,h:'すずのまの むかいの まど'},
  {id:'doorSlide',i:'🚪',n:'ドアが かってに うごく',lv:1,h:'しまってる はずの ドア'},
@@ -290,9 +298,9 @@ const ANOM_META=[
 const AM=Object.fromEntries(ANOM_META.map(a=>[a.id,a]));
 const HINTS={
  move:'ひだりがわで あるく。みぎがわを なぞると まわりが みえるよ',
- start:'かどを まがると すいそうと ポスターが あるよ。「〇くみ」が いまの ばんごう！',
+ start:'かどを まがると すいそうの うえに ポスターが あるよ。「〇くみ」が いまの ばんごう！',
  sticker:'ろうかの どこかに ひみつの 8シールが 8まい かくれてる。しらべて あつめよう！',
- tank:'「しらべる」で さかなを かぞえて みよう',
+ tank:'すいそうの さかなは いつも 5ひき。「しらべる」で かぞえて みよう',
  rule0:'0ばんの ろうかは いつもどおり。よく みて おぼえよう！',
  rule:'いへんが あったら ひきかえす。なかったら まっすぐ すすんで ひだりへ',
  turnL:'じむしつの さきを ひだりに まがろう',
@@ -300,7 +308,7 @@ const HINTS={
  look:'しらべられる ものが あるよ。「しらべる」を おしてみよう',
  turn:'いへんを みつけたら「ひきかえす」で くるっと うしろを むこう',
  post:'ポストを しらべると、ひみつの てがみが ある かも',
- exit:'さかなが 8ひき！ 8くみ でぐちは ろうかの いちばん おく！',
+ exit:'ポスターが 8くみ！ 8くみ でぐちは ろうかの いちばん おく！',
  dash:'「いそぐ」を おしてる あいだ はやく あるけるよ',
  kocho:'こうちょうせんせいだ。しらべると あいさつ してくれるよ',
  back:'もどる ときは、ひきかえして 2ねん1くみの ほうへ。かどを まがると…？'};
@@ -673,7 +681,7 @@ function buildTank(){const S=new GB(seeded(5)),{x0,x1,z0,z1,y0,y1,xc,zc}=TK,w=x1
  S.box(xc,y1+.025,zc,w+.05,.05,d+.05,0x2a2a2a,0);
  [[x0,z0],[x1,z0],[x0,z1],[x1,z1]].forEach(([x,z])=>S.box(x,(y0+y1)/2,z,.025,h,.025,0x2a2a2a,0));
  scene.add(new THREE.Mesh(S.geo(),MAT));
- const wm=new THREE.Mesh(new THREE.BoxGeometry(w-.02,h-.07,d-.02),new THREE.MeshBasicMaterial({color:0x6fc3ef,transparent:true,opacity:.22,depthWrite:false}));wm.position.set(xc,y0+(h-.07)/2+.005,zc);scene.add(wm);
+ const wm=WATER=new THREE.Mesh(new THREE.BoxGeometry(w-.02,h-.07,d-.02),new THREE.MeshBasicMaterial({color:0x6fc3ef,transparent:true,opacity:.22,depthWrite:false}));wm.position.set(xc,y0+(h-.07)/2+.005,zc);scene.add(wm);
  const gm=new THREE.MeshBasicMaterial({color:0xd6f2ff,transparent:true,opacity:.12,depthWrite:false,side:THREE.DoubleSide});
  const g1=new THREE.Mesh(new THREE.PlaneGeometry(d,h),gm);g1.rotation.y=Math.PI/2;g1.position.set(x1,(y0+y1)/2,zc);const g2=new THREE.Mesh(new THREE.PlaneGeometry(w,h),gm);g2.position.set(xc,(y0+y1)/2,z0);const g3=g2.clone();g3.position.z=z1;scene.add(g1,g2,g3);
  const lb=textPlane(signTex('すいそう'),.5,.125);lb.rotation.y=Math.PI/2;lb.position.set(-1.492,.62,zc);scene.add(lb);
@@ -684,7 +692,7 @@ function buildTank(){const S=new GB(seeded(5)),{x0,x1,z0,z1,y0,y1,xc,zc}=TK,w=x1
  // あわ
  const bg=new GB();bg.box(0,0,0,.02,.02,.02,0xe8f7ff,0);const bgeo=bg.geo();
  for(let i=0;i<6;i++){const m=new THREE.Mesh(bgeo,MAT);m.position.set(x0+.08,y0+.2+i*.06,zc+.3);scene.add(m);BUBS.push(m);}}
-const BUBS=[];
+const BUBS=[];let WATER=null,FISH_FLIP=false;const NORMAL_FISH=5;
 function newFishTarget(f){f.t.set(rand(TK.x0+.09,TK.x1-.09),rand(TK.y0+.13,TK.y1-.12),rand(TK.z0+.1,TK.z1-.1));}
 let CLASS_SIGN=null;
 function setClassSign(n){CLASS_SIGN.material.map=classTex(Math.min(8,n));}
@@ -693,7 +701,7 @@ function updTank(dt){TANK_T+=dt;
  for(const f of FISH){if(!f.m.visible)continue;if(f.hold>0){f.hold-=dt;f.m.rotation.y=angDamp(f.m.rotation.y,Math.PI/2,6,dt);continue;}
   const p=f.m.position,dx=f.t.x-p.x,dy=f.t.y-p.y,dz=f.t.z-p.z,dd=Math.hypot(dx,dy,dz);
   if(dd<.03)newFishTarget(f);else{const s=Math.min(f.sp*dt,dd);p.x+=dx/dd*s;p.y+=dy/dd*s;p.z+=dz/dd*s;}
-  f.m.rotation.y=angDamp(f.m.rotation.y,Math.atan2(dx,dz)+Math.sin(TANK_T*9+f.ph)*.18,6,dt);}
+  f.m.rotation.y=angDamp(f.m.rotation.y,Math.atan2(dx,dz)+Math.sin(TANK_T*9+f.ph)*.18,6,dt);f.m.rotation.z=FISH_FLIP?Math.PI:0;}
  BUBS.forEach(m=>{m.position.y+=dt*.25;m.position.x=TK.x0+.08+Math.sin(TANK_T*3+m.position.y*9)*.012;if(m.position.y>TK.y1-.09)m.position.y=TK.y0+.2;});}
 
 /* ---- ポスト（しょくいんしつの まえ）。しらべると ひみつの てがみが ある ことも ---- */
@@ -860,7 +868,7 @@ function examine(){if(state!=='play'||paused||P.lock||!R)return;audioOn();const 
  SFX.look();R.looks++;const r=e.text();const o=typeof r==='string'?{t:r}:r;showExam(e.title,o.t,o.wow);}
 function plateLine(id){const p=PLATES[id];return p.mirror?{t:`へやの なまえ… もじが はんたいに なってる！？\n「${p.cur}」`,wow:1}:{t:`「${p.cur}」の へや。\nドアは しまってる`,wow:p.cur!==p.name};}
 function buildExams(){
- exam({x:-1.75,z:-1,area:'m',r:2.5,prio:.3,title:'🐟 すいそう',text:()=>{countFish();const n=R.n;return n===0?{t:'さかなが いない…（0ぴき）\nいまは 0ばん'}:n>=8?{t:'さかなが 8ぴき！\n8くみ でぐちが ひらいた かも！',wow:1}:{t:`さかなが ${FISHW[n]} いる！ ポスターも「${n}くみ」。\n8くみ でぐちまで あと ${8-n}かい`};}});
+ exam({x:-1.75,z:-1,area:'m',r:2.5,prio:.3,title:'🐟 すいそう',text:()=>{countFish();const a=R.anom,c=FISH.filter(f=>f.m.visible).length;if(a==='tankEmpty')return{t:'すいそうに さかなが…いない！？',wow:1};if(a==='tankBig')return{t:'すいそうに すごく おおきな\nさかなが 1ぴき…！？',wow:1};if(a==='tankDuck')return{t:'すいそうに アヒルが\nぷかぷか うかんでる！？',wow:1};if(a==='tankPink')return{t:'すいそうの みずが\nピンクいろに なってる！？',wow:1};if(a==='tankUpside')return{t:'さかなが みんな\nさかさまで およいでる！？',wow:1};return{t:`さかなが ${FISHW[c]} およいでる。`+(c!==NORMAL_FISH?`\n…いつもは ${FISHW[NORMAL_FISH]} だった ような？`:`\nうえの ポスターは「${R.n}くみ」`),wow:c!==NORMAL_FISH};}});
  exam({x:-1.75,z:-1,area:'m',r:2.6,ok:()=>P.pitch>.18,prio:.6,title:'🟨 ポスター',text:()=>R.n>=8?{t:'ポスターが みどりに なった！\n「8くみ でぐちへ！ ろうかの おくへ」',wow:1}:{t:`ポスター「${R.n}くみ」\n8くみ でぐち まで あと ${8-R.n}`}});
  STICKERS.forEach(s=>exam({x:s.x,z:s.z,r:1.9,prio:.9,ok:()=>!SV.st[s.id],title:'⭐ ひみつの 8シール',text:()=>{SV.st[s.id]=1;persist();const c=STICKERS.filter(q=>SV.st[q.id]).length;SFX.kira();popPts('8',s.m.position);if(c>=STICKERS.length)after(.6,()=>{bigText('8シール\nコンプリート！','kr',2.4);SFX.fanfare();});return{t:`ひみつの 8シールを みつけた！\n（${c}/${STICKERS.length}まい）${c>=STICKERS.length?' ぜんぶ あつめた！':''}`,wow:1};}}));
  ROOMS.forEach(r=>r.doors.forEach((z,i)=>{if(r.id==='ni1')return;exam({x:-1.5,z,area:'m',r:2.3,title:'🏷️ へやの ふだ',text:()=>i===0?plateLine(r.id):{t:`「${PLATES[r.id].cur}」の もう ひとつの ドア。\nしまってる`}});}));
@@ -885,7 +893,7 @@ function countFish(){if(R.counting)return;const vis=FISH.filter(f=>f.m.visible);
 function openPost(){if(R.postOpened)return{t:'もう あけたよ。'+(R.postMsg?'\n'+R.postMsg:'')};
  R.postOpened=true;SFX.open();tween(.5,k=>{postDoor.rotation.y=-1.9*k;});
  let msg,wow=false;
- if(!SV.letter1){SV.letter1=true;persist();msg='てがみが はいってた！\n「さかなが 8ぴきに なったら、\nろうかの いちばん おくが 8くみ でぐち」';wow=true;}
+ if(!SV.letter1){SV.letter1=true;persist();msg='てがみが はいってた！\n「ポスターが 8くみに なったら、\nろうかの いちばん おくが 8くみ でぐち」';wow=true;}
  else{const un=ANOM_META.filter(a=>!SV.found[a.id]);if(un.length&&Math.random()<.45){const c=un.filter(a=>!SV.hintRead[a.id]);const a=pick(c.length?c:un);SV.hintRead[a.id]=1;persist();msg=`ひみつの てがみ！\n「ずかんの ヒント：${a.h}」`;wow=true;}
   else if(STICKERS.some(s=>!SV.st[s.id])&&Math.random()<.4){const s=pick(STICKERS.filter(q=>!SV.st[q.id]));msg=`ひみつの てがみ！\n「8シールの ヒント：${s.p}」`;wow=true;}
   else msg=pick(['からっぽ…','なにも はいってない。','からっぽ。また つぎの ろうかで みてみよう']);}
@@ -956,6 +964,12 @@ const ANOM={
  clock8:{on(){CLOCK.face.material.map=CLOCK_TEX.e;return()=>resetClock();}},
  calendar13:{on(){CAL.material.map=CAL_TEX.e;return()=>{CAL.material.map=CAL_TEX.n;};}},
  mathWrong:{},
+ tankEmpty:{on(){setFish(0);return()=>setFish(NORMAL_FISH);}},
+ tankMore:{on(){setFish(NORMAL_FISH+1);return()=>setFish(NORMAL_FISH);}},
+ tankUpside:{on(){FISH_FLIP=true;return()=>{FISH_FLIP=false;};}},
+ tankPink:{on(){WATER.material.color.set(0xff6fb5);WATER.material.opacity=.42;return()=>{WATER.material.color.set(0x6fc3ef);WATER.material.opacity=.22;};}},
+ tankBig:{on(){setFish(0);const m=new THREE.Mesh(fishGeo(0xff7f2a),MAT);m.scale.setScalar(2.2);scene.add(m);let t=0;R.anomUpd.push(dt=>{t+=dt;const s=Math.sin(t*.5);m.position.set(TK.xc,TK.y0+.24+Math.sin(t*1.3)*.03,TK.zc+s*.33);m.rotation.y=(Math.cos(t*.5)>0?0:Math.PI)+Math.sin(t*7)*.1;});return()=>{scene.remove(m);setFish(NORMAL_FISH);};}},
+ tankDuck:{on(){const g=new GB();g.box(0,0,0,.14,.09,.18,0xffd23a);g.box(0,.08,.05,.09,.08,.09,0xffd23a);g.box(0,.075,.11,.05,.025,.05,0xff8c1a,0);[-1,1].forEach(s=>g.box(s*.046,.1,.07,.01,.02,.02,0x111111,0));const m=new THREE.Mesh(g.geo(),MAT);scene.add(m);let t=0;R.anomUpd.push(dt=>{t+=dt;m.position.set(TK.xc,TK.y1-.06+Math.sin(t*2)*.008,TK.zc+Math.sin(t*.4)*.38);m.rotation.y=Math.PI/2+Math.sin(t*.8)*.6;});return()=>scene.remove(m);}},
  snow:{on(){const N=280,m=new THREE.InstancedMesh(new THREE.BoxGeometry(.05,.05,.05),new THREE.MeshBasicMaterial({color:0xffffff}),N);m.frustumCulled=false;const F=[];const mt=new THREE.Matrix4();for(let i=0;i<N;i++)F.push({x:rand(-1.9,1.9),y:rand(0,2.95),z:rand(-72,-30),s:rand(.35,.7),ph:rand(0,6)});scene.add(m);let t=0;
   R.anomUpd.push(dt=>{t+=dt;F.forEach((f,i)=>{f.y-=f.s*dt;if(f.y<.02)f.y=2.95;mt.makeTranslation(f.x+Math.sin(t*1.3+f.ph)*.12,f.y,f.z);m.setMatrixAt(i,mt);});m.instanceMatrix.needsUpdate=true;});
   const ex=exam({x:0,z:-50,area:'m',r:20,prio:-.5,title:'❄️ ゆき',text:()=>({t:'ろうかの なかで ゆきが\nふってる！？',wow:1})});
@@ -1007,7 +1021,7 @@ function updClass(dt){const st=R&&R.kidsStare;for(const p of CLASS_KIDS){if(p.te
 function setupLoop(n){clearLoop();R.n=n;R.loops++;R.entered=false;R.postOpened=false;R.postMsg='';R.exitOpen=n>=8;
  let a=null;if(n>=1&&n<8){if(DBG.anom==='none')a=null;else if(DBG.anom&&DBG.anom!=='rand')a=DBG.anom;else if(Math.random()<.6)a=chooseAnom(n);}
  R.anom=a;if(a){SV.seen[a]=(SV.seen[a]||0)+1;R.used[a]=1;R.lastAnom=a;persist();}
- setFish(Math.min(8,n));setClassSign(n);setupKocho(a);
+ setFish(NORMAL_FISH);setClassSign(n);setupKocho(a);
  const c=8-n;R.mathC=a==='mathWrong'?(c<=0?1:c>=7?c-1:c+(Math.random()<.5?1:-1)):c;BB_MATH.material.map=mathT(8,n,R.mathC);BB2.material.map=BB_MATH.material.map;
  if(a)applyAnom(a);
  setExit(R.exitOpen);}
@@ -1031,9 +1045,9 @@ function decide(kind){
   if(kind==='back'){const first=!SV.found[a];SV.found[a]=(SV.found[a]||0)+1;R.found.push(a);if(first)R.newFound.push(a);persist();SFX.found();toastMsg(`いへん はっけん！ ${AM[a].i}\n「${AM[a].n}」`+(first?'\nずかんに とうろく！':''),'ok');}
   else SFX.plop();
   setupLoop(n);
-  if(n===8)after(.4,()=>{if(!R)return;SFX.chime();toastMsg('さかなが 8ぴきに なった…！？\n8くみ でぐちが ひらいた かも！','ok');});}
+  if(n===8)after(.4,()=>{if(!R)return;SFX.chime();toastMsg('ポスターが 8くみに なった…！？\n8くみ でぐちが ひらいた かも！','ok');});}
  else{R.misses++;SFX.bubbleDown();
-  toastMsg((kind==='fwd'?`みのがしちゃった…\nいへん：${AM[a].i}「${AM[a].n}」`:'いへんは なかったよ…\nひきかえさなくて よかったんだ')+'\n（さかなが 0ぴきに もどった）','ng');
+  toastMsg((kind==='fwd'?`みのがしちゃった…\nいへん：${AM[a].i}「${AM[a].n}」`:'いへんは なかったよ…\nひきかえさなくて よかったんだ')+'\n（0くみに もどった）','ng');
   setupLoop(0);}}
 function checkExit(){if(R.exitOpen&&P.z<ZEND-.25&&R.phase==='play')clearGame();}
 function clearGame(){R.phase='clear';EXIT_KIDS.forEach((p,i)=>after(.1+i*.08,()=>p.play('cheer')));after(.6,()=>{['やったー！','おめでとう！','8くみへ ようこそ！','すごーい！'].forEach((l,i)=>{const p=EXIT_KIDS[i];if(p)after(i*.35,()=>bubble(p,l,2));});SFX.cheer();});P.lock=true;setControls(false);hideExam();hideToast();SFX.fanfare();const f=$('flash');f.classList.add('on');setTimeout(()=>f.classList.remove('on'),120);
@@ -1099,7 +1113,7 @@ function showResult(tm){
  $('rFish').innerHTML='<span>🐟</span>'.repeat(8);
  const fl=R.found.map(id=>`<div class="rrow"><span>${AM[id].i} ${AM[id].n}${R.newFound.includes(id)?' 🆕':''}</span><b>${'★'.repeat(AM[id].lv)}</b></div>`).join('');
  const RK=R.misses===0?'🎓 いへん はかせ':R.misses<=2?'🔍 いへん めいたんてい':R.misses<=5?'🧭 ろうかの ぼうけんか':'💪 がんばりやさん';const sc=STICKERS.filter(q=>SV.st[q.id]).length;
- $('rList').innerHTML=`<div class="rrow" style="font-size:22px"><span>しょうごう</span><b>${RK}</b></div><div class="rrow"><span>⏱ かかった じかん</span><b>${fmtT(tm)}</b></div><div class="rrow"><span>🐟 まちがえて 0ぴきに もどった</span><b>${R.misses}かい</b></div><div class="rrow"><span>🔍 しらべた かず</span><b>${R.looks}かい</b></div>`+
+ $('rList').innerHTML=`<div class="rrow" style="font-size:22px"><span>しょうごう</span><b>${RK}</b></div><div class="rrow"><span>⏱ かかった じかん</span><b>${fmtT(tm)}</b></div><div class="rrow"><span>🔙 まちがえて 0くみに もどった</span><b>${R.misses}かい</b></div><div class="rrow"><span>🔍 しらべた かず</span><b>${R.looks}かい</b></div>`+
   `<div class="rrow"><span>🏆 いちばん はやい じかん</span><b>${fmtT(SV.bestTime)}</b></div><div class="rrow"><span>⭐ ひみつの 8シール</span><b>${sc}/${STICKERS.length}まい</b></div>`+(fl?`<div style="margin-top:10px;font-weight:800">みつけた いへん</div>${fl}`:'');
  $('result').classList.add('on');$('result').querySelector('.board').scrollTop=0;
  setTimeout(()=>speak(`8くみ でぐちに ついた！ ${fmtT(tm)}`,{pitch:1.3}),400);}
@@ -1128,7 +1142,7 @@ function startRun(){
  SV.plays++;persist();
  bigText('8くみ でぐち','gold',1.8);speak('8くみ でぐちを さがそう！',{pitch:1.3});
  if(!SV.hints.move)hint('move');hint('start');}
-function goTitle(){clearRun();R=null;state='title';paused=false;document.body.classList.remove('play');setControls(false);document.querySelectorAll('.ov').forEach(o=>o.classList.remove('on'));refreshTitle();$('title').classList.add('on');hush();setFish(8);}
+function goTitle(){clearRun();R=null;state='title';paused=false;document.body.classList.remove('play');setControls(false);document.querySelectorAll('.ov').forEach(o=>o.classList.remove('on'));refreshTitle();$('title').classList.add('on');hush();setFish(NORMAL_FISH);}
 function pauseGame(){if(state!=='play'||paused||!R||R.phase!=='play')return;paused=true;IN.dashBtn=IN.kdash=false;IN.stickId=null;IN.mx=IN.my=0;stickReset();hush();refreshTitle();$('pause').classList.add('on');}
 function resumeGame(){paused=false;$('pause').classList.remove('on');}
 
@@ -1216,7 +1230,7 @@ function frame(ts){requestAnimationFrame(frame);let dt=(ts-last)/1000;last=ts;if
 /* テスト用（ふだんは つかわない） */
 window.__T={setPaused(v){paused=v;},STICKERS,DOOR,POSTERS,EXTS,PLATES,BOARDS,LIGHTS,get SV(){return SV;},get R(){return R;},P,get state(){return state;},startRun,goTitle,setupLoop,decide,checkTeleport,examine,findExam,ANOM,ANOM_META,DBG,OA,OB,get FPS(){return FPS;},renderer,camera,scene,updCamera,inWalk,areaOf,FISH,PEOPLE,clearGame};
 
-buildWorld();buildExams();setFish(8);resize();refreshTitle();
+buildWorld();buildExams();setFish(NORMAL_FISH);resize();refreshTitle();
 requestAnimationFrame(frame);
 })();
 </script>
