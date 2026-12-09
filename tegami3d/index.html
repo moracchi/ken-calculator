@@ -104,6 +104,12 @@ body.ctl #bOpen.show{display:flex;animation:glowR .8s infinite}
 .gs.r{background:linear-gradient(90deg,#ff7b9c,#ffd166,#7bd389,#7ab8ff,#c39bff);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none;filter:drop-shadow(0 4px 0 #2f5d4a) drop-shadow(0 0 14px #fff)}
 .gs.off{color:#9a9a9a;text-shadow:0 3px 0 #555;animation:fizz .8s forwards}
 @keyframes fizz{0%{transform:scale(1.2);opacity:1}60%{transform:scale(.9) rotate(-10deg);opacity:1}100%{transform:scale(.4) translateY(30px) rotate(-30deg);opacity:0}}
+/* choice (じゃんけん・なぞなぞ) */
+#cho{position:fixed;inset:0;z-index:16;display:none;align-items:flex-end;justify-content:center;padding:0 14px calc(var(--sb) + 22px);background:rgba(25,40,32,.25)}
+#cho.on{display:flex}
+.cbtns{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:12px}
+.cbtn{font-weight:800;font-size:24px;border:0;border-radius:18px;padding:14px 22px;min-width:7.5em;background:var(--yel);color:var(--ink);box-shadow:0 5px 0 #c9a227}
+.cbtn:active{transform:translateY(4px);box-shadow:0 1px 0 #c9a227}
 /* dialog */
 #dlg{position:fixed;inset:0;z-index:15;display:none;align-items:flex-end;justify-content:center;padding:0 14px calc(var(--sb) + 22px)}
 #dlg.on{display:flex}
@@ -222,6 +228,8 @@ body.ctl #bOpen.show{display:flex;animation:glowR .8s infinite}
 <div id="vig"></div><div id="gacha"></div><div id="flash"></div>
 <button id="bTap">👆 タップして あける！<span id="tapDots">○○○</span></button>
 
+<div id="cho"><div class="dbox"><div class="dname" id="choName"></div><div class="dtext" id="choText"></div><div class="cbtns" id="choBtns"></div></div></div>
+
 <div id="dlg"><div class="dbox"><div class="dname" id="dName"></div><div class="dtext" id="dText"></div><div class="dnext">▶</div></div><div id="dStk"></div></div>
 
 <div class="ov on" id="title"><div class="board">
@@ -338,6 +346,7 @@ const persist=()=>{try{localStorage.setItem(KEY,JSON.stringify(SV));}catch(e){}}
 /* ============ データ ============ */
 /* こうしん りれき（あたらしい じゅん） */
 const VERSIONS=[
+ {v:'1.7',d:'2026/12/10',n:['「すずのま」の よみあげを なおした','チャイム チャレンジ（50びょう）を なくした','ともだちと じゃんけん（かつと +5）','きくつぎせんぱいの なぞなぞ（せいかいで +5）']},
  {v:'1.6.1',d:'2026/12/6',n:['きくつぎせんぱいが まいかい いっしょに くるように']},
  {v:'1.6',d:'2026/12/6',n:['ランキング（あそんだ あとと、さいしょの メニューから みられる）','3かいに 1かい、きくつぎせんぱいと いっしょに てがみを とりに いく（ハイタッチ +3・いっしょ +5）']},
  {v:'1.5.1',d:'2026/12/6',n:['よみあげの よみかたを なおした（いってらっしゃい・2ねん1くみ）']},
@@ -385,6 +394,7 @@ const HINTS={
  souji:'そうじの じかん！ ぬれてる ゆかが おおいよ',
  enter21:'2ねん1くみの なかにも はいれるよ！',
  tank:'すいそうだ！ 「あいさつ」で さかなに えさを あげよう',
+ janken:'ボタンで えらんで じゃんけん！ かつと +5',
  senpai:'きょうは きくつぎせんぱいと いっしょ！ 「あいさつ」で ハイタッチ',
  sidepath:'ひだりに まがれる みちが あるよ。すいそうと せんせいの しょうこうぐち！',
  guest:'しょうこうぐちに おきゃくさんが いるよ。あいさつ してみよう',
@@ -453,7 +463,7 @@ const SFX={
 /* ============ よみあげ（speechSynthesis） ============ */
 const HAS_TTS='speechSynthesis' in window;
 // よみあげ用の よみかた（がめんの もじは ひらがなの まま）
-const YOMI=[["こうちょうせんせい", "校長先生"], ["ころばないように", "転ばないように"], ["しょくいんしつ", "職員室"], ["こうちょうしつ", "校長室"], ["ゴールドスター", "ゴールドスター"], ["しょうこうぐち", "昇降口"], ["びょういないに", "秒以内に"], ["てがみがかり", "手紙係"], ["おきゃくさん", "お客さん"], ["じゅんびしつ", "準備室"], ["いそがないで", "急がないで"], ["かみひこうき", "紙飛行機"], ["きゅうしょく", "給食"], ["おしょうがつ", "お正月"], ["ごくろうさま", "ご苦労様"], ["2ねん1くみ", "にねんいちくみ"], ["おとしちゃう", "落としちゃう"], ["きを つけて", "気をつけて"], ["ひかってる", "光ってる"], ["きょうしつ", "教室"], ["はしらない", "走らない"], ["おてつだい", "お手伝い"], ["おとしもの", "落とし物"], ["とどけよう", "届けよう"], ["ごみひろい", "ゴミ拾い"], ["とびこえる", "跳び越える"], ["プリントを", "プリントを"], ["すいそう", "水槽"], ["せんぱい", "先輩"], ["ランキング", "ランキング"], ["しんきろく", "新記録"], ["あんない", "案内"], ["ゆうびん", "郵便"], ["こづつみ", "小包"], ["さわろう", "触ろう"], ["あけよう", "開けよう"], ["ほうそう", "放送"], ["なったよ", "鳴ったよ"], ["せんせい", "先生"], ["じむしつ", "事務室"], ["すずのま", "鈴の間"], ["あいさつ", "挨拶"], ["いそげる", "急げる"], ["だいしゃ", "台車"], ["こくばん", "黒板"], ["らくがき", "落書き"], ["コピーき", "コピー機"], ["しりょう", "資料"], ["にじいろ", "虹色"], ["きんいろ", "金色"], ["りっぱな", "立派な"], ["ぬれてる", "濡れてる"], ["ともだち", "友達"], ["まいにち", "毎日"], ["とどけて", "届けて"], ["とどけた", "届けた"], ["ひろって", "拾って"], ["ひろおう", "拾おう"], ["ひろった", "拾った"], ["ふでばこ", "筆箱"], ["すいとう", "水筒"], ["てぶくろ", "手袋"], ["えらいね", "偉いね"], ["おとした", "落とした"], ["おつかい", "お使い"], ["えさを", "餌を"], ["さかな", "魚"], ["おはか", "お墓"], ["てがみ", "手紙"], ["ろうか", "廊下"], ["いそぐ", "急ぐ"], ["すべる", "滑る"], ["ぼうし", "帽子"], ["7くみ", "ななくみ"], ["ほしを", "星を"], ["ほしは", "星は"], ["ことり", "小鳥"], ["ゆかが", "床が"], ["すずの", "鈴の"], ["じかん", "時間"], ["やすみ", "休み"], ["そうじ", "掃除"], ["まどに", "窓に"]];
+const YOMI=[["こうちょうせんせい", "校長先生"], ["ころばないように", "転ばないように"], ["しょくいんしつ", "職員室"], ["こうちょうしつ", "校長室"], ["ゴールドスター", "ゴールドスター"], ["しょうこうぐち", "昇降口"], ["びょういないに", "秒以内に"], ["てがみがかり", "手紙係"], ["おきゃくさん", "お客さん"], ["じゅんびしつ", "準備室"], ["いそがないで", "急がないで"], ["かみひこうき", "紙飛行機"], ["きゅうしょく", "給食"], ["おしょうがつ", "お正月"], ["ごくろうさま", "ご苦労様"], ["2ねん1くみ", "にねんいちくみ"], ["おとしちゃう", "落としちゃう"], ["きを つけて", "気をつけて"], ["ひかってる", "光ってる"], ["きょうしつ", "教室"], ["はしらない", "走らない"], ["おてつだい", "お手伝い"], ["おとしもの", "落とし物"], ["とどけよう", "届けよう"], ["ごみひろい", "ゴミ拾い"], ["とびこえる", "跳び越える"], ["プリントを", "プリントを"], ["すいそう", "水槽"], ["せんぱい", "先輩"], ["ランキング", "ランキング"], ["しんきろく", "新記録"], ["あんない", "案内"], ["ゆうびん", "郵便"], ["こづつみ", "小包"], ["さわろう", "触ろう"], ["あけよう", "開けよう"], ["ほうそう", "放送"], ["なったよ", "鳴ったよ"], ["せんせい", "先生"], ["じむしつ", "事務室"], ["すずのま", "スズノマ"], ["あいさつ", "挨拶"], ["いそげる", "急げる"], ["だいしゃ", "台車"], ["こくばん", "黒板"], ["らくがき", "落書き"], ["コピーき", "コピー機"], ["しりょう", "資料"], ["にじいろ", "虹色"], ["きんいろ", "金色"], ["りっぱな", "立派な"], ["ぬれてる", "濡れてる"], ["ともだち", "友達"], ["まいにち", "毎日"], ["とどけて", "届けて"], ["とどけた", "届けた"], ["ひろって", "拾って"], ["ひろおう", "拾おう"], ["ひろった", "拾った"], ["ふでばこ", "筆箱"], ["すいとう", "水筒"], ["てぶくろ", "手袋"], ["えらいね", "偉いね"], ["おとした", "落とした"], ["おつかい", "お使い"], ["えさを", "餌を"], ["さかな", "魚"], ["おはか", "お墓"], ["てがみ", "手紙"], ["ろうか", "廊下"], ["いそぐ", "急ぐ"], ["すべる", "滑る"], ["ぼうし", "帽子"], ["7くみ", "ななくみ"], ["ほしを", "星を"], ["ほしは", "星は"], ["ことり", "小鳥"], ["ゆかが", "床が"], ["すずの", "鈴の"], ["じかん", "時間"], ["やすみ", "休み"], ["そうじ", "掃除"], ["まどに", "窓に"]];
 let JV=null;
 function pickVoice(){try{const vs=speechSynthesis.getVoices();JV=vs.find(v=>/^ja/i.test(v.lang)&&/kyoko|o-ren|siri/i.test(v.name))||vs.find(v=>/^ja/i.test(v.lang))||null;}catch(e){}}
 if(HAS_TTS){pickVoice();try{speechSynthesis.onvoiceschanged=pickVoice;}catch(e){}}
@@ -720,7 +730,7 @@ function setupSenpai(){const p=spawnPerson('senpai');p.keep=true;p.g.scale.setSc
  const sp={p,
   say(t,d){bubble(p,t,d||2.2);speak(t,{pitch:1.2,cut:false});},
   to(x,z,yaw){const x0=p.g.position.x,z0=p.g.position.z;trail.length=0;tween(.6,k=>{p.g.position.set(lerp(x0,x,k),0,lerp(z0,z,k));},()=>{if(yaw!==undefined)p.setYaw(yaw);});last.set(P.x,0,P.z);}};
- R.senpai=sp;
+ R.senpai=sp;R.nazoZ=Math.random()<.75?rand(-125,-55):0;
  addGreet({who:p,keep:true,ok:()=>true,on:d=>{addScore('senpai',3,p.g.position.clone().setY(1.5),'ハイタッチ');SFX.clap();p.play('hi5');bubble(p,'いえーい！',1.4);speak('いえーい！',{pitch:1.2});}});
  after(.7,()=>{if(R&&R.senpai===sp){p.play('wave');sp.say('けんちゃん、きょうは\nいっしょに いこう！',2.6);hint('senpai');}});
  RENTS.push({update(dt){if(!R||R.senpai!==sp)return;const pp=p.g.position;cd-=dt;
@@ -731,13 +741,47 @@ function setupSenpai(){const p=spawnPerson('senpai');p.keep=true;p.g.scale.setSc
     else if(dP>1.6&&trail.length){const t=trail[0],dx=t.x-pp.x,dz=t.z-pp.z,d=Math.hypot(dx,dz);if(d<.2)trail.shift();else{const m=Math.min((dP>4?5.4:3.2)*dt,d);pp.x+=dx/d*m;pp.z+=dz/d*m;p.faceTo(t.x,t.z,8,dt);}}
     else p.faceTo(P.x,P.z,4,dt);
     if(R.misses>misses){misses=R.misses;if(cd<=0){cd=3;after(.5,()=>{if(R&&R.senpai===sp)sp.say(R.lastMiss==='scold'||R.lastMiss==='kocho'?'あはは、ゆっくり いこうね':'だいじょうぶ？',1.6);});}}
-    talkT-=dt;if(talkT<=0&&!DLG.on){talkT=rand(14,20);if(R.eye&&R.eye.s==='look')sp.say('せんせいが みてるよ。\nゆっくりね',1.8);else sp.say(pick(SP_TALK),2.2);}}
+    if(R.phase==='go'&&!R.nazoDone&&R.nazoZ&&P.z<R.nazoZ&&areaOf(P.x,P.z)==='c'&&!R.eye&&!DLG.on&&!CHO.on&&P.stun<=0){R.nazoDone=true;talkT=18;senpaiRiddle(sp);}
+    talkT-=dt;if(talkT<=0&&!DLG.on&&!CHO.on){talkT=rand(14,20);if(R.eye&&R.eye.s==='look')sp.say('せんせいが みてるよ。\nゆっくりね',1.8);else sp.say(pick(SP_TALK),2.2);}}
   }});}
 function senpaiLine(L,letter){if(!R.senpai)return;L.push({who:SPN,pitch:1.2,text:letter?'やったね！ けんちゃん、\nころばないように もって かえろう！':'からっぽか〜。\nでも いっしょに きて たのしかったね！'});}
+/* えらぶ がめん（じかん せいげん なし） */
+const CHO={on:false,cb:null,n:0};
+function choice(who,text,opts,cb,pitch){CHO.on=true;CHO.cb=cb;CHO.n=opts.length;hideToast();setControls(false);
+ $('choName').textContent=who;$('choText').textContent=text;const b=$('choBtns');b.innerHTML='';
+ opts.forEach((o,i)=>{const e=document.createElement('button');e.className='cbtn';e.textContent=o;e.addEventListener('click',()=>pickChoice(i));b.appendChild(e);});
+ $('cho').classList.add('on');speak(text,{pitch:pitch||1.2});}
+function pickChoice(i){if(!CHO.on)return;audioOn();SFX.tick();const cb=CHO.cb;CHO.on=false;CHO.cb=null;$('cho').classList.remove('on');
+ if(state==='play'&&R&&(R.phase==='go'||R.phase==='return')&&!DLG.on)setControls(true);cb&&cb(i);}
+function closeChoice(){CHO.on=false;CHO.cb=null;$('cho').classList.remove('on');}
+// じゃんけん：あいさつした ともだちが ときどき さそってくる
+const HANDS=['✊ グー','✌️ チョキ','✋ パー'];
+function maybeJanken(p){if(!R||R.jk>=2||Math.random()>.35)return;R.jk=(R.jk||0)+1;
+ after(1.1,()=>{if(!R||!p.g.parent||CHO.on||DLG.on||!(R.phase==='go'||R.phase==='return'))return;bubble(p,'じゃんけん しよう！',1.4);speak('じゃんけん しよう！',{pitch:1.45});hint('janken');after(.7,()=>{if(R&&p.g.parent&&!CHO.on&&!DLG.on)janken(p,0);});});}
+function janken(p,round){choice('ともだち',round?'あいこで…\nなにを だす？':'じゃんけん…\nなにを だす？',HANDS,i=>{
+  const o=randi(0,2),res=i===o?0:((o-i+3)%3===1?1:-1),pos=p.g.position.clone().setY(1.3);
+  bigText(`けんちゃん ${HANDS[i].split(' ')[0]}  ${HANDS[o].split(' ')[0]} ともだち`,'',1.3);SFX.tick();
+  after(.9,()=>{if(!R||!p.g.parent)return;
+   if(res===0&&round<2){bubble(p,'あいこで しょ！',1.2);speak('あいこで しょ！',{pitch:1.45});after(.6,()=>{if(R&&p.g.parent&&!CHO.on&&!DLG.on)janken(p,round+1);});}
+   else if(res===1){addScore('janken',5,pos,'かち！');SFX.good();p.play('bow');bubble(p,'まけた〜！ つよいね',1.6);kenSay('やったー！ かった！');}
+   else if(res===0){addScore('janken',2,pos,'あいこ');bubble(p,'また こんど しょうぶね！',1.6);}
+   else{addScore('janken',1,pos,'また やろう');SFX.empty();p.play('cheer');bubble(p,'わーい かった！',1.6);kenSay('まけちゃった〜');after(1.2,()=>{if(p.g.parent&&p.anim==='cheer')p.play('idle');});}});},1.45);}
+// せんぱいの なぞなぞ（1かいの ゲームで 1もん）
+const RIDDLES=[
+ {q:'パンは パンでも\nたべられない パンは なーんだ？',a:'フライパン',w:['メロンパン','あんパン']},
+ {q:'おとうさんが きらいな\nくだものは なーんだ？',a:'パパイヤ',w:['バナナ','いちご']},
+ {q:'「くるま」の なかに いる\nどうぶつは なーんだ？',a:'くま',w:['うし','ねこ']},
+ {q:'さかさまに すると\nかるく なる どうぶつは？',a:'イルカ',w:['カバ','ラクダ']},
+ {q:'てがみを いれると\nとどけて くれる あかい ものは？',a:'ポスト',w:['しょうぼうしゃ','りんご']},
+ {q:'「いす」が すきな\nとりは なーんだ？',a:'うぐいす',w:['すずめ','からす']}];
+function senpaiRiddle(sp){const r=pick(RIDDLES),opts=shuffle([r.a,...r.w]);sp.say('けんちゃん、なぞなぞ だすよ！',1.6);
+ after(1.4,()=>{if(!R||CHO.on||DLG.on)return;choice(SPN,r.q,opts,i=>{if(!R)return;
+  if(opts[i]===r.a){addScore('nazo',5,sp.p.g.position.clone().setY(1.6),'せいかい！');SFX.good();sp.p.play('hi5');sp.say('せいかい！\nさすが けんちゃん！',1.8);}
+  else{SFX.empty();sp.say(`ざんねん！\nこたえは「${r.a}」でした`,2.2);}},1.2);});}
 function deadLine(L){if(!R.sawDead)return;L.push({who:'けんちゃん',text:'すいそうの さかなが\nうごかなく なってたよ'});L.push({who:TN,text:'おしえてくれて ありがとう。\nあとで みんなで おはかを つくろうね',fn:()=>{addScore('oshirase',5,null,'おしらせ');}});}
 
 /* ============ こうないほうそう ミッション／チャイム チャレンジ ============ */
-const MISSIONS=[{id:'star10',t:'きょうの ミッション。ほしを 10こ あつめよう'},{id:'greet5',t:'きょうの ミッション。5かい あいさつ しよう'},{id:'gomi3',t:'きょうの ミッション。ごみを 3こ ひろおう'},{id:'nomiss',t:'きょうの ミッション。ころばず おこられず ポストまで いこう'},{id:'chime',t:'チャイムが なったよ！ 50びょう いないに ポストを あけよう'}];
+const MISSIONS=[{id:'star10',t:'きょうの ミッション。ほしを 10こ あつめよう'},{id:'greet5',t:'きょうの ミッション。5かい あいさつ しよう'},{id:'gomi3',t:'きょうの ミッション。ごみを 3こ ひろおう'},{id:'nomiss',t:'きょうの ミッション。ころばず おこられず ポストまで いこう'}];
 const cnt=c=>R.cat[c]?R.cat[c].n:0;
 function setupMission(){const m=Object.assign({done:false,fail:false,on:false,limit:0},pick(MISSIONS));R.mission=m;
  after(2.4,()=>{if(!R||R.mission!==m||R.phase!=='go')return;m.on=true;m.limit=R.t+50;if(m.id==='chime')SFX.chime();else SFX.housou();bigText(m.id==='chime'?'⏰ チャイム チャレンジ':'📢 こうない ほうそう','gold',1.6);toast(m.t.replace('きょうの ミッション。','📢 '),4.5);after(1.4,()=>speak((m.id==='chime'?'':'ほうそうです。')+m.t,{pitch:.95}));});}
@@ -809,7 +853,7 @@ function staffShell(S,LG){const{x0,x1,z0,z1}=SR,xm=(x0+x1)/2,zm=(z0+z1)/2,w=x1-x
  const g=new GB();for(let i=0;i<4;i++)g.box(0,i*.022,0,.3,.018,.22,0xffffff,0);g.box(0,.09,0,.08,.005,.23,0xe2483d,0);printsMesh=new THREE.Mesh(g.geo(),MAT);printsMesh.position.set(COPIER.x,1.05,COPIER.z);scene.add(printsMesh);}
 const ROOM_LINES=['けんちゃん、おかえり〜！','てがみ あった？','こんにちは！','あ、てがみがかりさんだ！','いってらっしゃい！','がんばってね〜！'];
 const RENTS=[];
-function roomGreet(p,room,line,pitch,seated){addGreet({who:p,keep:true,ok:()=>!p.gr,on:d=>{p.gr=true;greetPts(d,p.g.position.clone().setY(1.3));p.play(seated?'sitwave':'bow');bubble(p,line,1.8);speak(line,{pitch});room.greeted++;if(room.greeted===room.members)after(.5,()=>{if(!R)return;addScore('minna',5,null,'みんなに あいさつ！');SFX.good();});}});}
+function roomGreet(p,room,line,pitch,seated){addGreet({who:p,keep:true,ok:()=>!p.gr,on:d=>{p.gr=true;greetPts(d,p.g.position.clone().setY(1.3));p.play(seated?'sitwave':'bow');bubble(p,line,1.8);speak(line,{pitch});if(seated&&KIDS.includes(p.type))maybeJanken(p);room.greeted++;if(room.greeted===room.members)after(.5,()=>{if(!R)return;addScore('minna',5,null,'みんなに あいさつ！');SFX.good();});}});}
 function setupRooms(){
  setupTank();if(SV.plays+1>=2&&Math.random()<.5)setupGuest();
  // 2ねん1くみ：すわっている ともだち、たんにんの せんせい、つくえの ほし、こくばんの らくがき
@@ -1038,7 +1082,7 @@ function doorOut(dz){return{x0:-HW-.8,x1:-HW+.6,z:dz+.36};}
 function evFriend(dz){const ev={z:dz,range:14};let p=null,t=0,st=0;
  ev.start=()=>{hint('friend');openDoor(DOOR[dz],true);const o=doorOut(dz);p=spawnPerson(pick(KIDS));p.g.position.set(o.x0,0,o.z);peopleFrom(p);p.setYaw(Math.PI/2);
   after(.35,()=>tween(.7,k=>{p.g.position.x=lerp(o.x0,o.x1,k);},()=>{p.solid=true;if(st===0)p.play('wave');}));
-  addGreet({who:p,ok:()=>st===0&&p.solid,on:d=>{st=1;greetPts(d,p.g.position.clone().setY(1.2));SFX.clap();p.play('hi5');bubble(p,'いえーい！ ハイタッチ！',1.6);speak('いえーい！',{pitch:1.5});}});};
+  addGreet({who:p,ok:()=>st===0&&p.solid,on:d=>{st=1;greetPts(d,p.g.position.clone().setY(1.2));SFX.clap();p.play('hi5');bubble(p,'いえーい！ ハイタッチ！',1.6);speak('いえーい！',{pitch:1.5});maybeJanken(p);}});};
  ev.update=dt=>{t+=dt;if(!p)return;if(st<2)p.faceTo(P.x,P.z,6,dt);else p.faceTo(-HW-3,p.g.position.z,8,dt);
   const ahead=(dz-P.z)*R.dir;if(st<2&&(ahead<-3.5||t>30)){st=2;p.solid=false;p.play('idle');const o=doorOut(dz),x0=p.g.position.x;tween(.8,k=>{p.g.position.x=lerp(x0,o.x0,k);},()=>{p.remove();openDoor(DOOR[dz],false);ev.done=true;});}};
  return ev;}
@@ -1141,7 +1185,7 @@ function placeBucket(z,x){const m=new THREE.Mesh(BUCKET_GEO,MAT);m.position.set(
  s.onHit=()=>{if(P.running&&s.cd<=0){s.cd=2;if(miss('bump',.7,'がしゃん！')){SFX.bump();const dx=Math.sign(s.x-P.x)||1;tween(.3,k=>{m.rotation.z=-dx*k*.4;});}}};
  SOLIDS.push(s);addEnt({update(dt){s.cd-=dt;const ahead=(z-P.z)*R.dir;if(!s.hinted&&ahead<8&&ahead>0){s.hinted=true;hint('bucket');}return true;},dispose(){scene.remove(m);const i=SOLIDS.indexOf(s);if(i>=0)SOLIDS.splice(i,1);}});}
 function placeWalker(z,x){const p=spawnPerson(pick(KIDS));p.g.position.set(x,0,z);peopleFrom(p);p.solid=true;const dirZ=-R.dir;p.setYaw(dirZ>0?0:Math.PI);let st=0,wait=0,side=HW-.45;
- addGreet({who:p,ok:()=>st<2,on:d=>{greetPts(d,p.g.position.clone().setY(1.2));st=2;wait=2.2;p.play('bow');const l=pick(['こんにちは！ どうぞ〜','てがみがかり がんばって！','あ、けんちゃん！ どうぞ']);bubble(p,l,1.8);speak(l,{pitch:1.45});side=P.x>p.g.position.x?-HW+.45:HW-.45;}});
+ addGreet({who:p,ok:()=>st<2,on:d=>{greetPts(d,p.g.position.clone().setY(1.2));st=2;wait=2.2;p.play('bow');const l=pick(['こんにちは！ どうぞ〜','てがみがかり がんばって！','あ、けんちゃん！ どうぞ']);bubble(p,l,1.8);speak(l,{pitch:1.45});side=P.x>p.g.position.x?-HW+.45:HW-.45;maybeJanken(p);}});
  p.onBump=()=>{if(P.running){if(miss('bump',.6,'わっ！')){SFX.bump();bubble(p,'わっ！',1);}}if(st<2){st=2;wait=1.4;side=P.x>p.g.position.x?-HW+.45:HW-.45;}};
  addEnt({update(dt){const pos=p.g.position,ahead=(pos.z-P.z)*R.dir,dp=Math.hypot(P.x-pos.x,P.z-pos.z);
   if(st===0&&ahead<22){st=1;hint('walker');}
@@ -1226,7 +1270,7 @@ function clearPhase(keepPeople){
  for(let i=PEOPLE.length-1;i>=0;i--){if(keepPeople&&PEOPLE[i].keep)continue;PEOPLE[i].remove();}
  {const ks=keepPeople?STARS.filter(x=>x.keep):[];STARS.length=0;STARS.push(...ks);starMesh.count=STARS.length;}
  DOORZ.forEach(z=>setDoor(DOOR[z],0));clearBubbles();}
-function clearRun(){TW.length=0;$('vig').classList.remove('on');$('bTap').classList.remove('on');glowMat.opacity=0;raysMat.opacity=0;raysMat.rotation=0;$('gacha').className='';post.rotation.z=0;post.position.y=0;clearPhase(false);RENTS.forEach(e=>e.dispose&&e.dispose());RENTS.length=0;setDoor(END_DOOR,0);postDoor.rotation.y=0;postEnv.visible=false;post.add(postEnv);postEnv.position.set(0,.5,.236);postEnv.rotation.set(0,0,0);hand.visible=false;clearConfetti();closeDialog();
+function clearRun(){TW.length=0;closeChoice();$('vig').classList.remove('on');$('bTap').classList.remove('on');glowMat.opacity=0;raysMat.opacity=0;raysMat.rotation=0;$('gacha').className='';post.rotation.z=0;post.position.y=0;clearPhase(false);RENTS.forEach(e=>e.dispose&&e.dispose());RENTS.length=0;setDoor(END_DOOR,0);postDoor.rotation.y=0;postEnv.visible=false;post.add(postEnv);postEnv.position.set(0,.5,.236);postEnv.rotation.set(0,0,0);hand.visible=false;clearConfetti();closeDialog();
  $('big').className='';$('toast').classList.remove('on');toastT=0;HQ.length=0;$('kenSay').classList.remove('on');}
 
 /* ============ 1かいの ながれ ============ */
@@ -1413,7 +1457,7 @@ function updUI(dt){
  const np=!P.lock&&nearPost();if(np!==R.nearPost){R.nearPost=np;$('bOpen').classList.toggle('show',np);if(np)hint('open');}}
 
 /* ============ けっか ============ */
-const CAT_LABEL=[['star','ほし'],['gold','ゴールドスター'],['gomi','ごみひろい'],['otsukai','おつかい'],['greet','あいさつ'],['just','ちょうどいい きょり'],['kocho','こうちょうせんせいに あいさつ'],['bell','すず'],['bellAll','すず ぜんぶ'],['plane','かみひこうき'],['paper','しりょう'],['paperAll','しりょう ぜんぶ'],['lost','おとしもの'],['senpai','せんぱいと ハイタッチ'],['together','せんぱいと いっしょ'],['esa','さかなに えさやり'],['annai','しょくいんしつへ あんない'],['stamp','かくれ スタンプ'],['stampAll','スタンプ コンプリート'],['boo','びっくり ともだち'],['oshirase','さかなの ことを おしえた'],['mission','ミッション'],['minna','みんなに あいさつ'],['kokuban','こくばんを きれいに'],['kokubanAll','こくばん ぴかぴか'],['help','しょくいんしつの おてつだい'],['letter','てがみ'],['deliver','とどけた'],['fast','はやく ついた'],['nomiss','ノーミス'],['combo','いちばん ながい コンボ']];
+const CAT_LABEL=[['star','ほし'],['gold','ゴールドスター'],['gomi','ごみひろい'],['otsukai','おつかい'],['greet','あいさつ'],['just','ちょうどいい きょり'],['kocho','こうちょうせんせいに あいさつ'],['bell','すず'],['bellAll','すず ぜんぶ'],['plane','かみひこうき'],['paper','しりょう'],['paperAll','しりょう ぜんぶ'],['lost','おとしもの'],['janken','じゃんけん'],['nazo','せんぱいの なぞなぞ'],['senpai','せんぱいと ハイタッチ'],['together','せんぱいと いっしょ'],['esa','さかなに えさやり'],['annai','しょくいんしつへ あんない'],['stamp','かくれ スタンプ'],['stampAll','スタンプ コンプリート'],['boo','びっくり ともだち'],['oshirase','さかなの ことを おしえた'],['mission','ミッション'],['minna','みんなに あいさつ'],['kokuban','こくばんを きれいに'],['kokubanAll','こくばん ぴかぴか'],['help','しょくいんしつの おてつだい'],['letter','てがみ'],['deliver','とどけた'],['fast','はやく ついた'],['nomiss','ノーミス'],['combo','いちばん ながい コンボ']];
 function kenLine(n,kind){
  if(n===50)return '50かい いった！ ほんものの ぼくと おなじだ！';
  if(kind==='r')return 'にじいろの てがみ！ ゆめ みたい！';
@@ -1492,7 +1536,7 @@ function holdBtn(el,down,up){el.addEventListener('pointerdown',e=>{e.preventDefa
  const u=()=>{if(!el.classList.contains('down'))return;el.classList.remove('down');up&&up();};el.addEventListener('pointerup',u);el.addEventListener('pointercancel',u);el.addEventListener('lostpointercapture',u);}
 holdBtn($('bJump'),jump);holdBtn($('bTap'),postTap);holdBtn($('bGreet'),greet);holdBtn($('bOpen'),tryOpen);
 holdBtn($('bDash'),()=>{IN.dashBtn=true;},()=>{IN.dashBtn=false;});
-addEventListener('keydown',e=>{const k=(e.key||'').toLowerCase();if(e.repeat&&k!=='shift'){IN.keys[k]=true;return;}
+addEventListener('keydown',e=>{const k=(e.key||'').toLowerCase();if(CHO.on){const d=parseInt(k,10);if(d>=1&&d<=CHO.n)pickChoice(d-1);e.preventDefault();return;}if(e.repeat&&k!=='shift'){IN.keys[k]=true;return;}
  if(k===' '||k==='spacebar'){e.preventDefault();audioOn();if(DLG.on&&!paused){if(performance.now()>DLG.lock)nextLine();}else if(R&&R.phase==='post')postTap();else jump();}
  else if(k==='shift')IN.kdash=true;
  else if(k==='h')greet();
@@ -1545,7 +1589,7 @@ let fpsAcc=0,fpsN=0,FPS=60;
 /* ============ ループ ============ */
 let last=performance.now();
 function frame(ts){requestAnimationFrame(frame);let dt=(ts-last)/1000;last=ts;if(!(dt>0))dt=.016;if(dt>.05)dt=.05;const T=ts/1000;
- if(state==='play'&&!paused){R.t+=dt;R.eye=null;updatePlayer(dt);if(R.phase==='go'||R.phase==='return')updEvents(dt);updEnts(dt);for(const e of RENTS)e.update(dt);updMission();updPostTap(dt);updStars(dt,T);for(let i=PEOPLE.length-1;i>=0;i--)PEOPLE[i]&&PEOPLE[i].update(dt);updTween(dt);if(R.phase==='return')checkArrive();updCamera(dt);}
+ if(state==='play'&&!paused&&!CHO.on){R.t+=dt;R.eye=null;updatePlayer(dt);if(R.phase==='go'||R.phase==='return')updEvents(dt);updEnts(dt);for(const e of RENTS)e.update(dt);updMission();updPostTap(dt);updStars(dt,T);for(let i=PEOPLE.length-1;i>=0;i--)PEOPLE[i]&&PEOPLE[i].update(dt);updTween(dt);if(R.phase==='return')checkArrive();updCamera(dt);}
  else if(state==='title'){camera.position.set(Math.sin(T*.15)*.4,1.25,START_Z+1);camera.rotation.set(-.03,Math.sin(T*.2)*.25,0);}
  else if(state==='result'){for(const p of PEOPLE)p.update(dt);updTween(dt);}
  updConfetti(dt);updBubbles(dt);updUI(dt);
@@ -1554,7 +1598,7 @@ function frame(ts){requestAnimationFrame(frame);let dt=(ts-last)/1000;last=ts;if
   if(DEBUG){const el=$('dbgInfo');if(el)el.textContent=`plays ${SV.plays} / letters ${SV.letters} / miss ${SV.miss} / nothing ${SV.nothing} / ${FPS}fps / pr ${PR}`;}}}
 
 /* テスト用（ふだんは つかわない） */
-window.__T={miss,yomi,get SV(){return SV;},get R(){return R;},P,get state(){return state;},letterChance,rollKind,rollSticker,startRun,goTitle,tryOpen,DBG,get FPS(){return FPS;},renderer};
+window.__T={miss,yomi,tJanken:()=>janken(R.senpai.p,0),tRiddle:()=>senpaiRiddle(R.senpai),get CHO(){return CHO;},get SV(){return SV;},get R(){return R;},P,get state(){return state;},letterChance,rollKind,rollSticker,startRun,goTitle,tryOpen,DBG,get FPS(){return FPS;},renderer};
 
 buildWorld();buildPost();resize();refreshTitle();
 requestAnimationFrame(frame);
