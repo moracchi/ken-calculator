@@ -1,0 +1,1478 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>けんちゃんのブロックミュージック</title>
+<meta name="claude:search" content="けんちゃんのブロックミュージック。雪の世界にまっすぐ並んだドレミの音ブロックの道を、キャラクターが歩いたり走ったりすると、足もとのブロックが鳴ってクリスマスソングになる3Dの音楽ゲーム。5曲のほか、ピアノを押すとブロックが並ぶ作曲モードつき。iPadのタッチとキーボードに対応。ボクセル、ブロック、音ゲー、知育ゲーム。">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ブロックミュージック">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="apple-touch-icon" href="icon.png"><link rel="icon" href="icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Zen+Maru+Gothic:wght@700;900&display=swap">
+<style>
+  :root {
+    --night: #141a3c; --night-2: #232c5e; --cream: #fff8ea; --ink: #2a2350; --soft: #675f86; --red: #dc433e; --red-d: #96231f; --green: #3ea55f; --green-d: #1f6a39; --sun: #f7c738; --sun-d: #b9850c; --blue: #3f7fd6; --blue-d: #234f92;
+    --t: calc(14px + env(safe-area-inset-top)); --b: calc(18px + env(safe-area-inset-bottom)); --l: calc(18px + env(safe-area-inset-left)); --r: calc(18px + env(safe-area-inset-right));
+    --round: "Zen Maru Gothic", "Hiragino Maru Gothic ProN", "BIZ UDPGothic", "Yu Gothic UI", sans-serif; --block: "Dela Gothic One", "Zen Maru Gothic", "Hiragino Maru Gothic ProN", sans-serif;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; }
+  [hidden] { display: none !important; }
+  html, body { height: 100%; margin: 0; overflow: hidden; background: var(--night); color: var(--ink); font: 700 16px/1.4 var(--round); -webkit-user-select: none; user-select: none; touch-action: manipulation; }
+  #view { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+  button { font: inherit; color: inherit; border: 0; cursor: pointer; touch-action: manipulation; }
+  :focus-visible { outline: 4px solid #fff; outline-offset: 3px; }
+  /* つみきの ボタン */
+  .bk { --c: var(--cream); --d: #cdbb9a; background: var(--c); border-radius: 12px; box-shadow: inset 0 3px 0 rgba(255, 255, 255, .5), 0 6px 0 var(--d), 0 9px 14px rgba(10, 12, 40, .35); transition: transform .07s, box-shadow .07s; }
+  .bk:active, .bk.down { transform: translateY(5px); box-shadow: inset 0 3px 0 rgba(255, 255, 255, .4), 0 1px 0 var(--d); }
+  .bk.red { --c: var(--red); --d: var(--red-d); color: #fff; } .bk.green { --c: var(--green); --d: var(--green-d); color: #fff; } .bk.sun { --c: var(--sun); --d: var(--sun-d); } .bk.blue { --c: var(--blue); --d: var(--blue-d); color: #fff; }
+  svg { fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; display: block; }
+
+  /* ---- タイトル ---- */
+  #title { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 12px; padding: calc(clamp(12px, 3.6vh, 34px) + env(safe-area-inset-top)) var(--r) var(--b) var(--l); overflow-y: auto; }
+  body:not(.title) #title { display: none; }
+  h1 { margin: 0; text-align: center; font-weight: 400; font-family: var(--block); line-height: 1; }
+  h1 .who { display: inline-block; margin-bottom: clamp(8px, 1.6vh, 14px); padding: 7px 24px 9px; border-radius: 12px; background: var(--cream); color: var(--red); font-size: clamp(17px, 2.7vw, 30px); box-shadow: 0 5px 0 #cdbb9a; }
+  #tiles { display: flex; justify-content: center; gap: clamp(2px, .5vw, 6px); }
+  #tiles span { position: relative; display: grid; place-items: center; width: clamp(31px, 8.1vw, 88px); aspect-ratio: 1; border-radius: 14%; background: var(--c); color: #fff; font-size: clamp(21px, 5.6vw, 60px); text-shadow: 0 .06em 0 var(--k); box-shadow: inset 0 .07em 0 rgba(255, 255, 255, .45), 0 .16em 0 var(--k), 0 .26em .3em rgba(10, 12, 40, .4); animation: hop 5.4s calc(var(--i) * .185s) infinite; }
+  #tiles span:first-child::before { content: ""; position: absolute; left: -22%; top: -46%; width: 92%; height: 74%; background: no-repeat center/contain url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 46'%3E%3Cpath d='M9 34C12 14 26 3 40 7c9 2 13 9 15 17l-9 1 3 9z' fill='%23dc433e'/%3E%3Crect x='4' y='31' width='49' height='12' rx='6' fill='%23fff'/%3E%3Ccircle cx='52' cy='26' r='6.5' fill='%23fff'/%3E%3C/svg%3E"); transform: rotate(-16deg); }
+  @keyframes hop { 0%, 7%, 100% { transform: none; filter: none; } 2.6% { transform: translateY(-20%); filter: brightness(1.22); } }
+  #lead { display: table; margin: clamp(16px, 2.6vh, 26px) auto 0; padding: 6px 20px 7px; border-radius: 12px; background: rgba(20, 26, 60, .78); color: #fff; font: 900 clamp(15px, 2vw, 21px)/1.35 var(--round); }
+  #shelf { width: min(1120px, 100%); }
+  #cards { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: clamp(8px, 1.1vw, 14px); }
+  .card { display: flex; flex-direction: column; min-height: 158px; padding: 0 0 10px; overflow: hidden; text-align: center; border-radius: 14px; }
+  .card .strip { display: grid; grid-template-columns: repeat(8, 1fr); height: 40px; flex: none; }
+  .card .strip i { box-shadow: inset 0 3px 0 rgba(255, 255, 255, .4), inset -1px -5px 0 rgba(20, 12, 50, .22); }
+  .card b { flex: 1; display: grid; place-items: center; padding: 8px 6px 4px; font: 400 clamp(15px, 1.65vw, 20px)/1.3 var(--block); text-wrap: balance; word-break: keep-all; overflow-wrap: anywhere; }
+  .card .st { display: flex; align-items: center; justify-content: center; gap: 5px; min-height: 26px; font-size: 14px; color: var(--soft); }
+  .card .st svg { width: 23px; height: 23px; stroke: var(--sun-d); stroke-width: 1.6; fill: #efe3c8; } .card.done .st svg { fill: var(--sun); }
+  .card.make { --c: var(--sun); --d: var(--sun-d); } .card.make .st { color: var(--ink); }
+  .card.first { animation: call 1.7s infinite; }
+  @keyframes call { 50% { box-shadow: inset 0 3px 0 rgba(255, 255, 255, .5), 0 6px 0 var(--d), 0 0 0 6px rgba(255, 224, 120, .85); } }
+
+  /* ---- あそぶ画面 ---- */
+  .hud { position: fixed; inset: 0; pointer-events: none; } .hud button, #stick { pointer-events: auto; }
+  body.title .hud, body.result .hud, body.finish .hud { display: none; }
+  #song { position: absolute; left: var(--l); top: var(--t); display: flex; align-items: center; gap: 12px; padding: 8px 16px 9px; border-radius: 12px; background: rgba(20, 26, 60, .78); color: #fff; font: 400 clamp(14px, 1.7vw, 19px)/1.25 var(--block); }
+  #song span { display: inline-flex; align-items: center; gap: 5px; color: #ffe383; font-variant-numeric: tabular-nums; } #song svg { width: 21px; height: 21px; fill: var(--sun); stroke: none; }
+  #prog { position: absolute; left: var(--l); top: calc(var(--t) + 52px); width: min(300px, 38vw); height: 14px; border-radius: 7px; background: rgba(20, 26, 60, .78); padding: 3px; } #prog i { display: block; height: 100%; width: 0; border-radius: 4px; background: var(--sun); }
+  #tools { position: absolute; right: var(--r); top: var(--t); display: flex; gap: 10px; }
+  .tool { display: grid; justify-items: center; align-content: center; gap: 3px; width: 82px; height: 64px; padding: 0 2px; font-size: 13px; line-height: 1.15; } .tool svg { width: 26px; height: 26px; } .tool.lit { --c: var(--sun); --d: var(--sun-d); }
+  #stick { position: absolute; left: calc(var(--l) + 8px); bottom: calc(var(--b) + 6px); width: 172px; height: 172px; border-radius: 26px; background: rgba(20, 26, 60, .42); border: 5px solid rgba(255, 248, 234, .8); touch-action: none; }
+  #knob { position: absolute; inset: 50%; width: 78px; height: 78px; margin: -39px; border-radius: 16px; background: var(--cream); box-shadow: inset 0 4px 0 #fff, 0 6px 0 #cdbb9a; pointer-events: none; }
+  #stick.run { border-color: var(--sun); }
+  #go { position: absolute; right: calc(var(--r) + 4px); bottom: calc(var(--b) + 6px); display: grid; grid-template-columns: 124px 124px; gap: 16px; }
+  .big { display: grid; justify-items: center; align-content: center; gap: 4px; height: 112px; padding: 0; border-radius: 20px; font: 400 21px/1.1 var(--block); touch-action: none; } .big svg { width: 46px; height: 46px; }
+  #jump { grid-column: 1 / 3; height: 84px; display: flex; align-items: center; justify-content: center; gap: 12px; } #jump svg { width: 36px; height: 36px; }
+  .big.on { outline: 5px solid #fff; outline-offset: 2px; }
+  .ready #walk { animation: call2 1.1s infinite; } @keyframes call2 { 50% { transform: scale(1.07); box-shadow: inset 0 3px 0 rgba(255, 255, 255, .5), 0 6px 0 var(--d), 0 0 0 9px rgba(255, 255, 255, .5); } }
+  #hint { position: absolute; right: calc(var(--r) + 4px); bottom: calc(var(--b) + 236px); width: 264px; padding: 11px 14px; border-radius: 14px; background: var(--cream); text-align: center; font-size: 17px; line-height: 1.35; } #hint::after { content: ""; position: absolute; left: 54px; bottom: -13px; border: 7px solid transparent; border-top-color: var(--cream); }
+  body:not(.ready) #hint { display: none; }
+  body.touch .pc, body:not(.touch) .tc { display: none; }
+  #keys { position: absolute; left: var(--l); bottom: var(--b); padding: 9px 14px; border-radius: 12px; background: rgba(20, 26, 60, .72); color: #fff; font-size: 14px; line-height: 1.7; }
+  #toast { position: fixed; left: 50%; top: 17%; transform: translateX(-50%); max-width: calc(100% - 32px); padding: 9px 22px; border-radius: 12px; background: var(--ink); color: #fff; font-size: 18px; text-align: center; opacity: 0; transition: opacity .2s; pointer-events: none; z-index: 5; } #toast.on { opacity: 1; }
+
+  /* ---- つくる ---- */
+  #maker { position: absolute; left: 50%; bottom: var(--b); transform: translateX(-50%); width: min(900px, calc(100% - 24px)); padding: 10px 12px 14px; border-radius: 18px; background: rgba(20, 26, 60, .86); pointer-events: auto; }
+  body:not(.edit) #maker, body.edit #go, body.edit #hint, body.edit #keys, body.edit #prog, body.edit:not(.decor) #stick { display: none; }
+  body.decor #maker { width: min(640px, calc(100% - 24px)); } body.decor.touch #maker { left: auto; right: var(--r); transform: none; width: min(640px, calc(100% - 250px)); }
+  .row { display: flex; flex-wrap: wrap; gap: 9px; justify-content: center; margin-bottom: 14px; } .row button { min-height: 46px; padding: 4px 15px; font-size: 16px; } .row .sp { flex: 1; min-width: 0; }
+  .row svg { width: 24px; height: 24px; } .row .play { display: flex; align-items: center; gap: 8px; font: 400 17px/1 var(--block); }
+  .tabs { display: flex; gap: 6px; } .tabs button { background: rgba(255, 255, 255, .14); color: #fff; border-radius: 10px; } .tabs button.on { background: var(--sun); color: var(--ink); }
+  #piano { position: relative; display: flex; height: clamp(108px, 19vh, 150px); gap: 3px; touch-action: none; }
+  .wk { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; padding: 0 0 8px; border-radius: 4px 4px 11px 11px; background: var(--c); color: #fff; font: 400 clamp(13px, 2.1vw, 21px)/1 var(--block); text-shadow: 0 2px 0 rgba(20, 12, 50, .4); box-shadow: inset 0 3px 0 rgba(255, 255, 255, .45), inset 0 -8px 0 rgba(20, 12, 50, .24); touch-action: none; }
+  .wk small { font: 700 11px/1.2 var(--round); opacity: .95; } .wk.down, .xk.down { filter: brightness(1.28); transform: translateY(3px); }
+  .xk { position: absolute; top: 0; width: 4.4%; height: 54%; margin-left: -2.2%; padding: 0; border-radius: 3px 3px 8px 8px; background: #241d44; box-shadow: inset 0 -6px 0 rgba(255, 255, 255, .16), 0 3px 5px rgba(0, 0, 0, .4); touch-action: none; }
+  #blocks { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 5px; } .slot { padding: 6px 2px 7px; border-radius: 12px; background: rgba(255, 255, 255, .1); color: #fff; font-size: 12px; line-height: 1.2; } .slot canvas { display: block; width: min(56px, 90%); margin: 0 auto 3px; } .slot.on { background: var(--sun); color: var(--ink); }
+  body.decor #piano, body.decor .notebtn, body.edit:not(.decor) #blocks, body.edit:not(.decor) .decobtn { display: none; }
+  #ring { position: fixed; left: -52px; top: -52px; width: 104px; height: 104px; border-radius: 50%; background: conic-gradient(var(--sun) calc(var(--p) * 360deg), rgba(255, 248, 234, .5) 0); -webkit-mask: radial-gradient(circle, transparent 41px, #000 42px); mask: radial-gradient(circle, transparent 41px, #000 42px); pointer-events: none; }
+
+  /* ---- けっか・かくにん ---- */
+  .sheet { position: fixed; left: 50%; bottom: calc(var(--b) + 1vh); transform: translateX(-50%); width: min(640px, calc(100% - 28px)); padding: 22px 24px 28px; border-radius: 20px; background: var(--cream); text-align: center; box-shadow: 0 8px 0 #cdbb9a, 0 18px 40px rgba(10, 12, 40, .5); animation: up .4s cubic-bezier(.2, 1.4, .5, 1); } @keyframes up { from { transform: translate(-50%, 60px); opacity: 0; } }
+  body:not(.result) #result { display: none; }
+  .sheet h2 { margin: 0 0 6px; font: 400 clamp(22px, 3.4vw, 33px)/1.25 var(--block); color: var(--red); word-break: keep-all; overflow-wrap: anywhere; } .sheet p { margin: 0 0 12px; font-size: 17px; }
+  #five { display: flex; justify-content: center; gap: 8px; margin-bottom: 18px; } #five svg { width: 44px; height: 44px; stroke: var(--sun-d); stroke-width: 1.4; fill: #efe3c8; } #five svg.on { fill: var(--sun); } #five svg.new { animation: pop .7s .5s backwards; } @keyframes pop { from { transform: scale(0) rotate(-120deg); } 60% { transform: scale(1.4); } }
+  .btns { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; } .btns button { flex: 1 1 150px; min-height: 60px; padding: 6px 14px; font: 400 18px/1.2 var(--block); }
+  @media (min-width: 900px) and (min-aspect-ratio: 23/20) { #result { left: auto; right: var(--r); bottom: 50%; transform: translateY(50%); width: 44%; max-width: 560px; animation-name: side; } @keyframes side { from { transform: translate(60px, 50%); opacity: 0; } } }
+  #ask { z-index: 6; bottom: auto; top: 28%; }
+  #fade { position: fixed; inset: 0; background: var(--night); opacity: 0; pointer-events: none; transition: opacity .22s; z-index: 4; } #fade.on { opacity: 1; }
+  #fatal { position: fixed; inset: 0; z-index: 9; display: grid; place-content: center; gap: 8px; padding: 24px; background: var(--cream); text-align: center; font-size: 18px; } #fatal code { font-size: 13px; }
+
+  @media (max-width: 860px) { #cards { grid-template-columns: repeat(3, minmax(0, 1fr)); } .card { min-height: 112px; } .card .strip { height: 28px; } #go { grid-template-columns: 96px 96px; gap: 12px; } .big { height: 88px; font-size: 17px; } .big svg { width: 34px; height: 34px; } #jump { height: 66px; } #hint { width: 208px; font-size: 15px; bottom: calc(var(--b) + 188px); } #stick { width: 142px; height: 142px; } #knob { width: 62px; height: 62px; margin: -31px; } .tool { width: 64px; height: 58px; font-size: 11.5px; } .tool svg { width: 22px; height: 22px; } #tools { gap: 7px; } }
+  @media (max-width: 960px) { .row { gap: 6px; } .row button { padding: 4px 9px; font-size: 14px; } .row .play { font-size: 15px; } }
+  @media (max-width: 560px) { #stick { width: 118px; height: 118px; left: var(--l); } #go { grid-template-columns: 86px 86px; gap: 10px; right: var(--r); } .wk small { display: none; } #cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } .card { min-height: 88px; } .card .strip { height: 20px; } #song { top: calc(var(--t) + 76px); } #prog { top: calc(var(--t) + 126px); width: 52vw; } #blocks { grid-template-columns: repeat(5, minmax(0, 1fr)); } body.decor.touch #maker { width: calc(100% - 24px); right: 12px; bottom: calc(var(--b) + 164px); } .wk { font-size: 10px; } }
+  @media (max-height: 520px) { #tiles span { width: clamp(30px, 6vw, 60px); font-size: clamp(20px, 4.2vw, 40px); } .card { min-height: 0; } .card b { font-size: 14px; padding: 5px; } #lead { margin-top: 6px; font-size: 14px; } .sheet { padding: 12px 18px 16px; } #five { margin-bottom: 10px; } #five svg { width: 32px; height: 32px; } .row { margin-bottom: 9px; } .row button { min-height: 36px; } #piano { height: 88px; } #maker { padding: 8px 10px 10px; } .slot canvas { width: 34px; } }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body class="title">
+<canvas id="view"></canvas>
+
+<main id="title">
+  <div>
+    <h1 aria-label="けんちゃんのブロックミュージック"><span class="who" aria-hidden="true">けんちゃんの</span><div id="tiles" aria-hidden="true"></div></h1>
+    <p id="lead" style="text-align:center"></p>
+  </div>
+  <div id="shelf"><div id="cards"></div></div>
+</main>
+
+<div class="hud">
+  <div id="song"><b id="name" style="font-weight:400"></b><span><svg viewBox="0 0 24 24"><path d="M12 2l3 6.6 7.200.8-5.400 4.900 1.500 7.100L12 17.800 5.700 21.400l1.500-7.100L1.800 9.400 9 8.600z"/></svg><i id="got" style="font-style:normal">0</i></span></div>
+  <div id="prog"><i></i></div>
+  <div id="tools">
+    <button id="inst" class="bk tool" type="button"><svg viewBox="0 0 24 24"><path d="M9 18V6l10-2v11"/><ellipse cx="6.500" cy="18" rx="2.700" ry="2.200"/><ellipse cx="16.500" cy="15" rx="2.700" ry="2.200"/></svg><span id="inst-name"></span></button>
+    <button id="sky" class="bk tool" type="button"><svg viewBox="0 0 24 24"><path d="M19.500 14.500A7.500 7.500 0 0 1 9.500 4.500a7.500 7.500 0 1 0 10 10z"/></svg><span>そら</span></button>
+    <button id="make" class="bk tool" type="button"><svg viewBox="0 0 24 24"><path d="M12 3l8 4.500v9L12 21l-8-4.500v-9zM4 7.500l8 4.500 8-4.500M12 12v9"/></svg><span>つくる</span></button>
+    <button id="home" class="bk tool" type="button"><svg viewBox="0 0 24 24"><path d="M4 11.500L12 4l8 7.500M6.500 10v9.500h11V10"/></svg><span>えらぶ</span></button>
+  </div>
+  <div id="stick" class="tc" aria-label="うごく"><div id="knob"></div></div>
+  <div id="keys" class="pc">↑ あるく　Shift+↑ はしる　← → よこ<br>スペース ジャンプ　Enter じどうで あるく</div>
+  <div id="hint">ここを おすと<br>きょくが はじまるよ！</div>
+  <div id="go">
+    <button id="walk" class="bk big green" type="button"><svg viewBox="0 0 24 24"><circle cx="13" cy="4" r="1.800" fill="currentColor"/><path d="M12.500 8.500l-1 6 3 2.500.8 5M11.500 14.500L8.500 21.500M12.500 8.500l-4 2-.8 3M12.500 8.500l2.500 3 3 .8"/></svg><span>あるく</span></button>
+    <button id="run" class="bk big red" type="button"><svg viewBox="0 0 24 24"><circle cx="15.500" cy="4" r="1.800" fill="currentColor"/><path d="M13.500 8.500L10 14l4 2.500-1.500 5M10 14l-2 3.500-4.500-.3M13.500 8.500L9 7.500 6.500 10.500M13.500 8.500l2.500 3.500 4-.5"/></svg><span>はしる</span></button>
+    <button id="jump" class="bk big blue" type="button"><svg viewBox="0 0 24 24"><path d="M5 12l7-7 7 7M12 6v14"/></svg><span>ジャンプ</span></button>
+  </div>
+  <div id="maker">
+    <div class="row">
+      <div class="tabs"><button id="tab-note" class="on" type="button">おんぷ</button><button id="tab-deco" type="button">かざり</button></div>
+      <button id="prev" class="bk notebtn" type="button" aria-label="ひとつ まえ"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <button id="next" class="bk notebtn" type="button" aria-label="ひとつ つぎ"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+      <button id="hold" class="bk notebtn" type="button">のばす</button>
+      <button id="rest" class="bk notebtn" type="button">おやすみ</button>
+      <button id="back" class="bk notebtn" type="button">けす</button>
+      <button id="undo" class="bk decobtn" type="button">もどす</button>
+      <button id="clear" class="bk" type="button">さいしょから</button>
+      <button id="listen" class="bk green play" type="button"><svg viewBox="0 0 24 24"><path d="M7 4.500v15l12-7.500z" fill="currentColor"/></svg>きいてみる</button>
+    </div>
+    <div id="piano" aria-label="ピアノ"></div>
+    <div id="blocks"></div>
+  </div>
+</div>
+
+<section id="result" class="sheet">
+  <h2 id="r-title"></h2><p id="r-text"></p><div id="five"></div>
+  <div class="btns"><button id="again" class="bk" type="button">もういちど</button><button id="nextsong" class="bk green" type="button">つぎの きょく</button><button id="pick" class="bk" type="button">えらぶ</button></div>
+</section>
+<section id="ask" class="sheet" hidden><h2>さいしょに もどす？</h2><p>かえた ところが きえるよ。</p><div class="btns"><button id="yes" class="bk red" type="button">もどす</button><button id="no" class="bk" type="button">やめる</button></div></section>
+<div id="ring" hidden></div><div id="fade"></div><div id="toast" role="status"></div>
+<div id="fatal" hidden>うまく うごかせませんでした。ほかの ブラウザで ためしてね。<code></code></div>
+
+<!-- scripts -->
+<script>
+// きょくの データ。1 マス = いちばん短い音ぷ 1 つぶん。
+//   c2  = ド を 2 マス      c'2 = たかいド      c,2 = ひくいド      f#1 = ファ#      r2 = おやすみ 2 マス
+// のせているのは、メロディの著作権が切れている曲だけ（歌詞は のせていない）。
+window.KBM = {};
+(() => {
+  const STEP = { c: 0, d: 2, e: 4, f: 5, g: 7, a: 9, b: 11 };
+  const LOW = 55;                  // ブロック id 1 = ひくいソ（G3）。そこから半音ずつ 25 こ
+  KBM.NOTES = 25;
+  KBM.HOLD = 30;                   // のばしブロックの id = 音ブロックの id + 30
+  KBM.midiOf = (id) => LOW - 1 + id;
+  KBM.idOf = (midi) => midi - LOW + 1;
+  KBM.isNote = (id) => id >= 1 && id <= 25;
+  KBM.isHold = (id) => id > 30 && id <= 55;
+
+  KBM.parse = (text) => {
+    const out = [];
+    for (const t of text.replace(/\|/g, ' ').trim().split(/\s+/)) {
+      const rest = /^r(\d+)$/.exec(t);
+      if (rest) { for (let i = 0; i < +rest[1]; i++) out.push(0); continue; }
+      const m = /^([a-g])(#?)([,']?)(\d+)$/.exec(t);
+      if (!m) throw new Error('よめない おと: ' + t);
+      const id = KBM.idOf(60 + STEP[m[1]] + (m[2] ? 1 : 0) + (m[3] === "'" ? 12 : m[3] === ',' ? -12 : 0));
+      if (!KBM.isNote(id)) throw new Error('はんいの そと: ' + t);
+      out.push(id);
+      for (let i = 1; i < +m[4]; i++) out.push(id + KBM.HOLD);
+    }
+    return out;
+  };
+
+  // ばんそう: [ベース, わおん 3 つ]
+  KBM.CHORDS = {
+    C: [48, 55, 60, 64], F: [53, 57, 60, 65], G: [43, 55, 59, 62], D: [50, 57, 62, 66],
+    E: [52, 56, 59, 64], Am: [45, 57, 60, 64], Dm: [50, 57, 62, 65],
+  };
+
+  // speed = 1 びょうに すすむ マス / beat = 1 ぱくの マス / bar = 1 しょうせつの マス
+  KBM.songs = [
+    {
+      id: 'jingle', name: 'ジングルベル', speed: 5.4, beat: 2, bar: 8, sky: 0, seed: 11,
+      deco: { fir: 6, deer: 2, snowman: 2, house: 1, gifts: 1 },
+      notes: `e2 e2 e4 | e2 e2 e4 | e2 g2 c3 d1 | e8 | f2 f2 f3 f1 | f2 e2 e2 e1 e1 | e2 d2 d2 e2 | d4 g4 |
+              e2 e2 e4 | e2 e2 e4 | e2 g2 c3 d1 | e8 | f2 f2 f3 f1 | f2 e2 e2 e1 e1 | g2 g2 f2 d2 | c8`,
+      chords: 'C|C|C|C|F|C|D|G|C|C|C|C|F|C|G|C',
+    },
+    {
+      id: 'wish', name: 'おめでとう クリスマス', speed: 5.6, beat: 2, bar: 6, sky: 1, seed: 23,
+      deco: { gifts: 6, fir: 3, house: 2, candy: 1, snowman: 1 },
+      notes: `r4 g2 | c'2 c'1 d'1 c'1 b1 | a2 a2 a2 | d'2 d'1 e'1 d'1 c'1 | b2 g2 g2 | e'2 e'1 f'1 e'1 d'1 | c'2 a2 g1 g1 | a2 d'2 b2 | c'4 g2 |
+              c'2 c'2 c'2 | b4 b2 | c'2 b2 a2 | g4 d'2 | e'2 d'2 c'2 | g'2 g2 g1 g1 | a2 d'2 b2 | c'4 r2`,
+      chords: '-|C|F|D|G|E|Am|F G|C|C|G|D|G|C|C|F G|C',
+    },
+    {
+      id: 'silent', name: 'きよしこのよる', speed: 3.9, beat: 2, bar: 6, sky: 2, seed: 37, arp: true,
+      deco: { house: 4, fir: 4, pond: 2, snowman: 1 },
+      notes: `g3 a1 g2 | e6 | g3 a1 g2 | e6 | d'4 d'2 | b6 | c'4 c'2 | g6 | a4 a2 | c'3 b1 a2 | g3 a1 g2 | e6 |
+              a4 a2 | c'3 b1 a2 | g3 a1 g2 | e6 | d'4 d'2 | f'3 d'1 b2 | c'6 | e'6 | c'2 g2 e2 | g3 f1 d2 | c12`,
+      chords: 'C|C|C|C|G|G|C|C|F|F|C|C|F|F|C|C|G|G|C|C|C|G|C|C',
+    },
+    {
+      id: 'joy', name: 'もろびと こぞりて', speed: 6.4, beat: 4, bar: 8, sky: 3, seed: 51,
+      deco: { candy: 6, gifts: 2, fir: 3, snowman: 2 },
+      notes: `c'4 b3 a1 | g6 f2 | e4 d4 | c6 g2 | a6 a2 | b6 b2 | c'6 c'2 | c'2 b2 a2 g2 | g3 f1 e2 c'2 | c'2 b2 a2 g2 | g3 f1 e2 e2 |
+              e2 e2 e2 e1 f1 | g6 f1 e1 | d2 d2 d2 d1 e1 | f6 e1 d1 | c2 c'4 a2 | g3 f1 e2 f2 | e4 d4 | c8`,
+      chords: 'C|C|C G|C|F|G|C|C|C|C|C|C|C|G|G|C F|C F|C G|C',
+    },
+    {
+      id: 'deck', name: 'ひいらぎ かざろう', speed: 5.6, beat: 2, bar: 8, sky: 0, seed: 77,
+      deco: { house: 3, fir: 3, gifts: 2, candy: 2, deer: 1, snowman: 1 },
+      notes: `g3 f1 e2 d2 | c2 d2 e2 c2 | d1 e1 f1 d1 e3 d1 | c2 b,2 c4 | g3 f1 e2 d2 | c2 d2 e2 c2 | d1 e1 f1 d1 e3 d1 | c2 b,2 c4 |
+              d3 e1 f2 d2 | e3 f1 g2 d2 | e1 f#1 g2 a1 b1 c'2 | b2 a2 g4 | g3 f1 e2 d2 | c2 d2 e2 c2 | a1 a1 a1 a1 g3 f1 | e2 d2 c4`,
+      chords: 'C|C|G C|G C|C|C|G C|G C|G|C G|C C|D G|C|C|F C|G C',
+    },
+  ].map((s) => {
+    const ids = KBM.parse(s.notes), bars = s.chords.split('|').map((c) => c.trim().split(/\s+/));
+    // マスごとの ばんそう: { bass } か { stab: [..] }
+    const back = ids.map((_, i) => {
+      const bar = bars[Math.floor(i / s.bar)], p = i % s.bar;
+      if (!bar || bar[0] === '-') return null;
+      const span = s.bar / bar.length, c = KBM.CHORDS[bar[Math.floor(p / span)]], q = p % span;
+      if (s.arp) return q % 2 === 0 ? { bass: q === 0 ? c[0] : 0, stab: [c[1 + (q / 2) % 3]] } : null;
+      if (q === 0) return { bass: c[0], stab: bar.length > 1 ? c.slice(1) : null };
+      return q % s.beat === 0 ? { bass: 0, stab: c.slice(1) } : null;
+    });
+    const tones = ids.map((_, i) => {
+      const bar = bars[Math.floor(i / s.bar)];
+      return bar && bar[0] !== '-' ? KBM.CHORDS[bar[Math.floor((i % s.bar) / (s.bar / bar.length))]] : KBM.CHORDS.C;
+    });
+    return { ...s, ids, bars: bars.length, back, tones };
+  });
+
+  // じぶんで つくる みち。さいしょの 1 フレーズだけ おいてある（きらきらぼし）
+  KBM.free = {
+    id: 'free', name: 'けんちゃんの きょく', speed: 5, beat: 2, bar: 8, sky: 2, seed: 5, free: true, length: 128,
+    deco: { fir: 3, snowman: 2, gifts: 2, deer: 1, candy: 1, house: 1 },
+    start: KBM.parse('c2 c2 g2 g2 a2 a2 g4'),
+  };
+  KBM.free.ids = Array.from({ length: KBM.free.length }, (_, i) => KBM.free.start[i] || 0);
+
+  // おとの いろ。学校の ミュージックベルと おなじ ならび（ド=あか … シ=むらさき）
+  const base = { 0: '#e2403c', 2: '#f28b2f', 4: '#f6cd38', 5: '#4eb257', 7: '#46b5e2', 9: '#3f63c8', 11: '#8f58c6' };
+  const names = { 0: 'ド', 2: 'レ', 4: 'ミ', 5: 'ファ', 7: 'ソ', 9: 'ラ', 11: 'シ' };
+  const mix = (a, b, t) => {
+    const f = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)), A = f(a), B = f(b);
+    return '#' + A.map((v, i) => Math.round(v + (B[i] - v) * t).toString(16).padStart(2, '0')).join('');
+  };
+  KBM.mix = mix;
+  KBM.noteInfo = (id) => {
+    const midi = KBM.midiOf(id), pc = midi % 12, sharp = !(pc in names), b = sharp ? pc - 1 : pc;
+    let color = sharp ? mix(base[b], base[b + 2] || base[11], 0.5) : base[b];
+    const oct = midi < 60 ? -1 : midi >= 72 ? 1 : 0;
+    if (oct < 0) color = mix(color, '#1b1440', 0.24);
+    if (oct > 0) color = mix(color, '#ffffff', 0.26);
+    return { id, midi, name: names[b] + (sharp ? '#' : ''), sharp, oct, color };
+  };
+})();
+</script>
+<script>
+// 音。ぜんぶ その場で合成する（音のファイルは使わない）。
+KBM.audio = (() => {
+  const LOOK = 0.03;               // 足がブロックに のった瞬間から、いつも同じだけ おくらせて鳴らす（リズムが ゆれない）
+  const KINDS = ['オルゴール', 'もっきん', 'ベル', 'ピコピコ'];
+  let ctx, out, wet, noiseBuf, muted = false, kind = 0;
+
+  function wake() {
+    try {
+      // iPad の消音スイッチが入っていても鳴るようにする
+      if (navigator.audioSession) navigator.audioSession.type = 'playback';
+      if (!ctx || ctx.state === 'closed') {
+        const A = window.AudioContext || window.webkitAudioContext;
+        if (!A) return;
+        ctx = new A({ latencyHint: 'interactive' });
+        const comp = ctx.createDynamicsCompressor();
+        comp.threshold.value = -14; comp.ratio.value = 5; comp.attack.value = 0.004; comp.release.value = 0.2;
+        out = ctx.createGain(); out.gain.value = muted ? 0 : 0.62;
+        out.connect(comp).connect(ctx.destination);
+        // 雪の広場の ひびき
+        const n = Math.floor(ctx.sampleRate * 1.7), ir = ctx.createBuffer(2, n, ctx.sampleRate);
+        for (let c = 0; c < 2; c++) {
+          const d = ir.getChannelData(c);
+          for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 3.2);
+        }
+        const conv = ctx.createConvolver(); conv.buffer = ir;
+        wet = ctx.createGain(); wet.gain.value = 0.2;
+        wet.connect(conv).connect(out);
+        const m = Math.floor(ctx.sampleRate * 0.4);
+        noiseBuf = ctx.createBuffer(1, m, ctx.sampleRate);
+        const d = noiseBuf.getChannelData(0);
+        for (let i = 0; i < m; i++) d[i] = Math.random() * 2 - 1;
+      }
+      if (ctx.state !== 'running') ctx.resume()?.catch?.(() => {});
+    } catch (_) {}
+  }
+  const on = () => ctx && ctx.state === 'running' && !muted;
+  const hz = (midi) => 440 * Math.pow(2, (midi - 69) / 12);
+  const at = (ago) => Math.max(ctx.currentTime + 0.002, ctx.currentTime + LOOK - (ago || 0));
+
+  function partial(f, peak, decay, t, type = 'sine', attack = 0.003) {
+    if (f > 12000) return;
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = type; o.frequency.value = f;
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(peak, t + attack);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + attack + decay);
+    o.connect(g); g.connect(out); g.connect(wet);
+    o.start(t); o.stop(t + attack + decay + 0.02);
+  }
+  function hiss(t, peak, decay, type, freq, q = 0.8) {
+    const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+    s.buffer = noiseBuf; f.type = type; f.frequency.value = freq; f.Q.value = q;
+    g.gain.setValueAtTime(peak, t); g.gain.exponentialRampToValueAtTime(0.0001, t + decay);
+    s.connect(f).connect(g); g.connect(out);
+    s.start(t, Math.random() * 0.1); s.stop(t + decay + 0.02);
+  }
+
+  const VOICES = [
+    // オルゴール
+    (f, t, len, v) => { partial(f, 0.5 * v, Math.min(2.6, 0.7 + len * 1.5), t); partial(f * 2, 0.12 * v, 0.6, t); partial(f * 4.02, 0.1 * v, 0.28, t); partial(f * 6.8, 0.04 * v, 0.09, t); },
+    // もっきん
+    (f, t, len, v) => { partial(f, 0.62 * v, Math.min(0.9, 0.34 + len * 0.6), t); partial(f * 3.98, 0.16 * v, 0.1, t); partial(f * 9.2, 0.05 * v, 0.04, t); hiss(t, 0.05 * v, 0.02, 'bandpass', 1800); },
+    // ベル
+    (f, t, len, v) => { partial(f, 0.4 * v, Math.min(3.2, 1.2 + len * 1.6), t); partial(f * 2.76, 0.16 * v, 0.9, t); partial(f * 5.4, 0.07 * v, 0.45, t); partial(f * 1.003, 0.14 * v, 1.6, t); },
+    // ピコピコ
+    (f, t, len, v) => {
+      const o = ctx.createOscillator(), g = ctx.createGain(), d = Math.min(1.4, Math.max(0.12, len * 0.92));
+      o.type = 'square'; o.frequency.value = f;
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.17 * v, t + 0.004); g.gain.linearRampToValueAtTime(0.1 * v, t + 0.06);
+      g.gain.setValueAtTime(0.1 * v, t + d * 0.8); g.gain.linearRampToValueAtTime(0, t + d);
+      o.connect(g); g.connect(out); g.connect(wet); o.start(t); o.stop(t + d + 0.02);
+    },
+  ];
+  const safe = (fn) => (...a) => { if (on()) try { fn(...a); } catch (_) {} };
+
+  return {
+    wake, KINDS,
+    get kind() { return kind; },
+    setKind(k) { kind = ((k | 0) + KINDS.length) % KINDS.length; return KINDS[kind]; },
+    get muted() { return muted; },
+    setMuted(m) { muted = !!m; if (out) out.gain.value = muted ? 0 : 0.62; },
+    // メロディ。len = のばす長さ（びょう）、ago = なん びょう前に ふんだか
+    note: safe((midi, len = 0.4, ago = 0, high = false) => {
+      const t = at(ago);
+      VOICES[kind](hz(midi), t, len, 1);
+      if (high) { partial(hz(midi + 12), 0.3, 0.9, t); partial(hz(midi + 24), 0.12, 0.6, t + 0.05); }
+    }),
+    back: safe((b, sec, ago = 0) => {
+      const t = at(ago);
+      if (b.bass) { partial(hz(b.bass), 0.42, 0.9, t, 'triangle', 0.006); partial(hz(b.bass + 12), 0.1, 0.5, t); }
+      if (b.stab) b.stab.forEach((m, i) => partial(hz(m), 0.085, 0.55, t + i * 0.006, 'triangle', 0.008));
+    }),
+    // すずの音（シャン）
+    sleigh: safe((ago = 0, v = 1) => { const t = at(ago); hiss(t, 0.16 * v, 0.09, 'highpass', 7200); hiss(t + 0.055, 0.08 * v, 0.07, 'highpass', 8200); partial(5200, 0.012 * v, 0.12, t); }),
+    star: safe((midi) => { const t = at(0); [0, 7, 12].forEach((s, i) => partial(hz(midi + 24 + s), 0.12, 0.5, t + i * 0.055)); }),
+    step: safe(() => hiss(at(0), 0.07, 0.07, 'lowpass', 900)),
+    jump: safe(() => {
+      const t = at(0), o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = 'sine'; o.frequency.setValueAtTime(320, t); o.frequency.exponentialRampToValueAtTime(760, t + 0.13);
+      g.gain.setValueAtTime(0.13, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.16); o.connect(g).connect(out); o.start(t); o.stop(t + 0.18);
+    }),
+    put: safe(() => { const t = at(0); partial(190, 0.4, 0.09, t); hiss(t, 0.16, 0.05, 'lowpass', 1500); }),
+    dig: safe(() => hiss(at(0), 0.3, 0.13, 'lowpass', 1100)),
+    tap: safe(() => partial(880, 0.12, 0.08, at(0))),
+    boom: safe(() => { const t = at(0); hiss(t, 0.22, 0.38, 'lowpass', 700); partial(90, 0.3, 0.25, t); for (let i = 0; i < 5; i++) hiss(t + 0.12 + Math.random() * 0.3, 0.04, 0.05, 'highpass', 5000); }),
+    fanfare: safe(() => {
+      const t = at(0) + 0.05;
+      [[60, 0], [64, 0.13], [67, 0.26], [72, 0.39], [76, 0.52], [79, 0.65], [84, 0.82]].forEach(([m, d]) => { partial(hz(m), 0.3, 1.1, t + d); partial(hz(m) * 2.76, 0.08, 0.5, t + d); });
+      [48, 55, 60, 64].forEach((m) => partial(hz(m), 0.14, 1.8, t + 0.82, 'triangle', 0.01));
+    }),
+  };
+})();
+</script>
+<script>
+// ブロックの絵。画像ファイルは使わず canvas に描く（ナンバークラフトの「つみき」の見た目を引きつぐ）。
+(() => {
+  // 古い iPad の Safari には roundRect がない
+  CanvasRenderingContext2D.prototype.roundRect ??= function (x, y, w, h, r) {
+    this.moveTo(x + r, y); this.arcTo(x + w, y, x + w, y + h, r); this.arcTo(x + w, y + h, x, y + h, r);
+    this.arcTo(x, y + h, x, y, r); this.arcTo(x, y, x + w, y, r); this.closePath();
+  };
+  // 音ブロック 1〜25、のばし 31〜55。それ以外はここ
+  const B = KBM.B = {
+    SNOW: 60, SOIL: 61, ROCK: 62, PLANK: 63, LOG: 64, FIR: 65, FIRSNOW: 66, CANDY: 67, BRICK: 68, ICE: 69,
+    LANTERN: 70, GIFT_R: 71, GIFT_G: 72, GIFT_B: 73, WINDOW: 74, WALL: 75, ROOF: 76, COOKIE: 77,
+    ORN_R: 78, ORN_Y: 79, ORN_B: 80, WHITE: 81, CURB: 82, STAR: 83, DOOR: 84,
+  };
+  // じぶんで おける かざり
+  KBM.deco = [
+    { id: B.SNOW, name: 'ゆき', color: '#eaf2fb' }, { id: B.ICE, name: 'こおり', color: '#9fd8ef' }, { id: B.FIR, name: 'もみのき', color: '#2f7a4f' },
+    { id: B.LOG, name: 'まるた', color: '#80583a' }, { id: B.BRICK, name: 'れんが', color: '#b5503f' }, { id: B.GIFT_R, name: 'プレゼント', color: '#d63c37' },
+    { id: B.CANDY, name: 'キャンディ', color: '#ef6a6a' }, { id: B.LANTERN, name: 'ランタン', color: '#ffe07a' }, { id: B.STAR, name: 'ほし', color: '#f5c531' },
+  ];
+  const TILE = 128, layers = [], faces = {}, mix = KBM.mix;
+  const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+  const random = (seed) => () => {
+    seed = (seed + 0x6d2b79f5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+  function tile(draw) {
+    const c = document.createElement('canvas'); c.width = c.height = TILE;
+    const g = c.getContext('2d'); g.scale(TILE / 100, TILE / 100); g.lineCap = g.lineJoin = 'round';
+    draw(g); layers.push(c); return layers.length - 1;
+  }
+  const line = (g, color, w, d) => { g.strokeStyle = color; g.lineWidth = w; g.stroke(new Path2D(d)); };
+  const fill = (g, color, d) => { g.fillStyle = color; g.fill(new Path2D(d)); };
+  const dot = (g, color, x, y, rx, ry = rx, rot = 0) => { g.fillStyle = color; g.beginPath(); g.ellipse(x, y, rx, ry, rot, 0, 7); g.fill(); };
+  const rect = (g, color, x, y, w, h, r = 0) => { g.fillStyle = color; g.beginPath(); r ? g.roundRect(x, y, w, h, r) : g.rect(x, y, w, h); g.fill(); };
+
+  function wood(g, color, seed) {
+    rect(g, mix(color, '#000000', 0.26), 0, 0, 100, 100);
+    rect(g, mix(color, '#ffffff', 0.34), 1.6, 1.6, 96.8, 96.8, 8);
+    rect(g, color, 5, 5.5, 90, 90.5, 6.5);
+    const r = random(seed);
+    g.save(); g.globalAlpha = 0.07;
+    for (let i = 0; i < 6; i++) { const y = 12 + i * 14 + r() * 6, b = (r() - 0.5) * 9; line(g, i % 2 ? '#000' : '#fff', 1 + r() * 1.6, `M6 ${y} C30 ${y + b} 65 ${y - b} 94 ${y}`); }
+    g.restore();
+  }
+
+  // ---- ドレミの もじ（フォントにたよらず線で描く） ----
+  const KANA = {
+    ド: ['M40 15 L40 86 M40 44 L68 62', 'M62 14 L69 28 M78 9 L85 23'],
+    レ: ['M33 17 L33 80 C52 76 70 62 80 44'],
+    ミ: ['M30 20 L72 31 M32 44 L68 54 M24 70 L76 84'],
+    ファ: ['M10 27 L58 27 C57 53 43 74 18 85', 'M62 49 L92 49 C90 58 84 64 78 67 M76 60 C76 74 71 82 63 88'],
+    ソ: ['M26 23 L37 45 M76 20 C74 52 58 74 33 86'],
+    ラ: ['M30 20 L71 20 M22 42 L79 42 C77 65 60 81 35 87'],
+    シ: ['M26 20 L43 31 M18 43 L35 54 M25 84 C52 80 72 62 82 34'],
+  };
+  const drawKana = (g, info) => {
+    const dark = mix(info.color, '#160f38', 0.72), yellow = info.name[0] === 'ミ';
+    const key = info.sharp ? info.name.slice(0, -1) : info.name;
+    g.save();
+    if (info.sharp) { g.translate(3, 13); g.scale(0.82, 0.82); }
+    if (info.oct) { g.translate(8, info.oct > 0 ? 14 : 2); g.scale(0.84, 0.84); }
+    for (const [w, c] of [[17, dark], [10, yellow ? '#fffdf0' : '#ffffff']]) for (const d of KANA[key]) line(g, c, d === KANA[key][1] && key === 'ド' ? w * 0.75 : key === 'ファ' ? w * 0.86 : w, d);
+    g.restore();
+    if (info.sharp) for (const [w, c] of [[8, dark], [4, '#fff']]) line(g, c, w, 'M74 10 L72 34 M86 9 L84 33 M67 17 L93 15 M66 27 L92 25');
+    // たかい音は上に、ひくい音は下に てんを つける
+    if (info.oct) { dot(g, dark, 50, info.oct > 0 ? 11 : 89, 6.5); dot(g, '#fff', 50, info.oct > 0 ? 11 : 89, 4); }
+  };
+  const NOTE_MARK = 'M39 74 L39 27 L70 20 L70 66';
+  for (let id = 1; id <= KBM.NOTES; id++) {
+    const info = KBM.noteInfo(id);
+    const side = tile((g) => {
+      wood(g, info.color, id + 20);
+      const ink = mix(info.color, '#160f38', 0.55), tint = mix(info.color, '#ffffff', 0.72);
+      for (const [o, c] of [[1.8, ink], [0, tint]]) { g.save(); g.translate(o * 0.5, o); line(g, c, 6, NOTE_MARK); line(g, c, 11, 'M39 29 L70 22'); dot(g, c, 31, 75, 10, 7.6, -0.3); dot(g, c, 62, 67, 10, 7.6, -0.3); g.restore(); }
+    });
+    faces[id] = { top: tile((g) => { wood(g, info.color, id); drawKana(g, info); }), side, glow: 1 };
+    faces[id + KBM.HOLD] = {
+      top: tile((g) => {
+        const c = mix(info.color, '#6a1f56', 0.17);
+        wood(g, c, id + 70);
+        rect(g, mix(info.color, '#ffffff', 0.25), 39, 5, 22, 91, 0);
+        rect(g, mix(info.color, '#ffffff', 0.5), 43, 5, 5, 91, 0);
+      }), side, glow: 1,
+    };
+  }
+
+  // ---- 雪の世界 ----
+  const speckle = (g, seed, n, colors, min, max, a = 0.5) => {
+    const r = random(seed);
+    for (let i = 0; i < n; i++) { g.globalAlpha = a * (0.5 + r() * 0.5); const s = min + r() * (max - min); dot(g, colors[(r() * colors.length) | 0], r() * 100, r() * 100, s, s * (0.6 + r() * 0.4), r() * 3); }
+    g.globalAlpha = 1;
+  };
+  const snowTop = (c, seed) => tile((g) => { rect(g, c, 0, 0, 100, 100); speckle(g, seed, 16, ['#ffffff', '#cfdef2'], 1.5, 5, 0.55); });
+  const drip = (g, base) => {
+    let d = 'M0 0 L100 0 L100 30 ';
+    for (let i = 4; i >= 0; i--) d += `Q${i * 20 + 10} ${i % 2 ? 50 : 41} ${i * 20} 30 `;
+    g.save(); g.translate(0, 3.5); fill(g, base, d + 'Z'); g.restore();
+    fill(g, '#eef5fd', d + 'Z');
+  };
+  const soilBase = (g, seed) => { rect(g, '#8a6a55', 0, 0, 100, 100); speckle(g, seed, 24, ['#6f5241', '#a5836b', '#bb9b82'], 1.6, 5); };
+  const soil = tile((g) => soilBase(g, 5));
+  faces[B.SNOW] = { top: snowTop('#f1f6fd', 1), topAlt: snowTop('#e3ecf8', 2), side: tile((g) => { soilBase(g, 6); drip(g, '#6d5243'); }), bottom: soil };
+  faces[B.SOIL] = { side: soil };
+  faces[B.WHITE] = { side: snowTop('#f5f9ff', 3) };
+  faces[B.ROCK] = { side: tile((g) => {
+    rect(g, '#7f88a0', 0, 0, 100, 100);
+    [[2, 2, 54, 44], [59, 2, 39, 30], [59, 35, 39, 40], [2, 49, 30, 49], [35, 49, 21, 49], [59, 78, 39, 20]].forEach(([x, y, w, h], i) => rect(g, ['#8b94ac', '#757e96', '#949db4', '#7d86a0'][i % 4], x, y, w, h, 7));
+  }) };
+  // おやすみの マス: くらい木の いた
+  faces[B.PLANK] = { top: tile((g) => {
+    rect(g, '#33294a', 0, 0, 100, 100);
+    for (let i = 0; i < 3; i++) { rect(g, ['#5b4a72', '#54436a', '#5f4e77'][i], 2, 2 + i * 33, 96, 30, 4); g.globalAlpha = 0.25; line(g, '#8a78a4', 1.6, `M8 ${12 + i * 33} L92 ${11 + i * 33}`); line(g, '#2c2240', 1.6, `M8 ${23 + i * 33} L92 ${24 + i * 33}`); g.globalAlpha = 1; }
+  }), side: tile((g) => { rect(g, '#33294a', 0, 0, 100, 100); rect(g, '#54436a', 3, 3, 94, 94, 5); }) };
+  faces[B.CURB] = { side: tile((g) => { rect(g, '#b9cbe6', 0, 0, 100, 100); rect(g, '#f7fbff', 2, 2, 96, 96, 9); rect(g, '#dce8f7', 8, 8, 84, 84, 6); dot(g, '#ffffff', 30, 28, 6); }) };
+  faces[B.LOG] = { side: tile((g) => {
+    rect(g, '#7a5138', 0, 0, 100, 100); const r = random(12);
+    for (let i = 0; i < 9; i++) { const x = 5 + i * 11.2; line(g, i % 2 ? '#644029' : '#93694a', 2.5 + r() * 3, `M${x} 0 C${x + r() * 7 - 3} 35 ${x + r() * 7 - 3} 65 ${x} 100`); }
+  }), top: tile((g) => { rect(g, '#7a5138', 0, 0, 100, 100); [[42, '#d7b184'], [32, '#c69a6b'], [27, '#d7b184'], [17, '#c69a6b'], [12, '#d7b184']].forEach(([r, c]) => dot(g, c, 50, 50, r)); }) };
+  const needles = (g, seed) => { rect(g, '#27694a', 0, 0, 100, 100); const r = random(seed); for (let i = 0; i < 44; i++) { const x = r() * 100, y = r() * 100; line(g, ['#3a8a60', '#1f5a3e', '#4a9c6e', '#2d7552'][i % 4], 4.5, `M${x} ${y} l${(r() - 0.5) * 15} ${7 + r() * 8}`); } };
+  const firSide = tile((g) => needles(g, 31));
+  faces[B.FIR] = { side: firSide };
+  faces[B.FIRSNOW] = { top: snowTop('#eef5fd', 8), side: tile((g) => { needles(g, 33); drip(g, '#1b4d36'); }), bottom: firSide };
+  faces[B.CANDY] = { side: tile((g) => {
+    rect(g, '#fff7f4', 0, 0, 100, 100);
+    for (let i = -1; i < 4; i++) fill(g, '#e0413f', `M${i * 50} 100 L${i * 50 + 25} 100 L${i * 50 + 75} 0 L${i * 50 + 50} 0 Z`);
+    g.globalAlpha = 0.3; rect(g, '#ffffff', 14, 0, 12, 100); g.globalAlpha = 0.14; rect(g, '#40102a', 84, 0, 16, 100); g.globalAlpha = 1;
+  }) };
+  faces[B.BRICK] = { side: tile((g) => {
+    rect(g, '#e6d8cf', 0, 0, 100, 100);
+    for (let y = 0; y < 4; y++) for (let x = -1; x < 3; x++) rect(g, ['#b5503f', '#a94636', '#c05c49'][(x + y * 2 + 3) % 3], x * 50 + (y % 2 ? 25 : 0) + 2, y * 25 + 2, 46, 21, 3);
+  }) };
+  faces[B.ICE] = { side: tile((g) => { rect(g, '#9fd6ee', 0, 0, 100, 100); g.globalAlpha = 0.55; line(g, '#e8f8ff', 3, 'M10 34 L44 8 M56 92 L92 60 M18 80 L40 62'); g.globalAlpha = 0.3; line(g, '#5aa6cc', 2, 'M60 14 L52 40 L70 58 M52 40 L30 52'); g.globalAlpha = 1; }) };
+  const starPath = (cx, cy, R, r) => { let d = ''; for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, q = i % 2 ? r : R; d += `${i ? 'L' : 'M'}${cx + q * Math.cos(a)} ${cy + q * Math.sin(a)} `; } return d + 'Z'; };
+  faces[B.LANTERN] = { glow: 3, side: tile((g) => {
+    rect(g, '#6d4a30', 0, 0, 100, 100);
+    const gr = g.createRadialGradient(50, 50, 6, 50, 50, 50); gr.addColorStop(0, '#fffef2'); gr.addColorStop(0.55, '#ffe58a'); gr.addColorStop(1, '#f7b142');
+    g.fillStyle = gr; g.beginPath(); g.roundRect(9, 9, 82, 82, 9); g.fill();
+    fill(g, '#fffbe0', starPath(50, 52, 28, 13)); line(g, '#e8a033', 3, starPath(50, 52, 28, 13));
+  }) };
+  faces[B.STAR] = { glow: 2, side: tile((g) => { wood(g, '#f2bd2c', 4); fill(g, '#fff3b0', starPath(50, 53, 34, 15)); line(g, '#c98a12', 3.4, starPath(50, 53, 34, 15)); }) };
+  const gift = (id, c, r) => {
+    faces[id] = {
+      side: tile((g) => { wood(g, c, id); rect(g, r, 40, 3, 20, 94); rect(g, mix(r, '#ffffff', 0.5), 43, 3, 5, 94); rect(g, mix(c, '#000000', 0.16), 3, 24, 94, 4); }),
+      top: tile((g) => { wood(g, c, id + 5); rect(g, r, 40, 3, 20, 94); rect(g, r, 3, 40, 94, 20); const o = mix(r, '#000000', 0.2); dot(g, o, 33, 34, 17, 11, 0.7); dot(g, o, 67, 34, 17, 11, -0.7); dot(g, mix(r, '#ffffff', 0.35), 33, 33, 12, 7, 0.7); dot(g, mix(r, '#ffffff', 0.35), 67, 33, 12, 7, -0.7); dot(g, mix(r, '#ffffff', 0.6), 50, 48, 9); }),
+    };
+  };
+  gift(B.GIFT_R, '#d63f3b', '#f6d169'); gift(B.GIFT_G, '#3f9d5c', '#fff1ec'); gift(B.GIFT_B, '#3f78cc', '#f4a9c0');
+  faces[B.WALL] = { side: tile((g) => { for (let i = 0; i < 4; i++) { rect(g, '#5e3d2a', 0, i * 25, 100, 25); rect(g, i % 2 ? '#a3714c' : '#99683f', 0, i * 25 + 1, 100, 22, 6); g.globalAlpha = 0.4; line(g, '#c79a74', 2, `M4 ${i * 25 + 6} L96 ${i * 25 + 6}`); g.globalAlpha = 1; } }) };
+  faces[B.WINDOW] = { glow: 3, top: faces[B.WALL].side, side: tile((g) => {
+    rect(g, '#7a4f33', 0, 0, 100, 100); const gr = g.createLinearGradient(0, 0, 0, 100); gr.addColorStop(0, '#fff0b0'); gr.addColorStop(1, '#ffb851');
+    g.fillStyle = gr; g.fillRect(12, 12, 76, 76); line(g, '#7a4f33', 7, 'M50 12 L50 88 M12 50 L88 50'); rect(g, '#f4f9ff', 6, 88, 88, 9, 4);
+  }) };
+  faces[B.DOOR] = { side: tile((g) => { rect(g, '#b8443c', 0, 0, 100, 100); line(g, '#8d2f2a', 4, 'M33 0 L33 100 M66 0 L66 100'); g.strokeStyle = '#3f9d5c'; g.lineWidth = 13; g.beginPath(); g.arc(50, 46, 22, 0, 7); g.stroke(); dot(g, '#f6d169', 50, 69, 7); }) };
+  faces[B.ROOF] = { top: snowTop('#f1f6fd', 9), side: tile((g) => { rect(g, '#a53f3b', 0, 0, 100, 100); line(g, '#83302d', 3, 'M0 68 L100 68 M25 40 L25 68 M75 40 L75 68 M50 68 L50 100'); drip(g, '#83302d'); }) };
+  faces[B.COOKIE] = { side: tile((g) => { rect(g, '#b9763f', 0, 0, 100, 100); speckle(g, 71, 20, ['#a56330', '#cf9058'], 2, 6); line(g, '#fff4e8', 5, 'M4 12 Q16 2 27 12 T50 12 T73 12 T96 12 M4 88 Q16 78 27 88 T50 88 T73 88 T96 88'); }) };
+  const ball = (id, c) => { faces[id] = { side: tile((g) => { needles(g, id); dot(g, mix(c, '#000000', 0.3), 51, 53, 41); dot(g, c, 50, 50, 39); dot(g, mix(c, '#ffffff', 0.65), 37, 35, 11, 8, -0.6); }) }; };
+  ball(B.ORN_R, '#e2403c'); ball(B.ORN_Y, '#f5c531'); ball(B.ORN_B, '#4fa8ea');
+
+  // ---- 画面のアイコン（ななめから見たブロック） ----
+  function icon(id, size) {
+    const f = faces[id] || faces[B.ROCK], c = document.createElement('canvas'); c.width = c.height = size;
+    const g = c.getContext('2d'), s = size / 100, t = TILE;
+    const face = (l, a, b, cc, d, e, ff, shade) => { g.setTransform(a * s / t, b * s / t, cc * s / t, d * s / t, e * s, ff * s); g.drawImage(layers[l], 0, 0); if (shade) { g.fillStyle = `rgba(20,16,40,${shade})`; g.fillRect(0, 0, t, t); } };
+    face(f.top ?? f.side, 42, 21, -42, 21, 50, 5, 0); face(f.side, 42, 21, 0, 47, 8, 26, 0.06); face(f.side, 42, -21, 0, 47, 50, 47, 0.26);
+    return c;
+  }
+  KBM.art = { TILE, layers, faces, icon, rgb, random };
+})();
+</script>
+<script>
+// 世界。きょくごとに「まっすぐな 音の みち」と、その先の大きなツリーを作る。1 マス = 1 バイト。
+(() => {
+  const B = KBM.B, WX = 48, H = 48, WZ = 208, SY = WX * WZ, LMAX = 12;
+  const G = 10;                    // 地面の高さ（この上に立つ）
+  const CX = 23;                   // みちの まんなかの マス
+  const END = 34;                  // みちの おわり（ここより奥は ツリーの ひろば）
+  const TREE = { x: 23, z: 15 };
+  const DIRS = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]];
+  KBM.dim = { WX, H, WZ, G, CX, END, MID: CX + 0.5, TREE };
+
+  class World {
+    constructor() { this.cells = new Uint8Array(SY * H); this.light = new Uint8Array(SY * H); this.n = 0; this.z0 = END; this.lamps = []; this.balls = []; this.things = []; }
+    index(x, y, z) { return x + WX * (z + WZ * y); }
+    inside(x, y, z) { return x >= 0 && y >= 0 && z >= 0 && x < WX && y < H && z < WZ; }
+    get(x, y, z) { return this.inside(x, y, z) ? this.cells[this.index(x, y, z)] : 0; }
+    set(x, y, z, id) { if (this.inside(x, y, z)) this.cells[this.index(x, y, z)] = id; }
+    top(x, z) { for (let y = H - 1; y >= 0; y--) if (this.get(x, y, z)) return y + 1; return 0; }
+    // みちの i 番目の マス ⇔ z
+    zOf(i) { return this.z0 - 1 - i; }
+    iOf(z) { return this.z0 - 1 - Math.floor(z); }
+    onRoad(x, y, z) { return y === G - 1 && x >= CX - 1 && x <= CX + 1 && z >= END && z < this.z0; }
+    setRoad(i, id) { for (let x = CX - 1; x <= CX + 1; x++) this.set(x, G - 1, this.zOf(i), id || B.PLANK); }
+
+    // ---- ランタンと まどの あかり ----
+    rebuildLight() {
+      const { cells, light } = this, q = [];
+      light.fill(0);
+      for (let i = 0; i < cells.length; i++) if (cells[i] === B.LANTERN || cells[i] === B.WINDOW) { light[i] = LMAX + 1; q.push(i); }
+      for (let h = 0; h < q.length; h++) {
+        const idx = q[h], lv = light[idx] - 1;
+        if (lv <= 0) continue;
+        const y = (idx / SY) | 0, rem = idx - y * SY, z = (rem / WX) | 0, x = rem - z * WX;
+        for (const [a, b, c] of DIRS) {
+          const nx = x + a, ny = y + b, nz = z + c;
+          if (nx < 0 || ny < 0 || nz < 0 || nx >= WX || ny >= H || nz >= WZ) continue;
+          const n = nx + WX * (nz + WZ * ny);
+          if (!cells[n] && light[n] < lv) { light[n] = lv; q.push(n); }
+        }
+      }
+    }
+
+    generate(stage, ids) {
+      const r = KBM.art.random(stage.seed), N = ids.length;
+      this.cells.fill(0); this.n = N; this.z0 = END + N; this.lamps = []; this.balls = []; this.things = []; this.lamp = [];
+      const grid = Array.from({ length: 1024 }, r), s = (t) => t * t * (3 - 2 * t);
+      const noise = (x, z) => {
+        const xi = Math.floor(x), zi = Math.floor(z), fx = s(x - xi), fz = s(z - zi), at = (a, b) => grid[(a & 31) + (b & 31) * 32];
+        const a = at(xi, zi) + (at(xi + 1, zi) - at(xi, zi)) * fx, b = at(xi, zi + 1) + (at(xi + 1, zi + 1) - at(xi, zi + 1)) * fx;
+        return a + (b - a) * fz;
+      };
+      const back = Math.min(WZ - 1, this.z0 + 13);
+      // ---- 雪の谷 ----
+      for (let z = 1; z <= back; z++) for (let x = 0; x < WX; x++) {
+        const dx = Math.abs(x - CX), endTaper = Math.min(1, Math.min(z, back - z) / 9 + 0.25);
+        if (dx > (20.5 + noise(x / 5 + 7, z / 5) * 4) * Math.sqrt(endTaper)) continue;
+        const flat = z < END - 2 ? 16 : 9, k = Math.max(0, Math.min(1, (dx - flat) / 11));
+        const top = G + Math.round(s(k) * (2 + noise(x / 6, z / 6) * 7));
+        const bottom = Math.max(0, G - 2 - Math.round((1 - (dx / 24) ** 2) * 4 + noise(x / 3, z / 3 + 9) * 3));
+        for (let y = bottom; y < top; y++) this.set(x, y, z, y === top - 1 ? B.SNOW : y >= top - 3 ? B.SOIL : B.ROCK);
+      }
+      // ---- 音の みち ----
+      for (let i = 0; i < N; i++) this.setRoad(i, ids[i]);
+      for (let z = END - 6; z < Math.min(back - 3, this.z0 + 7); z++) {
+        if (z < END || z >= this.z0) for (let x = CX - 1; x <= CX + 1; x++) this.set(x, G - 1, z, B.PLANK);
+        this.set(CX - 2, G - 1, z, B.CURB); this.set(CX + 2, G - 1, z, B.CURB);
+      }
+      // ---- 街灯と アーチ ----
+      const free = Array.from({ length: WZ }, () => [true, true]); // z ごとに 左・右が あいているか
+      const lampAt = (x, z) => {
+        const y = this.top(x, z); if (!y) return;
+        for (let k = 0; k < 3; k++) this.set(x, y + k, z, B.CANDY);
+        this.set(x, y + 3, z, B.LANTERN); this.set(x, y + 4, z, B.WHITE);
+        this.lamps.push([x + 0.5, y + 3.5, z + 0.5]);
+      };
+      const arch = (z) => {
+        for (const x of [CX - 6, CX + 6]) { for (let y = G; y < G + 9; y++) this.set(x, y, z, B.CANDY); free[z][0] = free[z][1] = false; }
+        for (let x = CX - 6; x <= CX + 6; x++) {
+          this.set(x, G + 9, z, B.FIR); this.set(x, G + 10, z, B.FIRSNOW);
+          const k = Math.abs(x - CX);
+          if (k % 3 === 0 && k < 6) { this.set(x, G + 8, z, B.LANTERN); this.lamps.push([x + 0.5, G + 8.5, z + 0.5]); } else if (k < 6) this.set(x, G + 9, z, [B.ORN_R, B.ORN_Y, B.ORN_B][(k + (x > CX ? 1 : 0)) % 3]);
+        }
+      };
+      for (let i = 8; i < N; i += 16) { const z = this.zOf(i); lampAt(CX - 5, z); lampAt(CX + 5, z); }
+      arch(this.zOf(-2));
+      // おくの ツリーが いつも見えるように、アーチは スタートだけに おく
+      this.bigTree(r);
+
+      // ---- けしき ----
+      const bag = Object.entries(stage.deco).flatMap(([k, n]) => Array(n).fill(k));
+      const take = (z, side, d) => { for (let k = -d; k <= d; k++) if (!free[z + k]?.[side]) return false; for (let k = -d; k <= d; k++) free[z + k][side] = false; return true; };
+      const size = { house: 5, pond: 5, fir: 2, candy: 1, snowman: 2, deer: 2, gifts: 2 };
+      for (let z = back - 6; z > END + 3; z -= 3) for (const side of [0, 1]) {
+        if (r() < 0.22) continue;
+        const kind = bag[(r() * bag.length) | 0], d = size[kind];
+        if (!take(z, side, d)) continue;
+        const sgn = side ? 1 : -1, x = CX + sgn * (kind === 'house' ? 12 : kind === 'pond' ? 11 : 7 + ((r() * 7) | 0));
+        this[kind](x, z, r, sgn);
+      }
+      // おくの 山に 小さな もみのき
+      for (let z = 5; z < back - 2; z += 2) for (const sgn of [-1, 1]) if (r() < 0.42) {
+        const x = CX + sgn * (15 + ((r() * 5) | 0)), y = this.top(x, z);
+        if (y && this.get(x, y - 1, z) === B.SNOW) this.fir(x, z, r);
+      }
+      this.rebuildLight();
+    }
+
+    // もみのき（段々の 三角）
+    cone(x, y0, z, h, R, tier) {
+      for (let k = 0; k < h; k++) {
+        const t = k / h, inTier = (k % tier) / tier, rad = k === h - 1 ? 0.3 : (R * (1 - t) + 0.9) * (1 - inTier * 0.38);
+        const m = Math.ceil(rad);
+        for (let a = -m; a <= m; a++) for (let b = -m; b <= m; b++) if (a * a + b * b <= rad * rad + 0.35) this.set(x + a, y0 + k, z + b, B.FIR);
+      }
+      const m = Math.ceil(R + 1);
+      for (let k = 0; k < h; k++) for (let a = -m; a <= m; a++) for (let b = -m; b <= m; b++) if (this.get(x + a, y0 + k, z + b) === B.FIR && !this.get(x + a, y0 + k + 1, z + b)) this.set(x + a, y0 + k, z + b, B.FIRSNOW);
+    }
+    fir(x, z, r) {
+      const y = this.top(x, z); if (!y) return;
+      const h = 5 + ((r() * 5) | 0);
+      this.set(x, y, z, B.LOG); this.set(x, y + 1, z, B.LOG);
+      this.cone(x, y + 1 + (h > 7 ? 1 : 0), z, h, h > 7 ? 2.4 : 1.7, 3);
+    }
+    candy(x, z, r, sgn) {
+      const y = this.top(x, z), h = 5 + ((r() * 3) | 0); if (!y) return;
+      for (let k = 0; k < h; k++) this.set(x, y + k, z, B.CANDY);
+      this.set(x - sgn, y + h, z, B.CANDY); this.set(x, y + h, z, B.CANDY); this.set(x - sgn * 2, y + h, z, B.CANDY); this.set(x - sgn * 2, y + h - 1, z, B.CANDY);
+    }
+    gifts(x, z, r) {
+      const G3 = [B.GIFT_R, B.GIFT_G, B.GIFT_B];
+      for (const [a, b] of [[0, 0], [1, 0], [0, 1], [-1, 1], [1, -1]]) if (r() < 0.8) { const y = this.top(x + a, z + b); if (y) { this.set(x + a, y, z + b, G3[(r() * 3) | 0]); if (r() < 0.3) this.set(x + a, y + 1, z + b, G3[(r() * 3) | 0]); } }
+    }
+    snowman(x, z, r, sgn) { const y = this.top(x, z); if (y) this.things.push({ kind: 'snowman', x: x + 0.5, y, z: z + 0.5, yaw: sgn * -1.1, s: 0.9 + r() * 0.35 }); }
+    deer(x, z, r, sgn) { const y = this.top(x, z); if (y) this.things.push({ kind: 'deer', x: x + 0.5, y, z: z + 0.5, yaw: sgn * -1.3 + r() * 0.5, s: 1 }); }
+    pond(x, z) {
+      for (let a = -5; a <= 5; a++) for (let b = -5; b <= 5; b++) if ((a / 4.4) ** 2 + (b / 5) ** 2 < 1) { for (let y = G; y < G + 9; y++) this.set(x + a, y, z + b, 0); if (this.get(x + a, G - 2, z + b)) this.set(x + a, G - 1, z + b, B.ICE); }
+    }
+    house(x, z, r, sgn) {
+      const wall = r() < 0.4 ? B.COOKIE : r() < 0.6 ? B.BRICK : B.WALL, y = G, f = x - sgn * 3; // f = みちがわの かべ
+      for (let a = -4; a <= 4; a++) for (let b = -4; b <= 4; b++) { for (let k = y; k < y + 10; k++) this.set(x + a, k, z + b, 0); if (this.get(x + a, y - 2, z + b)) this.set(x + a, y - 1, z + b, B.SNOW); }
+      for (let a = -3; a <= 3; a++) for (let b = -3; b <= 3; b++) for (let k = 0; k < 4; k++) if (Math.abs(a) === 3 || Math.abs(b) === 3) this.set(x + a, y + k, z + b, Math.abs(a) === 3 && Math.abs(b) === 3 ? B.LOG : wall);
+      for (const b of [-2, 2]) for (const k of [1, 2]) this.set(f, y + k, z + b, B.WINDOW);
+      this.set(f, y, z, B.DOOR); this.set(f, y + 1, z, B.DOOR); this.set(f, y + 3, z, B.LANTERN); this.lamps.push([f + 0.5, y + 3.5, z + 0.5]);
+      for (const a of [-1, 1]) for (const b of [-3, 3]) this.set(x + a, y + 2, z + b, B.WINDOW);
+      for (let k = 0; k < 5; k++) for (let b = -4 + k; b <= 4 - k; b++) for (let a = -4; a <= 4; a++) this.set(x + a, y + 4 + k, z + b, Math.abs(b) === 4 - k ? B.ROOF : Math.abs(a) >= 3 ? wall : 0);
+      for (let k = 6; k < 10; k++) this.set(x + sgn * 2, y + k, z + 2, B.BRICK);
+      this.set(x + sgn * 2, y + 10, z + 2, B.WHITE);
+      this.things.push({ kind: 'smoke', x: x + sgn * 2 + 0.5, y: y + 11, z: z + 2.5 });
+    }
+    bigTree(r) {
+      const { x, z } = TREE, y = G;
+      for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (let k = 0; k < 4; k++) this.set(x + a, y + k, z + b, B.LOG);
+      this.cone(x, y + 3, z, 25, 8.6, 5);
+      this.starY = y + 3 + 25 + 1.9;
+      // えだの さきに かざり。あるくほど 下から ひかっていく
+      const C = [[B.ORN_R, [1, 0.36, 0.3]], [B.ORN_Y, [1, 0.8, 0.3]], [B.ORN_B, [0.4, 0.75, 1]]];
+      for (let k = 0; k < 24; k += 1) {
+        const edge = [];
+        for (let a = -10; a <= 10; a++) for (let b = -10; b <= 10; b++) {
+          const Y = y + 3 + k; if (!this.get(x + a, Y, z + b)) continue;
+          if ([[1, 0], [-1, 0], [0, 1], [0, -1]].some(([p, q]) => !this.get(x + a + p, Y, z + b + q))) edge.push([x + a, Y, z + b, Math.atan2(b, a)]);
+        }
+        edge.sort((p, q) => p[3] - q[3]);
+        const step = 4 + (k % 5), off = (r() * step) | 0;
+        if (k % 5 > 2) continue;
+        for (let e = off; e < edge.length; e += step) { const [ex, ey, ez] = edge[e], [id, c] = C[(r() * 3) | 0]; this.set(ex, ey, ez, id); this.balls.push({ x: ex + 0.5, y: ey + 0.5, z: ez + 0.5, c, id }); }
+      }
+      this.balls.sort((p, q) => p.y - q.y || p.x - q.x);
+      const gifts = [B.GIFT_R, B.GIFT_G, B.GIFT_B];
+      for (let k = 0; k < 26; k++) { const a = k / 26 * 6.283 + r() * 0.1, d = 9.6 + r() * 1.6, gx = Math.round(x + Math.cos(a) * d), gz = Math.round(z + Math.sin(a) * d); if (Math.abs(gx - CX) > 3 || gz < z) { const t = this.top(gx, gz); if (t === G) { this.set(gx, t, gz, gifts[k % 3]); if (r() < 0.25) this.set(gx, t + 1, gz, gifts[(k + 1) % 3]); } } }
+    }
+
+    // ---- さわった先の ブロックをさがす ----
+    cast(o, d, reach) {
+      const p = o.map(Math.floor), step = [0, 0, 0], delta = [1e9, 1e9, 1e9], next = [1e9, 1e9, 1e9], n = [0, 0, 0];
+      for (let i = 0; i < 3; i++) { if (Math.abs(d[i]) < 1e-9) continue; step[i] = d[i] > 0 ? 1 : -1; delta[i] = Math.abs(1 / d[i]); next[i] = (d[i] > 0 ? p[i] + 1 - o[i] : o[i] - p[i]) * delta[i]; }
+      for (let t = 0, g = 0; t <= reach && g < 400; g++) {
+        const id = this.get(...p); if (id) return { cell: [...p], normal: [...n], id, t };
+        const a = next[0] < next[1] ? (next[0] < next[2] ? 0 : 2) : next[1] < next[2] ? 1 : 2;
+        t = next[a]; next[a] += delta[a]; p[a] += step[a]; n[0] = n[1] = n[2] = 0; n[a] = -step[a];
+      }
+      return null;
+    }
+  }
+  KBM.World = World;
+})();
+</script>
+<script>
+// WebGL2 の描画。地形は 16×16×16 のかたまりごとにまとめ、キャラクターや ♪ は小さな箱をまとめて描く。
+(() => {
+  const { WX, H, WZ } = KBM.dim, B = KBM.B, CH = 16, SY = WX * WZ;
+  const NX = Math.ceil(WX / CH), NY = Math.ceil(H / CH), NZ = Math.ceil(WZ / CH);
+
+  // ---- 行列（4×4 は GPU 用、12 要素の配列は 箱の置き場所用） ----
+  const mul = (a, b) => { const o = new Float32Array(16); for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) o[c * 4 + r] = a[r] * b[c * 4] + a[4 + r] * b[c * 4 + 1] + a[8 + r] * b[c * 4 + 2] + a[12 + r] * b[c * 4 + 3]; return o; };
+  const perspective = (fov, aspect, n, f) => { const t = 1 / Math.tan(fov / 2); return new Float32Array([t / aspect, 0, 0, 0, 0, t, 0, 0, 0, 0, (f + n) / (n - f), -1, 0, 0, 2 * f * n / (n - f), 0]); };
+  const norm = (v) => { const l = Math.hypot(...v) || 1; return v.map((k) => k / l); };
+  const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  const dot3 = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  const look = (eye, dir) => {
+    const z = norm(dir.map((v) => -v)), x = norm(cross([0, 1, 0], z)), y = cross(z, x);
+    return { view: new Float32Array([x[0], y[0], z[0], 0, x[1], y[1], z[1], 0, x[2], y[2], z[2], 0, -dot3(x, eye), -dot3(y, eye), -dot3(z, eye), 1]), right: x, up: y, forward: z.map((v) => -v) };
+  };
+  const frustum = (m) => { const r = (i) => [m[i], m[4 + i], m[8 + i], m[12 + i]], a = r(3); return [0, 1, 2].flatMap((i) => { const b = r(i); return [a.map((v, k) => v + b[k]), a.map((v, k) => v - b[k])]; }); };
+  const boxVisible = (ps, x0, y0, z0, x1, y1, z1) => { for (const [a, b, c, d] of ps) if (a * (a >= 0 ? x1 : x0) + b * (b >= 0 ? y1 : y0) + c * (c >= 0 ? z1 : z0) + d < 0) return false; return true; };
+  // 行ごとに [x x x 平行移動]
+  const M = KBM.M = {
+    at: (x, y, z) => [1, 0, 0, x, 0, 1, 0, y, 0, 0, 1, z],
+    mul: (a, b) => { const o = Array(12); for (let r = 0; r < 3; r++) for (let c = 0; c < 4; c++) o[r * 4 + c] = a[r * 4] * b[c] + a[r * 4 + 1] * b[4 + c] + a[r * 4 + 2] * b[8 + c] + (c === 3 ? a[r * 4 + 3] : 0); return o; },
+    rx: (t) => { const c = Math.cos(t), s = Math.sin(t); return [1, 0, 0, 0, 0, c, -s, 0, 0, s, c, 0]; },
+    ry: (t) => { const c = Math.cos(t), s = Math.sin(t); return [c, 0, s, 0, 0, 1, 0, 0, -s, 0, c, 0]; },
+    rz: (t) => { const c = Math.cos(t), s = Math.sin(t); return [c, -s, 0, 0, s, c, 0, 0, 0, 0, 1, 0]; },
+    size: (x, y, z) => [x, 0, 0, 0, 0, y, 0, 0, 0, 0, z, 0],
+  };
+
+  // ---- 空 ----
+  const SKIES = KBM.skies = [
+    { name: 'ゆきの よる', sun: norm([-0.5, 0.72, 0.5]), skyAmb: [0.17, 0.235, 0.46], bounce: [0.16, 0.18, 0.34], sunCol: [0.27, 0.34, 0.56], fogCol: [0.07, 0.11, 0.28],
+      skyLow: [0.27, 0.37, 0.68], skyHigh: [0.05, 0.08, 0.27], cloudCol: [0.34, 0.42, 0.68], seaLow: [0.13, 0.19, 0.38], sunGlow: [0.95, 0.96, 1], stars: 1, aurora: 0, lamp: 1 },
+    { name: 'ゆうやけ', sun: norm([0.7, 0.36, 0.5]), skyAmb: [0.36, 0.30, 0.48], bounce: [0.34, 0.25, 0.30], sunCol: [0.84, 0.48, 0.32], fogCol: [0.62, 0.36, 0.42],
+      skyLow: [1.0, 0.62, 0.45], skyHigh: [0.25, 0.27, 0.58], cloudCol: [1, 0.76, 0.70], seaLow: [0.55, 0.42, 0.60], sunGlow: [1, 0.66, 0.4], stars: 0.35, aurora: 0, lamp: 0.75 },
+    { name: 'オーロラ', sun: norm([0.42, 0.74, 0.5]), skyAmb: [0.13, 0.25, 0.38], bounce: [0.12, 0.18, 0.28], sunCol: [0.18, 0.36, 0.44], fogCol: [0.03, 0.10, 0.18],
+      skyLow: [0.16, 0.38, 0.52], skyHigh: [0.03, 0.05, 0.19], cloudCol: [0.24, 0.40, 0.56], seaLow: [0.08, 0.17, 0.30], sunGlow: [0.95, 0.98, 1], stars: 1, aurora: 1, lamp: 1 },
+    { name: 'あさ', sun: norm([0.5, 0.72, 0.46]), skyAmb: [0.32, 0.40, 0.56], bounce: [0.30, 0.31, 0.38], sunCol: [0.60, 0.53, 0.42], fogCol: [0.60, 0.74, 0.88],
+      skyLow: [0.96, 0.92, 0.90], skyHigh: [0.30, 0.60, 0.88], cloudCol: [1, 1, 1], seaLow: [0.66, 0.79, 0.92], sunGlow: [1, 0.9, 0.7], stars: 0, aurora: 0, lamp: 0.3 },
+  ];
+
+  const FACE = [
+    { n: [1, 0, 0], c: [[1, 0, 1], [1, 0, 0], [1, 1, 0], [1, 1, 1]] }, { n: [-1, 0, 0], c: [[0, 0, 0], [0, 0, 1], [0, 1, 1], [0, 1, 0]] },
+    { n: [0, 1, 0], c: [[0, 1, 1], [1, 1, 1], [1, 1, 0], [0, 1, 0]] }, { n: [0, -1, 0], c: [[0, 0, 0], [1, 0, 0], [1, 0, 1], [0, 0, 1]] },
+    { n: [0, 0, 1], c: [[0, 0, 1], [1, 0, 1], [1, 1, 1], [0, 1, 1]] }, { n: [0, 0, -1], c: [[1, 0, 0], [0, 0, 0], [0, 1, 0], [1, 1, 0]] },
+  ].map((f) => {
+    const a = f.n[0] ? 1 : 0, b = f.n[2] ? 1 : 2;
+    return { ...f, v: f.c.map((c, i) => { const s = [0, 0, 0], t = [0, 0, 0]; s[a] = c[a] ? 1 : -1; t[b] = c[b] ? 1 : -1; return { c, s, t, uv: [2, 3, 1, 0][i] }; }) };
+  });
+  const MAXF = CH * CH * CH * 3, SV = new Uint8Array(MAXF * 32), SI = new Uint16Array(MAXF * 6);
+
+  function build(world, x0, x1, y0, y1, z0, z1) {
+    const { cells, light } = world, one = !cells, F6 = KBM.art.faces;
+    const cell = one ? world.get : (x, y, z) => (x >= 0 && y >= 0 && z >= 0 && x < WX && y < H && z < WZ ? cells[x + WX * (z + WZ * y)] : 0);
+    const lit = one ? () => 0 : (x, y, z) => (x >= 0 && y >= 0 && z >= 0 && x < WX && y < H && z < WZ ? light[x + WX * (z + WZ * y)] : 0);
+    let vp = 0, ip = 0, vc = 0;
+    for (let y = y0; y < y1; y++) for (let z = z0; z < z1; z++) for (let x = x0; x < x1; x++) {
+      const id = cell(x, y, z); if (!id) continue;
+      const f6 = F6[id] || F6[B.ROCK], glow = f6.glow || 0;
+      for (let f = 0; f < 6; f++) {
+        const F = FACE[f], bx = x + F.n[0], by = y + F.n[1], bz = z + F.n[2];
+        if (cell(bx, by, bz) || (f === 3 && !one && y < 6)) continue;
+        const layer = f === 2 ? (f6.topAlt !== undefined && (x + z) & 1 ? f6.topAlt : f6.top ?? f6.side) : f === 3 ? f6.bottom ?? f6.side : f6.side;
+        const l0 = lit(bx, by, bz), ao = [3, 3, 3, 3], lv = [0, 0, 0, 0];
+        for (let i = 0; i < 4; i++) {
+          const { c, s, t, uv } = F.v[i];
+          const p = cell(bx + s[0], by + s[1], bz + s[2]) ? 1 : 0, q = cell(bx + t[0], by + t[1], bz + t[2]) ? 1 : 0, r = cell(bx + s[0] + t[0], by + s[1] + t[1], bz + s[2] + t[2]) ? 1 : 0;
+          ao[i] = p && q ? 0 : 3 - p - q - r;
+          let sum = l0, n = 1;
+          if (!p) { sum += lit(bx + s[0], by + s[1], bz + s[2]); n++; }
+          if (!q) { sum += lit(bx + t[0], by + t[1], bz + t[2]); n++; }
+          if (!(p && q) && !r) { sum += lit(bx + s[0] + t[0], by + s[1] + t[1], bz + s[2] + t[2]); n++; }
+          lv[i] = Math.min(12, Math.round(sum / n));
+          SV[vp++] = x + c[0]; SV[vp++] = y + c[1]; SV[vp++] = z + c[2]; SV[vp++] = uv;
+          SV[vp++] = layer; SV[vp++] = f; SV[vp++] = ao[i]; SV[vp++] = glow | (lv[i] << 2);
+        }
+        const k = (ao[0] + ao[2]) * 4 + lv[0] + lv[2] < (ao[1] + ao[3]) * 4 + lv[1] + lv[3] ? [1, 2, 3, 1, 3, 0] : [0, 1, 2, 0, 2, 3];
+        for (const j of k) SI[ip++] = vc + j;
+        vc += 4;
+      }
+    }
+    return { v: SV.subarray(0, vp), ix: SI.subarray(0, ip) };
+  }
+
+  const V = '#version 300 es\nprecision highp float;\n';
+  const NORMALS = 'const vec3 NORMALS[6] = vec3[6](vec3(1,0,0), vec3(-1,0,0), vec3(0,1,0), vec3(0,-1,0), vec3(0,0,1), vec3(0,0,-1));';
+  const FOG = 'uniform vec3 uFogCol; uniform vec2 uFog; vec3 fogged(vec3 c, vec3 p, vec3 e) { return mix(c, uFogCol, 1.0 - exp(-max(distance(p, e) - uFog.x, 0.0) * uFog.y)); }';
+  const SRC = {
+    block: [`${V}
+      layout(location=0) in uvec4 aPosUv; layout(location=1) in uvec4 aMeta;
+      uniform mat4 uVP, uShadowVP; uniform vec4 uMove; uniform float uScale;
+      out vec3 vUv; out vec3 vPos; out vec4 vShadow; out float vAo; out float vGlow; out float vLight; flat out int vFace;
+      ${NORMALS}
+      const float AO[4] = float[4](0.5, 0.68, 0.85, 1.0);
+      void main() {
+        vec3 p = (vec3(aPosUv.xyz) - 0.5 * uMove.w) * uScale + 0.5 * uMove.w + uMove.xyz;
+        vUv = vec3(float(aPosUv.w & 1u), float((aPosUv.w >> 1u) & 1u), float(aMeta.x));
+        vFace = int(aMeta.y); vAo = AO[int(min(aMeta.z, 3u))];
+        vGlow = float(aMeta.w & 3u); vLight = float(aMeta.w >> 2u) / 12.0;
+        vPos = p; vShadow = uShadowVP * vec4(p + NORMALS[vFace] * 0.06, 1.0); gl_Position = uVP * vec4(p, 1.0);
+      }`, `${V} precision highp sampler2DArray; precision highp sampler2DShadow;
+      in vec3 vUv; in vec3 vPos; in vec4 vShadow; in float vAo; in float vGlow; in float vLight; flat in int vFace;
+      uniform sampler2DArray uTiles; uniform sampler2DShadow uShadow; uniform vec3 uSun, uEye, uSkyAmb, uBounce, uSunCol; uniform float uTexel, uBoost, uLamp;
+      out vec4 o; ${NORMALS} ${FOG}
+      void main() {
+        vec3 base = texture(uTiles, vUv).rgb, n = NORMALS[vFace];
+        float d = max(dot(n, uSun), 0.0), s = 1.0;
+        vec3 q = vShadow.xyz * 0.5 + 0.5;
+        if (d > 0.0 && all(greaterThan(q, vec3(0.0))) && all(lessThan(q, vec3(1.0)))) {
+          s = 0.0;
+          for (int i = -1; i <= 1; i++) for (int j = -1; j <= 1; j++) s += texture(uShadow, vec3(q.xy + vec2(i, j) * uTexel, q.z - 0.0009));
+          s /= 9.0;
+        }
+        vec3 sky = mix(uBounce, uSkyAmb, n.y * 0.5 + 0.5) * vAo + uSunCol * d * s * mix(0.75, 1.0, vAo);
+        float bl = vLight * vLight * (0.35 + 0.65 * vLight);
+        vec3 lamp = vec3(1.22, 0.80, 0.42) * bl * uLamp * mix(0.7, 1.0, vAo);
+        vec3 lit = base * (max(sky, lamp) + min(sky, lamp) * 0.3);
+        // 音ブロックは 少しだけ、ランタンや まどは しっかり光る
+        float g = vGlow < 0.5 ? 0.0 : vGlow < 1.5 ? 0.74 : vGlow < 2.5 ? 0.8 : 0.95;
+        vec3 c = mix(lit, base * 1.12, g) + base * uBoost + uBoost * 0.12;
+        c = fogged(c, vPos, uEye);
+        o = vec4(pow(max(c, vec3(0.0001)), vec3(1.0 / 2.2)), 1.0);
+      }`],
+    depth: [`${V} layout(location=0) in uvec4 aPosUv; uniform mat4 uVP; void main() { gl_Position = uVP * vec4(vec3(aPosUv.xyz), 1.0); }`, `${V} void main() {}`],
+    sky: [`${V} out vec2 vP; void main() { vP = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2) * 2.0 - 1.0; gl_Position = vec4(vP, 1.0, 1.0); }`, `${V}
+      in vec2 vP; uniform vec3 uF, uR, uU, uSun, uSkyLow, uSkyHigh, uCloudCol, uSeaLow, uSunGlow; uniform vec2 uTan; uniform float uTime, uStars, uAurora; out vec4 o;
+      float h(vec2 p) { p = fract(p * vec2(0.1031, 0.1030)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x * 7.13); }
+      float vn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h(i), h(i + vec2(1,0)), f.x), mix(h(i + vec2(0,1)), h(i + vec2(1,1)), f.x), f.y); }
+      float fbm(vec2 p) { float a = 0.5, s = 0.0; for (int i = 0; i < 4; i++) { s += a * vn(p); p = p * 2.03 + 17.1; a *= 0.5; } return s; }
+      void main() {
+        vec3 d = normalize(uF + uR * vP.x * uTan.x + uU * vP.y * uTan.y);
+        vec3 c = mix(uSkyLow, uSkyHigh, smoothstep(-0.02, 0.5, d.y));
+        if (uStars > 0.01 && d.y > 0.02) {
+          for (int k = 0; k < 2; k++) {
+            vec2 sp = d.xz / (d.y + 0.45) * (k == 0 ? 46.0 : 90.0), cell = floor(sp); float r1 = h(cell + float(k) * 71.0);
+            if (r1 > (k == 0 ? 0.955 : 0.93)) {
+              vec2 ctr = vec2(h(cell + 13.7), h(cell + 41.3)) * 0.6 + 0.2; float tw = 0.6 + 0.4 * sin(uTime * (1.0 + r1 * 3.0) + r1 * 620.8);
+              c += vec3(0.95, 0.97, 1.0) * smoothstep(k == 0 ? 0.15 : 0.2, 0.02, length(fract(sp) - ctr)) * tw * smoothstep(0.02, 0.2, d.y) * uStars * (k == 0 ? 1.0 : 0.55);
+            }
+          }
+        }
+        if (uAurora > 0.01 && d.y > 0.0) {
+          vec2 q = d.xz / (d.y + 0.35); float w = fbm(vec2(q.x * 1.6 + uTime * 0.03, q.y * 0.5));
+          float band = smoothstep(0.17, 0.0, abs(fract(q.y * 0.42 + w * 0.9) - 0.5)), ray = 0.55 + 0.45 * vn(vec2(q.x * 15.0 + w * 8.0, uTime * 0.35));
+          vec3 col = mix(vec3(0.12, 0.92, 0.58), vec3(0.42, 0.42, 0.98), smoothstep(0.12, 0.6, d.y));
+          c += col * band * ray * smoothstep(0.0, 0.16, d.y) * (1.0 - smoothstep(0.55, 0.95, d.y)) * 0.62 * uAurora;
+        }
+        float s = max(dot(d, uSun), 0.0);
+        c += uSunGlow * (pow(s, 24.0) * 0.16 + smoothstep(0.9982, 0.9988, s) * 0.8);
+        if (d.y > 0.02) { float k = fbm(d.xz / (d.y + 0.12) * 1.5 + uTime * 0.006); c = mix(c, uCloudCol, smoothstep(0.58, 0.8, k) * smoothstep(0.02, 0.25, d.y) * 0.5 * (1.0 - uAurora * 0.8)); }
+        else { vec2 q = d.xz / (0.06 - d.y) * 1.2 + uTime * 0.01; float k = fbm(q + fbm(q * 0.7) * 0.9); c = mix(c, mix(uSeaLow, uCloudCol, smoothstep(0.28, 0.66, k)), smoothstep(0.02, -0.16, d.y)); }
+        o = vec4(c, 1.0);
+      }`],
+    box: [`${V}
+      layout(location=0) in vec3 aPos; layout(location=1) in vec3 aNor; layout(location=2) in vec4 r0; layout(location=3) in vec4 r1; layout(location=4) in vec4 r2; layout(location=5) in vec4 aCol;
+      uniform mat4 uVP; out vec3 vN; out vec3 vP; out vec4 vC;
+      void main() { vec4 p = vec4(aPos, 1.0); vP = vec3(dot(r0, p), dot(r1, p), dot(r2, p)); vN = vec3(dot(r0.xyz, aNor), dot(r1.xyz, aNor), dot(r2.xyz, aNor)); vC = aCol; gl_Position = uVP * vec4(vP, 1.0); }`, `${V}
+      in vec3 vN; in vec3 vP; in vec4 vC; uniform vec3 uSun, uEye, uSkyAmb, uBounce, uSunCol; out vec4 o; ${FOG}
+      void main() {
+        vec3 n = normalize(vN), b = pow(vC.rgb, vec3(2.2));
+        vec3 l = max(mix(uBounce, uSkyAmb, n.y * 0.5 + 0.5) * 1.15, vec3(0.34, 0.36, 0.46) * (0.8 + 0.2 * n.y)) + uSunCol * max(dot(n, uSun), 0.0) + vec3(0.16, 0.12, 0.08) * max(n.z, 0.0);
+        vec3 c = fogged(mix(b * l, b * 1.15, vC.a), vP, uEye); o = vec4(pow(max(c, vec3(0.0001)), vec3(1.0 / 2.2)), 1.0);
+      }`],
+    // やわらかい光（足あとの光・ランタン・花火）
+    glow: [`${V}
+      layout(location=0) in vec4 aPos; layout(location=1) in vec4 aCol; uniform mat4 uVP; uniform vec3 uR, uU, uEye; out vec2 vQ; out vec4 vC;
+      void main() { vQ = vec2(float(gl_VertexID & 1), float(gl_VertexID >> 1)) * 2.0 - 1.0; vC = aCol; vec3 p = aPos.xyz + normalize(uEye - aPos.xyz) * 0.6; gl_Position = uVP * vec4(p + (uR * vQ.x + uU * vQ.y) * aPos.w, 1.0); }`, `${V}
+      in vec2 vQ; in vec4 vC; out vec4 o; void main() { float r = length(vQ); if (r > 1.0) discard; float k = (1.0 - r); o = vec4(vC.rgb * vC.a * (k * k * 0.85 + pow(k, 7.0) * 0.6), 1.0); }`],
+    flat: [`${V} layout(location=0) in vec3 aPos; uniform mat4 uVP; uniform vec4 uAt; out vec2 vQ; void main() { vQ = aPos.xz * 2.0; gl_Position = uVP * vec4(aPos * uAt.w + uAt.xyz, 1.0); }`, `${V} in vec2 vQ; uniform float uA; out vec4 o; void main() { o = vec4(0.04, 0.03, 0.12, uA * smoothstep(1.0, 0.55, length(vQ))); }`],
+  };
+
+  const MAXB = 2600, MAXG = 900;
+  class Renderer {
+    constructor(canvas, world) {
+      const gl = canvas.getContext('webgl2', { antialias: true, powerPreference: 'high-performance' });
+      if (!gl) throw new Error('WebGL2 が つかえません');
+      Object.assign(this, { gl, canvas, world, time: 0, maxScale: 2, shadowSize: 2048, shadowZ: -999, shadowDirty: true });
+      this.programs = {}; for (const k in SRC) this.programs[k] = this.program(...SRC[k]);
+      this.tiles = this.makeTiles(); this.makeShadow(); this.setSky(0);
+      this.chunks = [];
+      for (let y = 0; y < NY; y++) for (let z = 0; z < NZ; z++) for (let x = 0; x < NX; x++) this.chunks.push(Object.assign(this.mesh(), { x0: x * CH, x1: Math.min(WX, x * CH + CH), y0: y * CH, y1: Math.min(H, y * CH + CH), z0: z * CH, z1: Math.min(WZ, z * CH + CH) }));
+      this.one = {}; this.empty = gl.createVertexArray();
+      // 箱
+      const cube = []; for (const f of FACE) for (const i of [0, 1, 2, 0, 2, 3]) cube.push(...f.c[i].map((v) => v - 0.5), ...f.n);
+      this.boxVao = gl.createVertexArray(); gl.bindVertexArray(this.boxVao);
+      gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(cube), gl.STATIC_DRAW);
+      gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 24, 0); gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 24, 12);
+      this.boxBuf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, this.boxBuf); gl.bufferData(gl.ARRAY_BUFFER, MAXB * 64, gl.DYNAMIC_DRAW);
+      for (let i = 0; i < 4; i++) { gl.enableVertexAttribArray(2 + i); gl.vertexAttribPointer(2 + i, 4, gl.FLOAT, false, 64, i * 16); gl.vertexAttribDivisor(2 + i, 1); }
+      this.boxes = new Float32Array(MAXB * 16); this.nb = 0;
+      // 光
+      this.glowVao = gl.createVertexArray(); gl.bindVertexArray(this.glowVao);
+      this.glowBuf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, this.glowBuf); gl.bufferData(gl.ARRAY_BUFFER, MAXG * 32, gl.DYNAMIC_DRAW);
+      for (let i = 0; i < 2; i++) { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, 4, gl.FLOAT, false, 32, i * 16); gl.vertexAttribDivisor(i, 1); }
+      this.glows = new Float32Array(MAXG * 8); this.ng = 0;
+      // かげの まる
+      this.flatVao = gl.createVertexArray(); gl.bindVertexArray(this.flatVao); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-0.5, 0, 0.5, 0.5, 0, 0.5, 0.5, 0, -0.5, -0.5, 0, 0.5, 0.5, 0, -0.5, -0.5, 0, -0.5]), gl.STATIC_DRAW);
+      gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 12, 0); gl.bindVertexArray(null);
+      this.pops = [];
+    }
+    setSky(i) { this.skyIndex = ((i % SKIES.length) + SKIES.length) % SKIES.length; this.sky = SKIES[this.skyIndex]; this.shadowDirty = true; }
+    program(vs, fs) {
+      const gl = this.gl, p = gl.createProgram();
+      for (const [t, src] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) { const s = gl.createShader(t); gl.shaderSource(s, src.trim()); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); gl.attachShader(p, s); }
+      gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
+      const u = {}; for (let i = 0; i < gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); i++) { const { name } = gl.getActiveUniform(p, i); u[name] = gl.getUniformLocation(p, name); }
+      return { p, u };
+    }
+    makeTiles() {
+      const gl = this.gl, { layers, TILE } = KBM.art, t = gl.createTexture(), A = gl.TEXTURE_2D_ARRAY;
+      gl.bindTexture(A, t); gl.texStorage3D(A, Math.log2(TILE) + 1, gl.SRGB8_ALPHA8, TILE, TILE, layers.length);
+      layers.forEach((c, i) => gl.texSubImage3D(A, 0, 0, 0, i, TILE, TILE, 1, gl.RGBA, gl.UNSIGNED_BYTE, c));
+      gl.generateMipmap(A); gl.texParameteri(A, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(A, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(A, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      const e = gl.getExtension('EXT_texture_filter_anisotropic'); if (e) gl.texParameterf(A, e.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(8, gl.getParameter(e.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));
+      return t;
+    }
+    makeShadow() {
+      const gl = this.gl, s = this.shadowSize, T = gl.TEXTURE_2D; this.shadowTex = gl.createTexture(); gl.bindTexture(T, this.shadowTex); gl.texStorage2D(T, 1, gl.DEPTH_COMPONENT24, s, s);
+      for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_COMPARE_MODE, gl.COMPARE_REF_TO_TEXTURE]]) gl.texParameteri(T, k, v);
+      this.shadowFbo = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, this.shadowFbo); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, T, this.shadowTex, 0); gl.drawBuffers([gl.NONE]); gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    }
+    // かげは プレイヤーの まわりだけ細かく描く
+    shadowMatrix(z) {
+      const z0 = z - 72, z1 = z + 24, { view } = look([WX / 2, H / 2, z], this.sky.sun.map((v) => -v)), lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9];
+      for (const x of [0, WX]) for (const y of [4, 34]) for (const w of [z0, z1]) for (let i = 0; i < 3; i++) { const v = view[i] * x + view[4 + i] * y + view[8 + i] * w + view[12 + i]; lo[i] = Math.min(lo[i], v); hi[i] = Math.max(hi[i], v); }
+      lo[2] -= 30; hi[2] += 30;
+      const o = new Float32Array(16); for (let i = 0; i < 3; i++) { o[i * 5] = (i === 2 ? -2 : 2) / (hi[i] - lo[i]); o[12 + i] = (i === 2 ? 1 : -1) * (hi[i] + lo[i]) / (hi[i] - lo[i]); } o[15] = 1;
+      return mul(o, view);
+    }
+    mesh() {
+      const gl = this.gl, vao = gl.createVertexArray(), vb = gl.createBuffer(), ib = gl.createBuffer(); gl.bindVertexArray(vao); gl.bindBuffer(gl.ARRAY_BUFFER, vb); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib);
+      gl.enableVertexAttribArray(0); gl.vertexAttribIPointer(0, 4, gl.UNSIGNED_BYTE, 8, 0); gl.enableVertexAttribArray(1); gl.vertexAttribIPointer(1, 4, gl.UNSIGNED_BYTE, 8, 4); gl.bindVertexArray(null);
+      return { vao, vb, ib, count: 0, dirty: true };
+    }
+    upload(m, { v, ix }) { const gl = this.gl; gl.bindVertexArray(m.vao); gl.bindBuffer(gl.ARRAY_BUFFER, m.vb); gl.bufferData(gl.ARRAY_BUFFER, v, gl.DYNAMIC_DRAW); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, m.ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, ix, gl.DYNAMIC_DRAW); gl.bindVertexArray(null); m.count = ix.length; m.dirty = false; }
+    dirtyAll() { for (const c of this.chunks) c.dirty = true; this.shadowDirty = true; }
+    dirtyBox(x0, y0, z0, x1, y1, z1) { for (const c of this.chunks) if (x1 + 1 >= c.x0 && x0 - 1 < c.x1 && y1 + 1 >= c.y0 && y0 - 1 < c.y1 && z1 + 1 >= c.z0 && z0 - 1 < c.z1) c.dirty = true; this.shadowDirty = true; }
+    single(id) { if (!this.one[id]) { const m = this.mesh(); this.upload(m, build({ get: (x, y, z) => (x || y || z ? 0 : id) }, 0, 1, 0, 1, 0, 1)); this.one[id] = m; } return this.one[id]; }
+
+    // ---- 毎フレーム ならべるもの ----
+    clear() { this.nb = 0; this.ng = 0; this.pops.length = 0; this.shade = null; }
+    box(m, c, e = 0) { if (this.nb >= MAXB) return; const a = this.boxes, i = this.nb++ * 16; for (let k = 0; k < 12; k++) a[i + k] = m[k]; a[i + 12] = c[0]; a[i + 13] = c[1]; a[i + 14] = c[2]; a[i + 15] = e; }
+    // root の中の (x,y,z) に、大きさ (w,h,d) の箱
+    part(root, x, y, z, w, h, d, c, e = 0) { this.box(M.mul(root, [w, 0, 0, x, 0, h, 0, y, 0, 0, d, z]), c, e); }
+    glow(x, y, z, size, c, a) { if (this.ng >= MAXG || a <= 0.003) return; this.glows.set([x, y, z, size, c[0], c[1], c[2], a], this.ng++ * 8); }
+    pop(id, x, y, z, lift, boost, scale = 1.004) { this.pops.push([id, x, y + lift, z, boost, scale]); }
+
+    resize() { const k = Math.min(devicePixelRatio || 1, this.maxScale), w = Math.max(1, Math.round(this.canvas.clientWidth * k)), h = Math.max(1, Math.round(this.canvas.clientHeight * k)); if (this.canvas.width !== w || this.canvas.height !== h) { this.canvas.width = w; this.canvas.height = h; } return w / h; }
+
+    draw(cam) {
+      const gl = this.gl; if (gl.isContextLost()) return;
+      const aspect = this.resize(), P = this.programs, sky = this.sky;
+      // 近いところから作る（いちどに全部だと止まって見えるので、少しずつ）
+      let budget = this.warm ? 999 : 5;
+      const dirty = this.chunks.filter((c) => c.dirty);
+      if (dirty.length) { dirty.sort((a, b) => Math.abs(a.z0 + 16 - cam.eye[2]) - Math.abs(b.z0 + 16 - cam.eye[2])); for (const m of dirty) { if (!budget--) break; this.upload(m, build(this.world, m.x0, m.x1, m.y0, m.y1, m.z0, m.z1)); } this.shadowDirty = true; }
+      gl.enable(gl.DEPTH_TEST); gl.enable(gl.CULL_FACE); gl.depthFunc(gl.LESS); gl.disable(gl.BLEND); gl.depthMask(true);
+      const sz = Math.round(cam.eye[2] / 12) * 12;
+      if (this.shadowDirty || sz !== this.shadowZ) {
+        this.shadowDirty = false; this.shadowZ = sz; this.shadowVP = this.shadowMatrix(sz);
+        gl.bindFramebuffer(gl.FRAMEBUFFER, this.shadowFbo); gl.viewport(0, 0, this.shadowSize, this.shadowSize); gl.clear(gl.DEPTH_BUFFER_BIT); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1.6, 2.2);
+        gl.useProgram(P.depth.p); gl.uniformMatrix4fv(P.depth.u.uVP, false, this.shadowVP);
+        for (const m of this.chunks) if (m.count && m.z1 > sz - 80 && m.z0 < sz + 34) { gl.bindVertexArray(m.vao); gl.drawElements(gl.TRIANGLES, m.count, gl.UNSIGNED_SHORT, 0); }
+        gl.disable(gl.POLYGON_OFFSET_FILL); gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      }
+      gl.viewport(0, 0, this.canvas.width, this.canvas.height); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+      const fov = cam.fov * Math.PI / 180, { view, right, up, forward } = look(cam.eye, cam.dir), vp = mul(perspective(fov, aspect, 0.1, 700), view), planes = frustum(vp);
+      Object.assign(this, { vp, right, up });
+      const common = (u) => { gl.uniformMatrix4fv(u.uVP, false, vp); gl.uniform3fv(u.uEye, cam.eye); gl.uniform3fv(u.uSun, sky.sun); gl.uniform3fv(u.uSkyAmb, sky.skyAmb); gl.uniform3fv(u.uBounce, sky.bounce); gl.uniform3fv(u.uSunCol, sky.sunCol); gl.uniform3fv(u.uFogCol, sky.fogCol); gl.uniform2f(u.uFog, 46, 0.0052); };
+
+      const b = P.block; gl.useProgram(b.p); common(b.u);
+      gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.tiles); gl.uniform1i(b.u.uTiles, 0);
+      gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, this.shadowTex); gl.uniform1i(b.u.uShadow, 1);
+      gl.uniformMatrix4fv(b.u.uShadowVP, false, this.shadowVP); gl.uniform1f(b.u.uTexel, 1.1 / this.shadowSize); gl.uniform1f(b.u.uLamp, sky.lamp); gl.uniform1f(b.u.uBoost, 0); gl.uniform4f(b.u.uMove, 0, 0, 0, 0); gl.uniform1f(b.u.uScale, 1);
+      for (const m of this.chunks) if (m.count && boxVisible(planes, m.x0, m.y0, m.z0, m.x1, m.y1, m.z1)) { gl.bindVertexArray(m.vao); gl.drawElements(gl.TRIANGLES, m.count, gl.UNSIGNED_SHORT, 0); }
+      for (const [id, x, y, z, boost, scale] of this.pops) { const m = this.single(id); gl.uniform4f(b.u.uMove, x, y, z, 1); gl.uniform1f(b.u.uScale, scale); gl.uniform1f(b.u.uBoost, boost); gl.bindVertexArray(m.vao); gl.drawElements(gl.TRIANGLES, m.count, gl.UNSIGNED_SHORT, 0); }
+
+      if (this.nb) {
+        gl.useProgram(P.box.p); common(P.box.u); gl.bindVertexArray(this.boxVao); gl.bindBuffer(gl.ARRAY_BUFFER, this.boxBuf); gl.bufferSubData(gl.ARRAY_BUFFER, 0, this.boxes, 0, this.nb * 16);
+        gl.disable(gl.CULL_FACE); gl.drawArraysInstanced(gl.TRIANGLES, 0, 36, this.nb); gl.enable(gl.CULL_FACE);
+      }
+      const s = P.sky, tan = Math.tan(fov / 2); gl.depthFunc(gl.LEQUAL); gl.useProgram(s.p);
+      gl.uniform3fv(s.u.uF, forward); gl.uniform3fv(s.u.uR, right); gl.uniform3fv(s.u.uU, up); gl.uniform3fv(s.u.uSun, sky.sun); gl.uniform2f(s.u.uTan, tan * aspect, tan); gl.uniform1f(s.u.uTime, this.time);
+      for (const [k, v] of [['uSkyLow', sky.skyLow], ['uSkyHigh', sky.skyHigh], ['uCloudCol', sky.cloudCol], ['uSeaLow', sky.seaLow], ['uSunGlow', sky.sunGlow]]) gl.uniform3fv(s.u[k], v);
+      gl.uniform1f(s.u.uStars, sky.stars); gl.uniform1f(s.u.uAurora, sky.aurora); gl.bindVertexArray(this.empty); gl.drawArrays(gl.TRIANGLES, 0, 3);
+
+      gl.enable(gl.BLEND); gl.depthMask(false);
+      if (this.shade) { gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.useProgram(P.flat.p); gl.uniformMatrix4fv(P.flat.u.uVP, false, vp); gl.bindVertexArray(this.flatVao); for (const [x, y, z, w, a] of this.shade) { gl.uniform4f(P.flat.u.uAt, x, y, z, w); gl.uniform1f(P.flat.u.uA, a); gl.drawArrays(gl.TRIANGLES, 0, 6); } }
+      if (this.ng) {
+        gl.blendFunc(gl.ONE, gl.ONE); gl.useProgram(P.glow.p); gl.uniformMatrix4fv(P.glow.u.uVP, false, vp); gl.uniform3fv(P.glow.u.uR, right); gl.uniform3fv(P.glow.u.uU, up); gl.uniform3fv(P.glow.u.uEye, cam.eye);
+        gl.bindVertexArray(this.glowVao); gl.bindBuffer(gl.ARRAY_BUFFER, this.glowBuf); gl.bufferSubData(gl.ARRAY_BUFFER, 0, this.glows, 0, this.ng * 8); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, this.ng);
+      }
+      gl.depthMask(true); gl.disable(gl.BLEND); gl.bindVertexArray(null);
+    }
+  }
+  KBM.Renderer = Renderer;
+})();
+</script>
+<script>
+// 小さな箱で作る キャラクターたち（ぜんぶ このゲームのオリジナル）
+(() => {
+  const M = KBM.M, c = (h) => KBM.art.rgb(h).map((v) => v / 255);
+  const SKIN = c('#f3c7a0'), HAIR = c('#4b3226'), KNIT = c('#2f8f5b'), KNIT2 = c('#f5cf52'), PANTS = c('#33447c'), BOOT = c('#6a4229'), RED = c('#d8403b'), WHITE = c('#f7faff'), GOLD = c('#f5c531'),
+    INK = c('#2c2340'), PINK = c('#ee9c93'), FUR = c('#a5744d'), FUR2 = c('#e7cfae'), HORN = c('#6f4a30'), ORANGE = c('#f08a3a'), BAG = c('#f0b429');
+  const root = (x, y, z, yaw = 0, s = 1) => M.mul(M.mul(M.at(x, y, z), M.ry(yaw)), M.size(s, s, s));
+
+  KBM.models = {
+    root,
+    // phase = 1 マスで π すすむ（足が ブロックごとに 1 ぽ）
+    kid(R, p) {
+      const { x, y, z, yaw, phase, run, air, cheer, time, gold } = p, HAT = gold ? GOLD : RED;
+      const amp = p.move * (run ? 1.05 : 0.78), sw = Math.sin(phase) * amp, bob = Math.abs(Math.cos(phase)) * 0.07 * p.move;
+      let r = M.mul(root(x, y + bob, z, yaw, 1.04), M.rx(run ? -0.13 * p.move : 0));
+      const limb = (px, py, a, side, draw) => draw(M.mul(M.mul(r, M.at(px, py, 0)), M.mul(M.rz(side), M.rx(a))));
+      for (const s of [-1, 1]) limb(s * 0.17, 0.62, air ? s * 0.5 : sw * s, 0, (m) => { R.part(m, 0, -0.22, 0, 0.27, 0.46, 0.3, PANTS); R.part(m, 0, -0.52, -0.03, 0.29, 0.2, 0.38, BOOT); });
+      R.part(r, 0, 0.9, 0, 0.64, 0.6, 0.38, KNIT); R.part(r, 0, 0.84, 0, 0.655, 0.12, 0.395, KNIT2); R.part(r, 0, 1.17, 0, 0.5, 0.12, 0.44, RED);
+      // せなかの リュック（♪つき）
+      R.part(r, 0, 0.9, 0.29, 0.44, 0.46, 0.2, BAG); R.part(r, -0.06, 0.82, 0.4, 0.13, 0.1, 0.03, WHITE, 0.4); R.part(r, 0.02, 0.92, 0.4, 0.04, 0.24, 0.03, WHITE, 0.4); R.part(r, 0.07, 1.02, 0.4, 0.12, 0.05, 0.03, WHITE, 0.4);
+      const armA = cheer ? Math.PI - 0.35 + Math.sin(time * 13) * 0.22 : air ? 2.3 : 0;
+      for (const s of [-1, 1]) limb(s * 0.41, 1.12, armA || -sw * s * 1.05, s * (armA ? 0.35 : 0.1), (m) => { R.part(m, 0, -0.2, 0, 0.21, 0.44, 0.25, KNIT); R.part(m, 0, -0.47, 0, 0.22, 0.17, 0.26, RED); });
+      const h = M.mul(M.mul(r, M.at(0, 1.22, 0)), M.rz(Math.sin(phase * 0.5) * 0.05 * p.move));
+      R.part(h, 0, 0.29, 0, 0.64, 0.56, 0.58, SKIN); R.part(h, 0, 0.34, 0.06, 0.68, 0.5, 0.54, HAIR); R.part(h, 0, 0.5, -0.02, 0.67, 0.16, 0.62, HAIR);
+      for (const s of [-1, 1]) { R.part(h, s * 0.15, 0.27, -0.3, 0.09, 0.13, 0.03, INK); R.part(h, s * 0.13, 0.31, -0.315, 0.035, 0.04, 0.02, WHITE, 0.6); R.part(h, s * 0.23, 0.15, -0.295, 0.09, 0.06, 0.02, PINK); }
+      R.part(h, 0, 0.13, -0.295, 0.13, 0.045, 0.02, c('#b4523f'));
+      R.part(h, 0, 0.6, 0, 0.74, 0.15, 0.7, WHITE, 0.15); R.part(h, 0, 0.75, 0.01, 0.6, 0.18, 0.56, HAT);
+      const tip = M.mul(M.mul(h, M.at(0, 0.84, 0.06)), M.mul(M.rz(-0.5), M.rx(0.5 + Math.cos(phase * 2) * 0.16 * p.move + (air ? -0.5 : 0))));
+      R.part(tip, 0, 0.08, 0.02, 0.42, 0.18, 0.4, HAT); R.part(tip, 0, 0.24, 0.06, 0.26, 0.18, 0.25, HAT); R.part(tip, 0, 0.39, 0.09, 0.2, 0.2, 0.2, WHITE, 0.25);
+    },
+    snowman(R, t, o) {
+      const r = root(o.x, o.y, o.z, o.yaw + Math.sin(t * 1.7 + o.x) * 0.08, o.s * 1.25);
+      R.part(r, 0, 0.42, 0, 1.15, 0.86, 1.05, WHITE); R.part(r, 0, 0.42, 0, 0.95, 0.92, 1.2, WHITE); R.part(r, 0, 1.1, 0, 0.84, 0.62, 0.78, WHITE); R.part(r, 0, 1.66, 0, 0.66, 0.56, 0.62, WHITE);
+      R.part(r, 0, 1.38, 0, 0.74, 0.13, 0.7, RED); R.part(r, 0.2, 1.2, -0.38, 0.15, 0.36, 0.06, RED);
+      for (const s of [-1, 1]) { R.part(r, s * 0.15, 1.74, -0.32, 0.09, 0.09, 0.03, INK); R.part(M.mul(M.mul(r, M.at(s * 0.45, 1.15, 0)), M.rz(s * (-1 + Math.sin(t * 3 + o.z) * 0.15))), 0, 0.3, 0, 0.07, 0.62, 0.07, HORN); }
+      R.part(r, 0, 1.64, -0.44, 0.1, 0.1, 0.28, ORANGE); for (const y of [0.98, 1.16]) R.part(r, 0, y, -0.4, 0.09, 0.09, 0.03, INK);
+      R.part(r, 0, 1.98, 0, 0.8, 0.07, 0.76, INK); R.part(r, 0, 2.2, 0, 0.5, 0.4, 0.48, INK); R.part(r, 0, 2.07, 0, 0.52, 0.1, 0.5, RED);
+    },
+    deer(R, t, o, trot = 0) {
+      const r = o.m || root(o.x, o.y, o.z, o.yaw, 1.15), k = Math.sin(t * 9) * 0.6 * trot;
+      R.part(r, 0, 0.86, 0, 0.5, 0.5, 1.05, FUR); R.part(r, 0, 0.92, 0.55, 0.24, 0.26, 0.12, WHITE); R.part(r, 0, 0.66, 0, 0.42, 0.12, 0.9, FUR2);
+      for (const [a, b, s] of [[-1, -1, 1], [1, -1, -1], [-1, 1, -1], [1, 1, 1]]) { const m = M.mul(M.mul(r, M.at(a * 0.16, 0.64, b * 0.38)), M.rx(k * s)); R.part(m, 0, -0.27, 0, 0.14, 0.54, 0.14, FUR); R.part(m, 0, -0.57, 0, 0.16, 0.12, 0.17, HORN); }
+      const h = M.mul(M.mul(r, M.at(0, 1.1, -0.5)), M.rx(Math.sin(t * 1.3 + (o.x || 0)) * 0.1));
+      R.part(h, 0, 0.12, 0, 0.28, 0.5, 0.28, FUR); R.part(h, 0, 0.02, 0, 0.33, 0.13, 0.33, RED); R.part(h, 0, 0.46, -0.12, 0.38, 0.34, 0.44, FUR); R.part(h, 0, 0.4, -0.38, 0.26, 0.2, 0.16, FUR2); R.part(h, 0, 0.45, -0.47, 0.12, 0.09, 0.04, INK);
+      for (const s of [-1, 1]) { R.part(h, s * 0.2, 0.5, -0.16, 0.03, 0.09, 0.08, INK); R.part(h, s * 0.26, 0.6, 0, 0.16, 0.09, 0.09, FUR); R.part(h, s * 0.14, 0.82, 0, 0.06, 0.4, 0.06, HORN); R.part(h, s * 0.24, 0.86, 0, 0.2, 0.06, 0.06, HORN); R.part(h, s * 0.32, 0.98, 0, 0.06, 0.26, 0.06, HORN); }
+    },
+    // そらとぶ そり。+x へ すすむ
+    sleigh(R, t, x, y, z, s) {
+      const r = M.mul(root(x, y + Math.sin(t * 2) * 0.4, z, -Math.PI / 2, s), M.rx(0.08));
+      for (const [i, sx] of [[0, -0.6], [0, 0.6], [1, -0.6], [1, 0.6]]) this.deer(R, t + i * 0.2 + sx, { m: M.mul(r, M.at(sx, Math.sin(t * 5 + i + sx) * 0.12, -3.4 - i * 2.2)) }, 1);
+      R.part(r, -0.6, 1, -2.6, 0.04, 0.04, 5, GOLD, 0.4); R.part(r, 0.6, 1, -2.6, 0.04, 0.04, 5, GOLD, 0.4);
+      R.part(r, 0, 0.75, 0.2, 1.5, 0.7, 2.2, RED, 0.1); R.part(r, 0, 1.3, 1.15, 1.5, 0.6, 0.3, RED, 0.1); R.part(r, 0, 1.12, 0.1, 1.6, 0.1, 2.1, GOLD, 0.4);
+      for (const sx of [-0.62, 0.62]) { R.part(r, sx, 0.2, 0, 0.12, 0.12, 2.9, GOLD, 0.4); R.part(r, sx, 0.4, -1.45, 0.12, 0.5, 0.12, GOLD, 0.4); }
+      R.part(r, 0, 1.5, -0.1, 0.9, 0.9, 0.7, RED, 0.1); R.part(r, 0, 1.3, -0.1, 0.94, 0.14, 0.74, INK); R.part(r, 0, 2.15, -0.1, 0.56, 0.5, 0.52, SKIN); R.part(r, 0, 1.98, -0.24, 0.62, 0.42, 0.36, WHITE, 0.2); R.part(r, 0, 2.42, -0.1, 0.66, 0.14, 0.62, WHITE, 0.2); R.part(r, 0, 2.6, -0.04, 0.46, 0.26, 0.44, RED, 0.1); R.part(r, 0, 2.72, 0.22, 0.2, 0.2, 0.2, WHITE, 0.3);
+      R.part(r, 0, 1.6, 0.75, 1.1, 1.0, 0.8, HORN); R.part(r, -0.25, 2.2, 0.7, 0.4, 0.4, 0.4, KNIT, 0.2); R.part(r, 0.25, 2.15, 0.8, 0.36, 0.34, 0.36, GOLD, 0.3);
+    },
+    star(R, x, y, z, yaw, s, e = 0.75, col = GOLD) {
+      const r = root(x, y, z, yaw, s * 0.1);
+      for (const [px, py, w, h] of [[0, 4.2, 1.4, 1.6], [0, 2.8, 3, 1.6], [0, 1.3, 9.4, 1.7], [0, -0.1, 7, 1.5], [0, -1.5, 5.4, 1.5], [-2, -2.9, 2.6, 1.5], [2, -2.9, 2.6, 1.5], [-2.9, -4, 1.6, 1], [2.9, -4, 1.6, 1]]) R.part(r, px, py, 0, w, h, 2.2, col, e);
+    },
+    note(R, x, y, z, yaw, s, col, e = 0.6) {
+      const r = root(x, y, z, yaw, s);
+      R.part(r, -0.1, 0, 0, 0.32, 0.24, 0.14, col, e); R.part(r, 0.04, 0.3, 0, 0.08, 0.62, 0.12, col, e); R.part(r, 0.16, 0.54, 0, 0.2, 0.12, 0.12, col, e); R.part(r, 0.24, 0.42, 0, 0.08, 0.16, 0.12, col, e);
+    },
+  };
+})();
+</script>
+<script>
+// ゲーム本体。歩く → 足もとのブロックが鳴る → 光る・はねる・♪が出る。
+(() => {
+  const { WX, WZ, G, CX, END, MID, TREE } = KBM.dim, { M, B, models: K, audio: A } = KBM, $ = (id) => document.getElementById(id);
+  const canvas = $('view'), KEY = 'kenchan-block-music.v1', STAGES = [...KBM.songs, KBM.free];
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, rgbCache = {};
+  const colorOf = (id) => (rgbCache[id] ??= KBM.art.rgb(KBM.noteInfo(id > KBM.HOLD ? id - KBM.HOLD : id).color).map((v) => v / 255));
+  const RUN = 1.42, HALF = 0.3, TALL = 1.6;
+
+  // ---- ほぞん ----
+  const saved = (() => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (_) { return {}; } })();
+  const S = { done: saved.done || {}, edits: saved.edits || {}, inst: saved.inst | 0 };
+  let saveTimer; const flush = () => { clearTimeout(saveTimer); saveTimer = 0; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (_) {} }, store = () => { clearTimeout(saveTimer); saveTimer = setTimeout(flush, 250); };
+  addEventListener('pagehide', () => { if (saveTimer) flush(); });
+  const cleared = () => KBM.songs.filter((s) => s.id in S.done).length;
+
+  let world, R, stage, ids, state = 'title', auto = 0, T = 0, finishT = 0, got = 0, lastNote = 0, endAt = 0, started = false, maxI = -1;
+  let hits = [], floats = [], sparks = [], stars = [], beat = 0, sleighT = -1, litBalls = 0, offKey = '', shake = 0;
+  const p = { x: MID, y: G, z: 60, vx: 0, vy: 0, vz: 0, yaw: 0, ground: true, phase: 0, move: 0, run: false };
+  const cam = { yaw: 0, pitch: 0, x: MID, y: G, z: 60, k: 0, fin: 0, dragging: 0 };
+  const stick = { x: 0, y: 0, len: 0 }, keys = new Set();
+  let jumpAsk = 0, jumpHeld = false;
+
+  // ---- おしらせ・画面 ----
+  let toastTimer; const toast = (t, s = 2) => { $('toast').textContent = t; $('toast').classList.add('on'); clearTimeout(toastTimer); toastTimer = setTimeout(() => $('toast').classList.remove('on'), s * 1000); };
+  let touchMode = matchMedia('(pointer: coarse)').matches, editing = false, decor = false;
+  function refresh() { document.body.className = [state, touchMode && 'touch', editing && 'edit', decor && 'decor', state === 'play' && !started && !editing && !auto && 'ready'].filter(Boolean).join(' '); $('make').classList.toggle('lit', editing); $('make').lastElementChild.textContent = editing ? 'おわり' : 'つくる'; }
+  const fade = (fn) => { $('toast').classList.remove('on'); $('fade').classList.add('on'); setTimeout(() => { fn(); setTimeout(() => $('fade').classList.remove('on'), 60); }, calm ? 0 : 230); };
+
+  // ---- ステージ ----
+  function load(s, title) {
+    stage = s; const e = S.edits[s.id] || {};
+    ids = Array.isArray(e.ids) && e.ids.length === s.ids.length ? [...e.ids] : [...s.ids];
+    world.generate(s, ids);
+    for (const [k, id] of Object.entries(e.deco || {})) world.set(...k.split(',').map(Number), id);
+    if (e.deco) world.rebuildLight();
+    R.setSky(s.sky); R.dirtyAll(); R.warm = true; undo.length = 0;
+    measure(); makeStars(); reset(title);
+  }
+  function measure() { lastNote = 0; ids.forEach((id, i) => { if (id) lastNote = i; }); endAt = stage.free ? Math.min(ids.length + 1, Math.max(lastNote + 5, 14)) : ids.length + 1; }
+  function makeStars() {
+    const r = KBM.art.random(stage.seed + 99); stars = [];
+    const step = Math.max(stage.bar, 8), end = stage.free ? endAt : ids.length;
+    for (let i = step, k = 0; i < end - 4; i += step, k++) {
+      const lane = [0, 1, 0, -1, 0, -1, 1][k % 7], arc = k % 3 === 2, d = stage.speed / 5.4;
+      for (let j = 0; j < 3; j++) stars.push({ i: i + j * (arc ? 1.25 * d : 2), x: MID + lane, y: G + (arc ? [1.7, 2.6, 1.7][j] : 1), got: 0, n: j, rnd: r() });
+    }
+  }
+  function reset(title) {
+    Object.assign(p, { x: MID, y: G, z: world.zOf(title ? 6 : -4) + 0.5, vx: 0, vy: 0, vz: 0, yaw: 0, ground: true, phase: 0, move: 0 });
+    Object.assign(cam, { yaw: 0, pitch: 0, x: p.x, y: p.y, z: p.z, fin: 0 });
+    for (const s of stars) s.got = 0;
+    hits = []; floats = []; sparks = []; got = 0; finishT = 0; started = false; maxI = -1; litBalls = 0; auto = title ? 1 : 0; offKey = ''; sleighT = -1; stick.x = stick.y = stick.len = 0;
+    $('got').textContent = '0'; $('prog').firstElementChild.style.width = '0'; syncGo();
+  }
+  function openStage(s) { fade(() => { state = 'play'; editing = decor = false; load(s); $('name').textContent = s.name; if (s.free) startEdit(); refresh(); }); }
+  function goTitle() { fade(() => { state = 'title'; editing = decor = false; buildCards(); load(KBM.songs[0], true); refresh(); }); }
+
+  // ---- 音を ならす ----
+  const cellSec = () => 1 / (stage.speed * (p.run ? RUN : 1));
+  function enter(i, ago) {
+    if (i < 0 || i >= ids.length) return;
+    const id = ids[i], high = !p.ground && p.y > G + 0.12, silent = state === 'title';
+    if (KBM.isNote(id)) {
+      let n = 1; while (ids[i + n] === id + KBM.HOLD) n++;
+      if (!silent) A.note(KBM.midiOf(id), n * cellSec(), ago, high);
+      hits.push({ i, id, t: 0, high }); burst(world.zOf(i) + 0.5, id, high);
+    } else if (id) hits.push({ i, id, t: 0, soft: true });
+    const b = stage.back?.[i];
+    if (b && !silent && p.vz < 0) A.back(b, cellSec(), ago);
+    if (i % stage.beat === 0) { beat = 1; if (!silent && p.run) A.sleigh(ago, i % stage.bar === 0 ? 1 : 0.7); }
+    if (i > maxI) { maxI = i; $('prog').firstElementChild.style.width = Math.min(100, (i + 1) / Math.max(1, endAt - 1) * 100) + '%'; }
+  }
+  function burst(z, id, high) {
+    const c = colorOf(id), s = Math.random() < 0.5 ? -1 : 1;
+    floats.push({ x: p.x + s * (0.9 + Math.random() * 0.5), y: G + 0.7, z: z - 0.6, vx: s * 0.7, vy: 2.5 + Math.random(), t: 0, c, s: high ? 1.15 : 0.85, r: Math.random() * 6 });
+    for (let k = 0; k < (high ? 9 : 5); k++) sparks.push({ x: p.x + (Math.random() - 0.5) * 2.4, y: G + 0.1, z: z + (Math.random() - 0.5), vx: (Math.random() - 0.5) * 3, vy: 2 + Math.random() * 3, vz: (Math.random() - 0.5) * 2, t: 0, life: 0.6, c, s: 0.09 });
+  }
+
+  // ---- うごき ----
+  const solid = (x, y, z) => { for (let j = Math.floor(y + 1e-4); j < Math.ceil(y + TALL - 1e-4); j++) for (let k = Math.floor(z - HALF); k < Math.ceil(z + HALF); k++) for (let i = Math.floor(x - HALF); i < Math.ceil(x + HALF); i++) if (world.get(i, j, k)) return true; return false; };
+  const floor = (x, z) => { for (let y = Math.floor(p.y); y >= 0; y--) if (world.get(Math.floor(x), y, Math.floor(z))) return true; return false; };
+  function move(dt, rest) { // rest = このあと 同じフレームで すすむ時間（ふんだ時刻を ぴったり出すため）
+    const onLane = Math.abs(p.x - MID) < 1.9 && p.z < world.z0 + 7 && p.z > END - 8, playing = state === 'play' && !editing;
+    let f = 0, side = 0, run = false;
+    if (playing || state === 'title') {
+      side = (keys.has('ArrowRight') || keys.has('KeyD') ? 1 : 0) - (keys.has('ArrowLeft') || keys.has('KeyA') ? 1 : 0) || (Math.abs(stick.x) > 0.22 ? stick.x : 0);
+      const up = keys.has('ArrowUp') || keys.has('KeyW'), down = keys.has('ArrowDown') || keys.has('KeyS');
+      if (up || (stick.y < -0.32 && !auto)) { f = 1; run = keys.has('ShiftLeft') || keys.has('ShiftRight') || (stick.len > 0.96 && stick.y < -0.8); }
+      else if (down || stick.y > 0.45) { f = -1; if (auto) setAuto(0); }
+      if (auto && !f) { f = 1; run = auto === 2; }
+    } else if (editing && decor) { side = Math.abs(stick.x) > 0.2 ? stick.x : 0; f = Math.abs(stick.y) > 0.2 ? -stick.y : 0; side += (keys.has('ArrowRight') ? 1 : 0) - (keys.has('ArrowLeft') ? 1 : 0); f += (keys.has('ArrowUp') ? 1 : 0) - (keys.has('ArrowDown') ? 1 : 0); }
+    else if (state === 'finish' && p.z > END - 6) { f = 1; run = p.run; }
+    if (f && !started && playing) { started = true; refresh(); }
+    if (f) p.run = run;
+    // みちの うえを すすむときは、いつも同じ速さ（= きょくの テンポ）で まっすぐ
+    const speed = stage.speed * (run ? RUN : 1), yaw = onLane && Math.abs(cam.yaw) < 0.6 && !decor ? 0 : cam.yaw, c = Math.cos(yaw), s = Math.sin(yaw);
+    const wx = (side * 4.4 * c - f * speed * s), wz = (-side * 4.4 * s - f * speed * c), grip = f && yaw === 0 ? 1 : 1 - Math.exp(-dt * 14);
+    p.vx += (wx - p.vx) * (1 - Math.exp(-dt * 14)); p.vz += (wz - p.vz) * grip; if (Math.abs(p.vz) < 0.02) p.vz = 0;
+
+    if (jumpAsk > 0) jumpAsk -= dt;
+    if ((jumpAsk > 0 || jumpHeld) && p.ground && (playing || decor)) { p.vy = 8.1; p.ground = false; jumpAsk = 0; A.jump(); }
+    p.vy = Math.max(-30, p.vy - 25 * dt);
+    const z0 = p.z, wasGround = p.ground; let ny = p.y + p.vy * dt; p.ground = false;
+    if (solid(p.x, ny, p.z)) { if (p.vy <= 0) { ny = Math.floor(ny) + 1; p.ground = true; } else ny = p.y; p.vy = 0; if (solid(p.x, ny, p.z)) ny = p.y; }
+    p.y = ny;
+    let bump = false;
+    for (const a of ['x', 'z']) {
+      const v = p['v' + a] * dt; if (!v) continue;
+      const nx = a === 'x' ? p.x + v : p.x, nz = a === 'z' ? p.z + v : p.z;
+      if (solid(nx, p.y, nz)) { bump = true; if (Math.abs(p['v' + a]) > 1 && wasGround && !solid(nx, p.y + 1.02, nz) && !solid(p.x, p.y + 1.02, p.z)) { p.vy = 7.6; } continue; }
+      if (!floor(nx, nz) || nx < 1 || nx > WX - 1 || nz < 1 || nz > WZ - 1) { p['v' + a] = 0; continue; } // しまの そとへは 出ない
+      p[a] += v;
+    }
+    // じどうで すすむ間は みちから おちない
+    if (onLane && (auto || state !== 'play') && !decor) p.x = Math.max(MID - 1.2, Math.min(MID + 1.2, p.x));
+
+    const mv = Math.min(1, Math.hypot(p.vx, p.vz) / 3); p.move += (mv - p.move) * (1 - Math.exp(-dt * 12));
+    p.phase = onLane ? -p.z * Math.PI : p.phase + Math.hypot(p.vx, p.vz) * dt * Math.PI * 0.8;
+    if (mv > 0.1) { const t = Math.atan2(-p.vx, -p.vz); let d = ((t - p.yaw + Math.PI * 3) % (Math.PI * 2)) - Math.PI; p.yaw += d * (1 - Math.exp(-dt * 13)); }
+
+    // どの マスに 入ったか
+    const road = Math.abs(p.x - MID) < 1.75 && p.y < G + 3.2;
+    if (road) { const a = Math.floor(z0), b = Math.floor(p.z), d = p.z - z0; if (b < a) for (let c = a - 1; c >= b; c--) enter(world.iOf(c), rest + Math.min(dt, (c + 1 - p.z) / -d * dt)); else for (let c = a + 1; c <= b; c++) enter(world.iOf(c), rest + Math.min(dt, (p.z - c) / d * dt)); }
+    // みちの そとに おいてある 音ブロック
+    if (p.ground && !(road && p.y < G + 0.1)) { const c = [Math.floor(p.x), Math.round(p.y) - 1, Math.floor(p.z)], k = c.join(), id = world.get(...c); if (k !== offKey) { offKey = k; if (KBM.isNote(id)) { A.note(KBM.midiOf(id), 0.5); burst(p.z, id); } else if (mv > 0.3) A.step(); } }
+  }
+  function setAuto(m) { auto = m; if (m) { started = true; cam.yaw = 0; } syncGo(); refresh(); }
+  function syncGo() { for (const [id, m, name] of [['walk', 1, 'あるく'], ['run', 2, 'はしる']]) { $(id).classList.toggle('on', auto === m && state !== 'title'); $(id).lastElementChild.textContent = auto === m ? 'とまる' : name; } }
+
+  // ---- ゴール ----
+  function finish() {
+    state = 'finish'; finishT = 0; auto = 0; refresh(); A.fanfare();
+    const first = !stage.free && !(stage.id in S.done), before = cleared();
+    if (!stage.free) { S.done[stage.id] = Math.max(S.done[stage.id] | 0, got); store(); }
+    const n = cleared(), all = n === 5; if (all) sleighT = 0;
+    $('r-title').textContent = stage.free ? 'けんちゃんの きょくが できた！' : `${stage.name}、できた！`;
+    $('r-text').textContent = stage.free ? 'つづきを つくると、もっと ながい きょくに なるよ。' : first && all ? '5きょく ぜんぶ できた！ きんの ぼうしを もらったよ。' : got === stars.length ? `ほしを ぜんぶ とった！（${got}こ）` : `ほし ${got} / ${stars.length}　${all ? 'サンタさんも きてくれたよ' : `あと ${5 - n}きょくで サンタさんが くるよ`}`;
+    $('five').hidden = !!stage.free;
+    $('five').innerHTML = KBM.songs.map((s) => `<svg viewBox="0 0 24 24" class="${s.id in S.done ? 'on' : ''}${first && s === stage ? ' new' : ''}"><path d="${STAR}"/></svg>`).join('');
+    $('nextsong').textContent = stage.free ? 'つづきを つくる' : 'つぎの きょく';
+    return before;
+  }
+  const STAR = 'M12 2l3 6.600 7.200.8-5.400 4.900 1.500 7.100L12 17.800 5.700 21.400l1.500-7.100L1.800 9.400 9 8.600z';
+  function firework() {
+    const x = MID + (Math.random() - 0.5) * 26, y = G + 13 + Math.random() * 15, z = TREE.z - 4 + Math.random() * 14, c = colorOf([6, 8, 10, 11, 13, 15, 17][(Math.random() * 7) | 0]);
+    A.boom(); for (let k = 0; k < 34; k++) { const a = Math.random() * 6.283, b = Math.acos(2 * Math.random() - 1), v = 6 + Math.random() * 2.5; sparks.push({ x, y, z, vx: Math.sin(b) * Math.cos(a) * v, vy: Math.cos(b) * v + 1, vz: Math.sin(b) * Math.sin(a) * v, t: 0, life: 1.1 + Math.random() * 0.5, c, s: 0.17, big: 1 }); }
+  }
+
+  // ---- つくる ----
+  let cursor = 0, slot = 0; const undo = [];
+  const target = { x: MID, z: 0 }; let hop = 1, hopFrom = null;
+  function startEdit() { editing = true; decor = false; auto = 0; cam.yaw = 0; syncGo(); if (stage.free) { cursor = lastNote + 1; while (cursor < ids.length && ids[cursor]) cursor++; } else cursor = Math.max(0, Math.min(ids.length - 1, world.iOf(p.z))); setCursor(cursor); tabs(); }
+  function endEdit(listen) { editing = decor = false; measure(); makeStars(); keep(); if (listen) { reset(); setAuto(1); } refresh(); }
+  function tabs() { $('tab-note').classList.toggle('on', !decor); $('tab-deco').classList.toggle('on', decor); if (!decor) setCursor(cursor); refresh(); }
+  function setCursor(i) { cursor = Math.max(0, Math.min(ids.length - 1, i)); hopFrom = { x: p.x, y: p.y, z: p.z }; hop = 0; target.x = MID; target.z = world.zOf(cursor - 1) + 0.5; }
+  const keep = () => { const e = (S.edits[stage.id] ||= {}); e.ids = [...ids]; store(); };
+  function write(i, id) { ids[i] = id; world.setRoad(i, id); const z = world.zOf(i); R.dirtyBox(CX - 1, G - 1, z, CX + 1, G - 1, z); // うしろの のばしが あまったら けす
+    for (let k = i + 1; KBM.isHold(ids[k]) && ids[k] !== (KBM.isNote(id) ? id + KBM.HOLD : id); k++) { ids[k] = 0; world.setRoad(k, 0); R.dirtyBox(CX - 1, G - 1, world.zOf(k), CX + 1, G - 1, world.zOf(k)); }
+    keep(); }
+  function pressNote(id) {
+    A.note(KBM.midiOf(id), 0.45); if (!editing || decor) return;
+    write(cursor, id); hits.push({ i: cursor, id, t: 0 }); burst(world.zOf(cursor) + 0.5, id); advance();
+  }
+  function advance() { if (cursor >= ids.length - 1) { toast('みちの おわりだよ'); return; } setCursor(cursor + 1); }
+  function pressHold() { const q = ids[cursor - 1]; if (!q) return toast('さきに おんぷを おいてね'); write(cursor, KBM.isNote(q) ? q + KBM.HOLD : q); A.put(); advance(); }
+  function pressRest() { write(cursor, 0); A.put(); advance(); }
+  function pressBack() { if (cursor > 0 && !ids[cursor]) setCursor(cursor - 1); if (ids[cursor]) { write(cursor, 0); A.dig(); } }
+  function rayAt(x, y) { const nx = x / canvas.clientWidth * 2 - 1, ny = 1 - y / canvas.clientHeight * 2, t = Math.tan(view.fov * Math.PI / 360), a = canvas.clientWidth / canvas.clientHeight; const d = view.dir.map((v, i) => v + R.right[i] * nx * t * a + R.up[i] * ny * t), l = Math.hypot(...d); return d.map((v) => v / l); }
+  const castAt = (x, y) => world.cast(view.eye, rayAt(x, y), 46);
+  const noteKey = (c) => c.join();
+  function change(c, id, quiet) {
+    const before = world.get(...c); if (before === id) return; if (!quiet) { undo.push([c, before]); if (undo.length > 200) undo.shift(); }
+    world.set(...c, id); const e = (S.edits[stage.id] ||= {}); (e.deco ||= {})[noteKey(c)] = id; store();
+    if ([before, id].some((k) => k === B.LANTERN || k === B.WINDOW)) { world.rebuildLight(); R.dirtyBox(c[0] - 13, c[1] - 13, c[2] - 13, c[0] + 13, c[1] + 13, c[2] + 13); } else R.dirtyBox(...c, ...c);
+  }
+  function tapAt(x, y) {
+    if (!editing) return;
+    const h = castAt(x, y); if (!h) return;
+    if (world.onRoad(...h.cell)) { if (!decor) { setCursor(world.iOf(h.cell[2])); const id = ids[cursor]; if (id) A.note(KBM.midiOf(id > 30 ? id - 30 : id), 0.4); } else toast('みちは「おんぷ」で つくろう'); return; }
+    if (!decor) return;
+    const c = h.cell.map((v, i) => v + h.normal[i]);
+    if (!world.inside(...c) || c[1] >= G + 30) return toast('ここには おけないよ');
+    if (Math.abs(c[0] - CX) <= 1 && c[2] >= END - 6 && c[1] < G + 3) return toast('みちの うえは あけておこう');
+    if (Math.abs(c[0] + 0.5 - p.x) < 0.8 && Math.abs(c[2] + 0.5 - p.z) < 0.8 && c[1] >= p.y - 0.5 && c[1] < p.y + 2) return;
+    change(c, KBM.deco[slot].id); A.put();
+  }
+  function digAt(x, y) { const h = castAt(x, y); if (!h || world.onRoad(...h.cell) || h.cell[1] < G - 1) return; change(h.cell, 0); A.dig(); for (let k = 0; k < 12; k++) sparks.push({ x: h.cell[0] + Math.random(), y: h.cell[1] + Math.random(), z: h.cell[2] + Math.random(), vx: (Math.random() - 0.5) * 4, vy: 2 + Math.random() * 3, vz: (Math.random() - 0.5) * 4, t: 0, life: 0.6, c: [0.85, 0.9, 1], s: 0.13 }); }
+
+  // ---- 毎フレーム ----
+  const view = { eye: [MID, G + 5, 70], dir: [0, -0.3, -1], fov: 58 };
+  function tick(dt) {
+    T += dt; R.time = T; beat = Math.max(0, beat - dt * 3.4);
+    if (editing && !decor) {
+      hop = Math.min(1, hop + dt * 5.5); const k = hop * hop * (3 - 2 * hop); if (hopFrom) { p.x = hopFrom.x + (target.x - hopFrom.x) * k; p.z = hopFrom.z + (target.z - hopFrom.z) * k; p.y = G + Math.sin(hop * Math.PI) * 0.7 + (hopFrom.y - G) * (1 - k); }
+      p.ground = hop >= 1; p.vx = p.vy = p.vz = 0; p.move *= 0.8; p.yaw *= 0.85;
+    } else { const n = Math.max(1, Math.ceil(dt * 90)); for (let i = 0; i < n; i++) move(dt / n, dt / n * (n - 1 - i)); }
+    // ほしを とる
+    if (state === 'play' && !editing) for (const s of stars) if (!s.got) {
+      const z = world.z0 - 0.5 - s.i; if (Math.abs(p.z - z) < 0.75 && Math.abs(p.x - s.x) < 0.78 && s.y > p.y - 0.3 && s.y < p.y + 2.1) { s.got = T; got++; $('got').textContent = got; const c = stage.tones?.[Math.floor(s.i)] || KBM.CHORDS.C; A.star(c[1 + s.n % 3]); for (let k = 0; k < 8; k++) sparks.push({ x: s.x, y: s.y, z, vx: (Math.random() - 0.5) * 5, vy: 1 + Math.random() * 4, vz: (Math.random() - 0.5) * 5 - 3, t: 0, life: 0.6, c: [1, 0.85, 0.35], s: 0.1 }); }
+    }
+    const i = world.iOf(p.z);
+    if (state === 'play' && !editing && Math.abs(p.x - MID) < 6 && i >= endAt) finish();
+    if (state === 'title' && i >= Math.min(ids.length, 100)) reset(true);
+    if (state === 'finish') {
+      const a = finishT; finishT += dt; for (const t of [0.5, 0.95, 1.4, 1.9, 2.4, 3.1, 3.9]) if (a < t && finishT >= t) firework();
+      if (a < 3.3 && finishT >= 3.3) { state = 'result'; refresh(); }
+    } else if (state === 'result' && Math.random() < dt * 0.8) firework();
+    if (sleighT >= 0) sleighT += dt;
+    const all = state === 'finish' || state === 'result', want = all ? world.balls.length : stage.free ? world.balls.length * 0.35 : state === 'title' ? world.balls.length * 0.8 : Math.max(0, maxI / ids.length) * world.balls.length * 0.85;
+    litBalls += Math.max(-60 * dt, Math.min((all ? 90 : 30) * dt, want - litBalls));
+    for (const h of hits) h.t += dt; hits = hits.filter((h) => h.t < 0.9);
+    for (const f of floats) { f.t += dt; f.x += f.vx * dt; f.y += f.vy * dt; f.vy *= 1 - dt * 1.3; f.z -= (state === 'play' || state === 'title') && p.vz < 0 ? -p.vz * dt * 0.55 : 0; } floats = floats.filter((f) => f.t < 1.5).slice(-26);
+    for (const s of sparks) { s.t += dt; s.vy -= (s.big ? 4.5 : 11) * dt; const d = s.big ? 1 - dt * 1.4 : 1; s.vx *= d; s.vz *= d; s.vy *= d; s.x += s.vx * dt; s.y += s.vy * dt; s.z += s.vz * dt; } sparks = sparks.filter((s) => s.t < s.life).slice(-420);
+    camera(dt);
+  }
+  function camera(dt) {
+    const e = (k) => 1 - Math.exp(-dt * k), wide = canvas.clientWidth / Math.max(1, canvas.clientHeight), tall = Math.max(0, 1.25 - wide);
+    if (!cam.dragging && !editing && (auto || Math.hypot(p.vz) > 1)) { cam.yaw += (0 - cam.yaw) * e(2.4); cam.pitch += (0 - cam.pitch) * e(2.4); }
+    cam.x += (MID + (p.x - MID) * (Math.abs(p.x - MID) < 2 ? 0.55 : 1) - cam.x) * e(9); cam.y += ((p.ground ? p.y : Math.min(p.y, cam.y)) - cam.y) * e(7); cam.z += (p.z - cam.z) * e(30);
+    cam.fin += ((state === 'finish' || state === 'result' ? 1 : 0) - cam.fin) * e(1.7); cam.k += ((editing ? 1 : 0) - cam.k) * e(5);
+    const tt = state === 'title' ? 1 : 0, yaw = cam.yaw + tt * (0.42 + Math.sin(T * 0.23) * 0.16), k = cam.k, F = cam.fin;
+    const lerp = (a, b, t) => a + (b - a) * t;
+    const land = wide > 1.15 ? 1 : 0, dist = lerp(lerp(6.4 + tall * 4, 9.6 + tall * 3, k), 14 + tall * 9, F) + tt * 2.2 + (p.run && auto ? 0.5 : 0), pitch = lerp(lerp(0.52, 0.92, k), 0.03, F) + cam.pitch - tt * 0.07;
+    const c = Math.cos(pitch), tx = lerp(cam.x, MID, F), tz = cam.z + k * 1.9;
+    view.eye = [tx + Math.sin(yaw) * c * dist, cam.y + 1.1 + Math.sin(pitch) * dist, tz + Math.cos(yaw) * c * dist];
+    const ahead = lerp(lerp(4.4, 0.4, k), 0, F), look = [tx - Math.sin(yaw) * ahead + F * land * 4.6, cam.y + 0.9 + F * (land ? 5.6 : 3) - tt * 0.9, tz - Math.cos(yaw) * ahead];
+    view.eye[1] = Math.max(view.eye[1], G + 1.2);
+    const d = look.map((v, i) => v - view.eye[i]), l = Math.hypot(...d); view.dir = d.map((v) => v / l); view.fov = 58 + F * 6 + tall * 16 + (p.run && auto && !calm ? 5 : 0) * p.move;
+  }
+
+  function scene() {
+    R.clear(); const night = R.sky.lamp, dim = night > 0.9 ? 1 : 0.5, pulse = calm ? 0 : beat;
+    // けんちゃん
+    K.kid(R, { ...p, air: !p.ground && p.y > G + 0.1 && !editing, cheer: state === 'finish' && finishT > 0.8 || state === 'result', yaw: state === 'finish' && finishT > 0.8 || state === 'result' ? Math.PI + Math.sin(T * 3) * 0.4 : p.yaw, y: p.y + (state === 'finish' && finishT > 0.8 || state === 'result' ? Math.abs(Math.sin(T * 7)) * 0.45 : 0), time: T, gold: cleared() === 5 });
+    let gy = p.y; while (gy > 1 && !world.get(Math.floor(p.x), Math.ceil(gy) - 1, Math.floor(p.z))) gy--; R.shade = [[p.x, Math.ceil(gy) + 0.02, p.z, 1.25, 0.5]];
+    // ふんだ ブロックが 光って はねる
+    for (const h of hits) {
+      const z = world.zOf(h.i), up = h.soft ? 0 : Math.max(0, h.t - 0.15), lift = up > 0 && up < 0.42 && !calm ? Math.sin(up / 0.42 * Math.PI) * (h.high ? 0.5 : 0.3) : 0, k = Math.exp(-h.t * (h.soft ? 7 : 4.2)), c = colorOf(h.id);
+      for (let x = CX - 1; x <= CX + 1; x++) R.pop(h.id, x, G - 1, z, lift + 0.004, k * (h.soft ? 0.25 : 0.75));
+      if (!h.soft) { R.glow(MID, G + 0.3 + lift, z + 0.5, 2.7 + h.t * 3, c, k * 0.75 * dim); R.glow(MID, G + 0.2, z + 0.5, 1.2, [1, 1, 1], k * 0.3 * dim); }
+    }
+    for (const f of floats) { const a = Math.min(1, f.t * 7) * Math.min(1, (1.5 - f.t) * 2.5); K.note(R, f.x, f.y, f.z, Math.sin(T * 2.4 + f.r) * 0.6, f.s * a, f.c, 0.75); R.glow(f.x, f.y + 0.2, f.z, 0.9, f.c, a * 0.35 * dim); }
+    for (const s of sparks) { const a = 1 - s.t / s.life; R.part(M.at(s.x, s.y, s.z), 0, 0, 0, s.s, s.s, s.s, s.c, 0.95); R.glow(s.x, s.y, s.z, s.big ? 0.95 : 0.4, s.c, a * (s.big ? 0.8 : 0.4)); }
+    // ほし
+    if (!editing) for (const s of stars) { const z = world.z0 - 0.5 - s.i; if (z > p.z + 1.5 || z < p.z - 62) continue; const g = s.got ? T - s.got : 0; if (g > 0.35) continue; const y = s.y + Math.sin(T * 2.6 + s.i) * 0.08 + g * 4, q = (1 - g / 0.35) * 0.66; K.star(R, s.x, y, z, T * 2.2 + s.i * 0.5, q, 0.5); if (z > p.z - 34) R.glow(s.x, y, z, 0.95, [1, 0.8, 0.3], 0.22); }
+    // あかり・ツリー
+    for (const [x, y, z] of world.lamps) if (z < view.eye[2] + 4 && z > view.eye[2] - 95) R.glow(x, y, z, 1.9 + pulse * 0.8, [1, 0.72, 0.34], (0.42 + pulse * 0.28) * night);
+    const L = Math.floor(litBalls), near = view.eye[2] < 70; world.balls.forEach((b, i) => { if (i >= L) return; const tw = 0.62 + 0.38 * Math.sin(T * 3 + i * 1.7); R.box([1.05, 0, 0, b.x, 0, 1.05, 0, b.y, 0, 0, 1.05, b.z], b.c, 0.95); R.glow(b.x, b.y, b.z, near ? 1.7 : 2.6, b.c, (0.35 + 0.35 * tw + pulse * 0.2) * Math.max(0.55, night)); });
+    const full = state === 'finish' || state === 'result' || state === 'title', sy = world.starY + 0.5, big = full ? 3.1 + Math.sin(T * 4) * 0.12 : 2.5;
+    K.star(R, MID, sy, TREE.z + 0.5, Math.sin(T * 0.8) * 0.5, big, full ? 0.95 : 0.35 + L / world.balls.length * 0.5); R.glow(MID, sy, TREE.z + 0.5, full ? 8 : 4.5, [1, 0.82, 0.4], full ? 0.8 : 0.35);
+    // まわりの なかまたち
+    for (const o of world.things) { if (o.z > view.eye[2] + 3 || o.z < view.eye[2] - 80) continue; if (o.kind === 'smoke') { for (let k = 0; k < 4; k++) { const t = (T * 0.35 + k / 4 + o.z * 0.1) % 1; R.part(M.at(o.x + Math.sin(t * 4 + k) * 0.3 + t * 0.8, o.y + t * 3.4, o.z), 0, 0, 0, 0.35 + t * 0.6, 0.35 + t * 0.6, 0.35 + t * 0.6, [0.82, 0.86, 0.95], 0.2); } } else K[o.kind](R, T, o); }
+    if (sleighT >= 0) { const t = sleighT % 15, x = MID - 27 + t * 5.4, y = G + 9 + Math.sin(Math.min(1, t / 11) * Math.PI) * 5.5, z = TREE.z + 10; K.sleigh(R, T, x, y, z, 0.9); for (let k = 0; k < 14; k++) R.glow(x - 2.4 - k * 0.9, y + 1 + Math.sin(T * 5 + k) * 0.3 - k * 0.1, z, 1.1, [1, 0.85, 0.45], 0.55 * (1 - k / 14)); }
+    // こゆき
+    const n = calm ? 60 : 190; for (let k = 0; k < n; k++) { const a = k * 0.618034 % 1, b = k * 0.7548777 % 1, c = k * 0.5698403 % 1, w = (v, m) => ((v % m) + m) % m; const x = view.eye[0] - 20 + w(a * 40 - view.eye[0] + Math.sin(T * 0.7 + k) * 0.8, 40), y = view.eye[1] - 8 + w(b * 19 - view.eye[1] - T * (0.9 + c * 0.8), 19), z = view.eye[2] - 36 + w(c * 38 - view.eye[2], 38), s = 0.05 + (k % 4) * 0.014; R.part(M.at(x, y, z), 0, 0, 0, s, s, s, [1, 1, 1], 0.8); }
+    // つくるときの カーソル
+    if (editing && !decor) { const z = world.zOf(cursor), y = G + 0.06, a = 0.09 + Math.abs(Math.sin(T * 4)) * 0.05, gold = [1, 0.83, 0.25], m = M.at(MID, y, z + 0.5); for (const s of [-1, 1]) { R.part(m, 0, 0, s * 0.5, 3.1, a, a, gold, 1); R.part(m, s * 1.5, 0, 0, a, a, 1.05, gold, 1); } R.glow(MID, y + 0.3, z + 0.5, 1.9, gold, 0.3); const by = G + 1.6 + Math.sin(T * 4) * 0.14; R.part(M.at(MID, by, z + 0.5), 0, 0.2, 0, 0.5, 0.2, 0.2, gold, 1); R.part(M.at(MID, by, z + 0.5), 0, 0, 0, 0.32, 0.2, 0.2, gold, 1); R.part(M.at(MID, by, z + 0.5), 0, -0.18, 0, 0.14, 0.18, 0.2, gold, 1); }
+  }
+
+  // ---- 重いときは 絵の細かさを さげる ----
+  const pace = { n: 0, sum: 0, steps: [1.5, 1.2, 1] };
+  function watch(raw) { if (raw > 0.2 || !pace.steps.length) return; pace.sum += raw; if (++pace.n < 90) return; const avg = pace.sum / pace.n; pace.n = pace.sum = 0; if (avg > 0.0235) R.maxScale = Math.min(R.maxScale, pace.steps.shift()); }
+
+  let last = 0, manual = false;
+  function frame(now) {
+    requestAnimationFrame(frame); if (manual || document.hidden) { last = now; return; }
+    const raw = Math.max(0, (now - last) / 1000); last = now; if (state !== 'title') watch(raw);
+    try { tick(Math.min(0.1, raw)); scene(); R.draw(view); R.warm = false; pressTick(raw); } catch (e) { console.error(e); if (++frame.bad > 30) fatal(e); }
+  }
+  frame.bad = 0;
+  const fatal = (e) => { $('fatal').hidden = false; $('fatal').querySelector('code').textContent = String(e?.message || e).slice(0, 200); };
+
+  // ---- ゆび・マウス ----
+  const fingers = new Map(); let digging = null;
+  canvas.addEventListener('pointerdown', (e) => { if (state === 'title') return; fingers.set(e.pointerId, { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, t: 0, mode: 'wait' }); cam.dragging = fingers.size; try { canvas.setPointerCapture(e.pointerId); } catch (_) {} });
+  canvas.addEventListener('pointermove', (e) => {
+    const f = fingers.get(e.pointerId); if (!f) return;
+    if (f.mode === 'wait' && Math.hypot(e.clientX - f.sx, e.clientY - f.sy) > 10) f.mode = 'look';
+    if (f.mode === 'look') { const limit = editing ? 3.2 : 1.3; cam.yaw = Math.max(-limit, Math.min(limit, cam.yaw - (e.clientX - f.x) * 0.0045)); cam.pitch = Math.max(-0.42, Math.min(0.6, cam.pitch + (e.clientY - f.y) * 0.0035)); }
+    f.x = e.clientX; f.y = e.clientY;
+  });
+  for (const t of ['pointerup', 'pointercancel']) canvas.addEventListener(t, (e) => { const f = fingers.get(e.pointerId); fingers.delete(e.pointerId); cam.dragging = fingers.size; if (f && f.mode === 'wait' && t === 'pointerup') tapAt(e.clientX, e.clientY); });
+  function pressTick(dt) {
+    let show = null; if (editing && decor) for (const f of fingers.values()) { if (f.mode === 'look') continue; f.t += dt; if (f.t > (f.mode === 'dig' ? 0.3 : 0.4)) { f.mode = 'dig'; f.t = 0; digAt(f.x, f.y); } if (f.mode === 'dig' || f.t > 0.14) show = f; }
+    $('ring').hidden = !show; if (show) { $('ring').style.transform = `translate(${show.x}px, ${show.y}px)`; $('ring').style.setProperty('--p', Math.min(1, show.t / (show.mode === 'dig' ? 0.3 : 0.4))); }
+  }
+  let stickId = null; const st = $('stick'), knob = $('knob');
+  const moveStick = (e) => { const b = st.getBoundingClientRect(), r = b.width / 2; let x = (e.clientX - b.left - r) / r, y = (e.clientY - b.top - r) / r; const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; } stick.x = x; stick.y = y; stick.len = Math.min(1, l); knob.style.transform = `translate(${x * r * 0.55}px, ${y * r * 0.55}px)`; st.classList.toggle('run', stick.len > 0.96 && y < -0.8); };
+  st.addEventListener('pointerdown', (e) => { if (stickId !== null) return; e.preventDefault(); stickId = e.pointerId; st.setPointerCapture(e.pointerId); moveStick(e); });
+  st.addEventListener('pointermove', (e) => { if (e.pointerId === stickId) moveStick(e); });
+  for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) st.addEventListener(t, (e) => { if (e.pointerId !== stickId) return; stickId = null; stick.x = stick.y = stick.len = 0; knob.style.transform = ''; st.classList.remove('run'); });
+  const press = (id, down, up) => { const el = $(id); el.addEventListener('pointerdown', (e) => { e.preventDefault(); A.wake(); el.classList.add('down'); try { el.setPointerCapture(e.pointerId); } catch (_) {} down(); }); for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) el.addEventListener(t, () => { el.classList.remove('down'); up?.(); }); el.addEventListener('keydown', (e) => { if (e.code === 'Enter' || e.code === 'Space') { e.preventDefault(); e.stopPropagation(); if (!e.repeat) down(); } }); el.addEventListener('keyup', () => up?.()); };
+  press('walk', () => setAuto(auto === 1 ? 0 : 1)); press('run', () => setAuto(auto === 2 ? 0 : 2)); press('jump', () => { jumpAsk = 0.18; jumpHeld = true; }, () => { jumpHeld = false; });
+  for (const t of ['touchstart', 'touchmove']) for (const el of [canvas, st, $('go'), $('piano')]) el.addEventListener(t, (e) => e.preventDefault(), { passive: false });
+  for (const t of ['gesturestart', 'gesturechange', 'dblclick', 'contextmenu', 'selectstart']) document.addEventListener(t, (e) => e.preventDefault());
+  for (const t of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown']) addEventListener(t, () => A.wake(), true);
+  addEventListener('pointerdown', (e) => { const on = e.pointerType !== 'mouse'; if (on !== touchMode) { touchMode = on; refresh(); } }, true);
+
+  addEventListener('keydown', (e) => {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (state === 'play' || state === 'finish') { if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) e.preventDefault(); } else return;
+    if (e.repeat && !(editing && !decor)) return;
+    if (editing && !decor) { if (e.code === 'ArrowUp' || e.code === 'ArrowRight') return setCursor(cursor + 1); if (e.code === 'ArrowDown' || e.code === 'ArrowLeft') return setCursor(cursor - 1); if (e.code === 'Space') return pressRest(); if (e.code === 'Backspace') return pressBack(); if (e.repeat) return; const n = 'asdfghjk'.indexOf(e.key); if (n >= 0) return pressNote(KBM.idOf(60 + [0, 2, 4, 5, 7, 9, 11, 12][n])); if (e.key === 'l') return pressHold(); }
+    keys.add(e.code);
+    if (e.code === 'Space') { jumpAsk = 0.18; jumpHeld = true; } else if (e.code === 'Enter' && !editing && state === 'play') { e.preventDefault(); setAuto(auto ? 0 : 1); } else if (e.code === 'Escape') goTitle();
+  });
+  addEventListener('keyup', (e) => { keys.delete(e.code); if (e.code === 'Space') jumpHeld = false; });
+  addEventListener('blur', () => { keys.clear(); jumpHeld = false; });
+  document.addEventListener('visibilitychange', () => { if (document.hidden && auto && state === 'play') setAuto(0); });
+
+  // ---- ボタン ----
+  addEventListener('click', (e) => { if (e.detail) document.activeElement?.blur?.(); });
+  $('inst').onclick = () => { S.inst = (S.inst + 1) % A.KINDS.length; $('inst-name').textContent = A.setKind(S.inst); store(); A.note(72, 0.5); };
+  $('sky').onclick = () => { R.setSky(R.skyIndex + 1); toast(R.sky.name); };
+  $('home').onclick = $('pick').onclick = goTitle;
+  $('make').onclick = () => { if (editing) endEdit(false); else { startEdit(); refresh(); } };
+  $('again').onclick = () => fade(() => { state = 'play'; reset(); refresh(); });
+  $('nextsong').onclick = () => { if (stage.free) return fade(() => { state = 'play'; reset(); startEdit(); refresh(); }); const k = KBM.songs.indexOf(stage), rest = [...KBM.songs.slice(k + 1), ...KBM.songs.slice(0, k)]; openStage(rest.find((s) => !(s.id in S.done)) || rest[0]); };
+  $('prev').onclick = () => setCursor(cursor - 1); $('next').onclick = () => setCursor(cursor + 1); $('hold').onclick = pressHold; $('rest').onclick = pressRest; $('back').onclick = pressBack; $('listen').onclick = () => fade(() => endEdit(true));
+  $('undo').onclick = () => { const u = undo.pop(); if (!u) return toast('もどせる ものが ないよ'); change(u[0], u[1], true); A.put(); };
+  $('tab-note').onclick = () => { decor = false; cam.yaw = 0; tabs(); }; $('tab-deco').onclick = () => { decor = true; p.vy = 0; tabs(); toast(touchMode ? 'トンと さわると おく・ながく おすと こわす' : 'クリックで おく・ながく おすと こわす', 3); };
+  $('clear').onclick = () => { $('ask').hidden = false; }; $('no').onclick = () => { $('ask').hidden = true; };
+  $('yes').onclick = () => { $('ask').hidden = true; delete S.edits[stage.id]; store(); const d = decor; fade(() => { load(stage); startEdit(); decor = d; tabs(); }); };
+
+  function buildUi() {
+    [...'ブロックミュージック'].forEach((ch, i) => { const t = document.createElement('span'), c = KBM.noteInfo([6, 8, 10, 11, 13, 15, 17, 6, 8, 11][i]).color; t.textContent = ch; t.style.cssText = `--c:${c};--k:${KBM.mix(c, '#160f38', 0.5)};--i:${i}`; $('tiles').append(t); });
+    const d = new Date(), m = d.getMonth() + 1, day = d.getDate(), left = Math.round((new Date(d.getFullYear(), 11, 25) - new Date(d.getFullYear(), m - 1, day)) / 864e5);
+    $('lead').textContent = `${m === 12 && day === 25 ? 'メリークリスマス！' : left === 1 ? 'きょうは クリスマスイブ！' : left > 0 && left <= 60 ? `クリスマスまで あと ${left}にち！` : ''} ブロックの うえを あるくと、きょくに なるよ`.trim();
+    // ピアノ
+    let w = 0; const whites = Array.from({ length: 25 }, (_, i) => KBM.noteInfo(i + 1)).filter((n) => !n.sharp).length;
+    for (let id = 1; id <= 25; id++) {
+      const n = KBM.noteInfo(id), k = document.createElement('button'); k.type = 'button'; k.className = n.sharp ? 'xk' : 'wk'; k.style.setProperty('--c', n.color);
+      if (n.sharp) { k.style.left = (w / whites * 100) + '%'; k.setAttribute('aria-label', (n.oct < 0 ? 'ひくい' : n.oct > 0 ? 'たかい' : '') + n.name); } else { k.innerHTML = `<small>${n.oct < 0 ? 'ひくい' : n.oct > 0 ? 'たかい' : ''}</small>${n.name}`; w++; }
+      k.addEventListener('pointerdown', (e) => { e.preventDefault(); A.wake(); k.classList.add('down'); pressNote(id); }); for (const t of ['pointerup', 'pointerleave', 'pointercancel']) k.addEventListener(t, () => k.classList.remove('down')); k.addEventListener('keydown', (e) => { if (e.code === 'Enter') { e.preventDefault(); pressNote(id); } });
+      $('piano').append(k);
+    }
+    KBM.deco.forEach((b, i) => { const s = document.createElement('button'); s.type = 'button'; s.className = 'slot' + (i ? '' : ' on'); s.append(KBM.art.icon(b.id, 112), b.name); s.onclick = () => { slot = i; [...$('blocks').children].forEach((c, k) => c.classList.toggle('on', k === i)); A.tap(); }; $('blocks').append(s); });
+    $('inst-name').textContent = A.setKind(S.inst); buildCards();
+  }
+  function buildCards() {
+    $('cards').innerHTML = ''; const next = KBM.songs.find((s) => !(s.id in S.done));
+    for (const s of STAGES) {
+      const c = document.createElement('button'), done = s.id in S.done; c.type = 'button'; c.className = 'bk card' + (done ? ' done' : '') + (s.free ? ' make' : '') + (s === next && !Object.keys(S.done).length ? ' first' : '');
+      const strip = (S.edits[s.id]?.ids && s.free ? S.edits[s.id].ids : s.ids).filter((v) => KBM.isNote(v)).slice(0, 8); while (strip.length < 8) strip.push(0);
+      c.innerHTML = `<span class="strip">${strip.map((v) => `<i style="background:${v ? KBM.noteInfo(v).color : '#5b4a72'}"></i>`).join('')}</span><b>${s.free ? 'じぶんで つくる' : s.name}</b><span class="st">${s.free ? 'ピアノで ならべよう' : `<svg viewBox="0 0 24 24"><path d="${STAR}"/></svg>${done ? `ほし ${S.done[s.id]}こ` : 'あるいてみよう'}`}</span>`;
+      c.onclick = () => { A.wake(); A.tap(); openStage(s); }; $('cards').append(c);
+    }
+  }
+
+  try {
+    world = new KBM.World(); R = new KBM.Renderer(canvas, world); buildUi(); load(KBM.songs[0], true); refresh();
+    canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); setTimeout(() => location.reload(), 400); });
+    requestAnimationFrame(frame);
+  } catch (e) { console.error(e); fatal(e); }
+
+  // たしかめ用
+  KBM.debug = { get s() { return { state, auto, p, cursor, ids, got, stars, endAt, editing, decor, stage, T, world, R, S, view, litBalls }; }, manual(v) { manual = v; }, tick, shot() { scene(); R.warm = true; R.draw(view); }, setAuto, openStage, STAGES, finish };
+})();
+</script>
+</body>
+</html>
