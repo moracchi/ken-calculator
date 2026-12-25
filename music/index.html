@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>けんちゃんのブロックミュージック</title>
-<meta name="claude:search" content="けんちゃんのブロックミュージック。雪の世界にまっすぐ並んだドレミの音ブロックの道を、キャラクターが歩いたり走ったりすると、足もとのブロックが鳴ってクリスマスソングになる3Dの音楽ゲーム。5曲のほか、ピアノを押すとブロックが並ぶ作曲モードつき。iPadのタッチとキーボードに対応。ボクセル、ブロック、音ゲー、知育ゲーム。">
+<meta name="claude:search" content="けんちゃんのブロックミュージック。雪の世界にまっすぐ並んだドレミの音ブロックの道を、キャラクターが歩いたり走ったりすると、足もとのブロックが鳴ってクリスマスソング5曲や第九「よろこびのうた」になる3Dの音楽ゲーム。ピアノを押すとブロックが並ぶ作曲モードつき。iPadのタッチとキーボードに対応。ボクセル、ブロック、音ゲー、知育ゲーム。">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="ブロックミュージック">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -39,8 +39,8 @@
   #tiles span:first-child::before { content: ""; position: absolute; left: -22%; top: -46%; width: 92%; height: 74%; background: no-repeat center/contain url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 46'%3E%3Cpath d='M9 34C12 14 26 3 40 7c9 2 13 9 15 17l-9 1 3 9z' fill='%23dc433e'/%3E%3Crect x='4' y='31' width='49' height='12' rx='6' fill='%23fff'/%3E%3Ccircle cx='52' cy='26' r='6.5' fill='%23fff'/%3E%3C/svg%3E"); transform: rotate(-16deg); }
   @keyframes hop { 0%, 7%, 100% { transform: none; filter: none; } 2.6% { transform: translateY(-20%); filter: brightness(1.22); } }
   #lead { display: table; margin: clamp(16px, 2.6vh, 26px) auto 0; padding: 6px 20px 7px; border-radius: 12px; background: rgba(20, 26, 60, .78); color: #fff; font: 900 clamp(15px, 2vw, 21px)/1.35 var(--round); }
-  #shelf { width: min(1120px, 100%); }
-  #cards { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: clamp(8px, 1.1vw, 14px); }
+  #shelf { width: min(1200px, 100%); }
+  #cards { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: clamp(8px, 1vw, 12px); }
   .card { display: flex; flex-direction: column; min-height: 158px; padding: 0 0 10px; overflow: hidden; text-align: center; border-radius: 14px; }
   .card .strip { display: grid; grid-template-columns: repeat(8, 1fr); height: 40px; flex: none; }
   .card .strip i { box-shadow: inset 0 3px 0 rgba(255, 255, 255, .4), inset -1px -5px 0 rgba(20, 12, 50, .22); }
@@ -99,7 +99,8 @@
   #fade { position: fixed; inset: 0; background: var(--night); opacity: 0; pointer-events: none; transition: opacity .22s; z-index: 4; } #fade.on { opacity: 1; }
   #fatal { position: fixed; inset: 0; z-index: 9; display: grid; place-content: center; gap: 8px; padding: 24px; background: var(--cream); text-align: center; font-size: 18px; } #fatal code { font-size: 13px; }
 
-  @media (max-width: 860px) { #cards { grid-template-columns: repeat(3, minmax(0, 1fr)); } .card { min-height: 112px; } .card .strip { height: 28px; } #go { grid-template-columns: 96px 96px; gap: 12px; } .big { height: 88px; font-size: 17px; } .big svg { width: 34px; height: 34px; } #jump { height: 66px; } #hint { width: 208px; font-size: 15px; bottom: calc(var(--b) + 188px); } #stick { width: 142px; height: 142px; } #knob { width: 62px; height: 62px; margin: -31px; } .tool { width: 64px; height: 58px; font-size: 11.5px; } .tool svg { width: 22px; height: 22px; } #tools { gap: 7px; } }
+  @media (max-width: 980px) { #cards { grid-template-columns: repeat(4, minmax(0, 1fr)); } .card.make { grid-column: span 2; } }
+  @media (max-width: 860px) { .card { min-height: 112px; } .card .strip { height: 28px; } #go { grid-template-columns: 96px 96px; gap: 12px; } .big { height: 88px; font-size: 17px; } .big svg { width: 34px; height: 34px; } #jump { height: 66px; } #hint { width: 208px; font-size: 15px; bottom: calc(var(--b) + 188px); } #stick { width: 142px; height: 142px; } #knob { width: 62px; height: 62px; margin: -31px; } .tool { width: 64px; height: 58px; font-size: 11.5px; } .tool svg { width: 22px; height: 22px; } #tools { gap: 7px; } }
   @media (max-width: 960px) { .row { gap: 6px; } .row button { padding: 4px 9px; font-size: 14px; } .row .play { font-size: 15px; } }
   @media (max-width: 560px) { #stick { width: 118px; height: 118px; left: var(--l); } #go { grid-template-columns: 86px 86px; gap: 10px; right: var(--r); } .wk small { display: none; } #cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } .card { min-height: 88px; } .card .strip { height: 20px; } #song { top: calc(var(--t) + 76px); } #prog { top: calc(var(--t) + 126px); width: 52vw; } #blocks { grid-template-columns: repeat(5, minmax(0, 1fr)); } body.decor.touch #maker { width: calc(100% - 24px); right: 12px; bottom: calc(var(--b) + 164px); } .wk { font-size: 10px; } }
   @media (max-height: 520px) { #tiles span { width: clamp(30px, 6vw, 60px); font-size: clamp(20px, 4.2vw, 40px); } .card { min-height: 0; } .card b { font-size: 14px; padding: 5px; } #lead { margin-top: 6px; font-size: 14px; } .sheet { padding: 12px 18px 16px; } #five { margin-bottom: 10px; } #five svg { width: 32px; height: 32px; } .row { margin-bottom: 9px; } .row button { min-height: 36px; } #piano { height: 88px; } #maker { padding: 8px 10px 10px; } .slot canvas { width: 34px; } }
@@ -232,6 +233,14 @@ window.KBM = {};
       notes: `g3 f1 e2 d2 | c2 d2 e2 c2 | d1 e1 f1 d1 e3 d1 | c2 b,2 c4 | g3 f1 e2 d2 | c2 d2 e2 c2 | d1 e1 f1 d1 e3 d1 | c2 b,2 c4 |
               d3 e1 f2 d2 | e3 f1 g2 d2 | e1 f#1 g2 a1 b1 c'2 | b2 a2 g4 | g3 f1 e2 d2 | c2 d2 e2 c2 | a1 a1 a1 a1 g3 f1 | e2 d2 c4`,
       chords: 'C|C|G C|G C|C|C|G C|G C|G|C G|C C|D G|C|C|F C|G C',
+    },
+    {
+      // ベートーベン 第九（1824）。extra = クリスマスの 5 きょくとは べつ（サンタと きんの ぼうしの 数には 入れない）
+      id: 'yorokobi', name: 'よろこびのうた', extra: true, speed: 5, beat: 2, bar: 8, sky: 4, seed: 91,
+      deco: { fir: 5, snowman: 3, deer: 2, house: 2 },
+      notes: `e2 e2 f2 g2 | g2 f2 e2 d2 | c2 c2 d2 e2 | e3 d1 d4 | e2 e2 f2 g2 | g2 f2 e2 d2 | c2 c2 d2 e2 | d3 c1 c4 |
+              d2 d2 e2 c2 | d2 e1 f1 e2 c2 | d2 e1 f1 e2 d2 | c2 d2 g,2 e4 | e2 f2 g2 | g2 f2 e2 d2 | c2 c2 d2 e2 | d3 c1 c4`,
+      chords: 'C|C G|C|C G|C|C G|C|G C|G C|G C|G E|Am D G C|C|C G|C|G C',
     },
   ].map((s) => {
     const ids = KBM.parse(s.notes), bars = s.chords.split('|').map((c) => c.trim().split(/\s+/));
@@ -787,6 +796,8 @@ KBM.audio = (() => {
       skyLow: [0.16, 0.38, 0.52], skyHigh: [0.03, 0.05, 0.19], cloudCol: [0.24, 0.40, 0.56], seaLow: [0.08, 0.17, 0.30], sunGlow: [0.95, 0.98, 1], stars: 1, aurora: 1, lamp: 1 },
     { name: 'あさ', sun: norm([0.5, 0.72, 0.46]), skyAmb: [0.32, 0.40, 0.56], bounce: [0.30, 0.31, 0.38], sunCol: [0.60, 0.53, 0.42], fogCol: [0.60, 0.74, 0.88],
       skyLow: [0.96, 0.92, 0.90], skyHigh: [0.30, 0.60, 0.88], cloudCol: [1, 1, 1], seaLow: [0.66, 0.79, 0.92], sunGlow: [1, 0.9, 0.7], stars: 0, aurora: 0, lamp: 0.3 },
+    { name: 'はつひので', sun: norm([0.16, 0.30, -0.94]), skyAmb: [0.34, 0.34, 0.54], bounce: [0.42, 0.29, 0.30], sunCol: [0.95, 0.56, 0.30], fogCol: [0.78, 0.44, 0.34],
+      skyLow: [1.0, 0.70, 0.42], skyHigh: [0.24, 0.36, 0.70], cloudCol: [1, 0.80, 0.66], seaLow: [0.66, 0.46, 0.56], sunGlow: [1, 0.80, 0.42], stars: 0.15, aurora: 0, lamp: 0.6 },
   ];
 
   const FACE = [
@@ -1128,7 +1139,7 @@ KBM.audio = (() => {
   const S = { done: saved.done || {}, edits: saved.edits || {}, inst: saved.inst | 0 };
   let saveTimer; const flush = () => { clearTimeout(saveTimer); saveTimer = 0; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (_) {} }, store = () => { clearTimeout(saveTimer); saveTimer = setTimeout(flush, 250); };
   addEventListener('pagehide', () => { if (saveTimer) flush(); });
-  const cleared = () => KBM.songs.filter((s) => s.id in S.done).length;
+  const XMAS = KBM.songs.filter((s) => !s.extra), cleared = () => XMAS.filter((s) => s.id in S.done).length;
 
   let world, R, stage, ids, state = 'title', auto = 0, T = 0, finishT = 0, got = 0, lastNote = 0, endAt = 0, started = false, maxI = -1;
   let hits = [], floats = [], sparks = [], stars = [], beat = 0, sleighT = -1, litBalls = 0, offKey = '', shake = 0;
@@ -1251,9 +1262,9 @@ KBM.audio = (() => {
     if (!stage.free) { S.done[stage.id] = Math.max(S.done[stage.id] | 0, got); store(); }
     const n = cleared(), all = n === 5; if (all) sleighT = 0;
     $('r-title').textContent = stage.free ? 'けんちゃんの きょくが できた！' : `${stage.name}、できた！`;
-    $('r-text').textContent = stage.free ? 'つづきを つくると、もっと ながい きょくに なるよ。' : first && all ? '5きょく ぜんぶ できた！ きんの ぼうしを もらったよ。' : got === stars.length ? `ほしを ぜんぶ とった！（${got}こ）` : `ほし ${got} / ${stars.length}　${all ? 'サンタさんも きてくれたよ' : `あと ${5 - n}きょくで サンタさんが くるよ`}`;
-    $('five').hidden = !!stage.free;
-    $('five').innerHTML = KBM.songs.map((s) => `<svg viewBox="0 0 24 24" class="${s.id in S.done ? 'on' : ''}${first && s === stage ? ' new' : ''}"><path d="${STAR}"/></svg>`).join('');
+    $('r-text').textContent = stage.free ? 'つづきを つくると、もっと ながい きょくに なるよ。' : first && all && !stage.extra ? '5きょく ぜんぶ できた！ きんの ぼうしを もらったよ。' : got === stars.length ? `ほしを ぜんぶ とった！（${got}こ）` : `ほし ${got} / ${stars.length}　${all ? 'サンタさんも きてくれたよ' : stage.extra ? 'よろこびの うたが とどいたね' : `あと ${5 - n}きょくで サンタさんが くるよ`}`;
+    $('five').hidden = !!(stage.free || stage.extra);
+    $('five').innerHTML = XMAS.map((s) => `<svg viewBox="0 0 24 24" class="${s.id in S.done ? 'on' : ''}${first && s === stage ? ' new' : ''}"><path d="${STAR}"/></svg>`).join('');
     $('nextsong').textContent = stage.free ? 'つづきを つくる' : 'つぎの きょく';
     return before;
   }
@@ -1319,7 +1330,7 @@ KBM.audio = (() => {
     if (state === 'play' && !editing && Math.abs(p.x - MID) < 6 && i >= endAt) finish();
     if (state === 'title' && i >= Math.min(ids.length, 100)) reset(true);
     if (state === 'finish') {
-      const a = finishT; finishT += dt; for (const t of [0.5, 0.95, 1.4, 1.9, 2.4, 3.1, 3.9]) if (a < t && finishT >= t) firework();
+      const a = finishT; finishT += dt; for (const t of stage.extra ? [0.3, 0.55, 0.8, 1.1, 1.4, 1.7, 2, 2.3, 2.6, 2.9, 3.2] : [0.5, 0.95, 1.4, 1.9, 2.4, 3.1, 3.9]) if (a < t && finishT >= t) firework();
       if (a < 3.3 && finishT >= 3.3) { state = 'result'; refresh(); }
     } else if (state === 'result' && Math.random() < dt * 0.8) firework();
     if (sleighT >= 0) sleighT += dt;
@@ -1459,7 +1470,7 @@ KBM.audio = (() => {
     for (const s of STAGES) {
       const c = document.createElement('button'), done = s.id in S.done; c.type = 'button'; c.className = 'bk card' + (done ? ' done' : '') + (s.free ? ' make' : '') + (s === next && !Object.keys(S.done).length ? ' first' : '');
       const strip = (S.edits[s.id]?.ids && s.free ? S.edits[s.id].ids : s.ids).filter((v) => KBM.isNote(v)).slice(0, 8); while (strip.length < 8) strip.push(0);
-      c.innerHTML = `<span class="strip">${strip.map((v) => `<i style="background:${v ? KBM.noteInfo(v).color : '#5b4a72'}"></i>`).join('')}</span><b>${s.free ? 'じぶんで つくる' : s.name}</b><span class="st">${s.free ? 'ピアノで ならべよう' : `<svg viewBox="0 0 24 24"><path d="${STAR}"/></svg>${done ? `ほし ${S.done[s.id]}こ` : 'あるいてみよう'}`}</span>`;
+      c.innerHTML = `<span class="strip">${strip.map((v) => `<i style="background:${v ? KBM.noteInfo(v).color : '#5b4a72'}"></i>`).join('')}</span><b>${s.free ? 'じぶんで つくる' : s.name}</b><span class="st">${s.free ? 'ピアノで ならべよう' : `<svg viewBox="0 0 24 24"><path d="${STAR}"/></svg>${done ? `ほし ${S.done[s.id]}こ` : s.extra ? 'あたらしいよ！' : 'あるいてみよう'}`}</span>`;
       c.onclick = () => { A.wake(); A.tap(); openStage(s); }; $('cards').append(c);
     }
   }
