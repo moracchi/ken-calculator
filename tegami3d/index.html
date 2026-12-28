@@ -208,6 +208,113 @@ body.explore #hCarry{position:fixed;left:calc(var(--sl) + 10px);top:calc(var(--s
 #bOpen small{display:block;font-size:clamp(10px,1.45vmin,14px);color:#ffe28e;margin-top:3px}
 @media(max-width:570px){#prog{width:30vw}#hud .pill{font-size:13px;padding:6px 10px}#hud .pill b{font-size:17px}#bPause{font-size:13px;padding:0 11px;height:36px}#roomHud{top:calc(var(--st) + 52px);padding:6px 9px}#kenSay{font-size:16px}}
 @media(max-height:460px){#roomHud{top:calc(var(--st) + 8px);max-width:55vw}body.explore #prog{display:none}body.explore #hCarry{top:calc(var(--st) + 58px)}#kenSay{bottom:calc(var(--sb) + 22px);font-size:16px}#toast{top:calc(var(--st) + 66px);font-size:15px}}
+
+/* きろくと きっぷ */
+[hidden]{display:none!important}
+.lineTrain{display:block;width:106px;max-width:100%;flex-shrink:1;overflow:visible}
+#tLine{display:flex;gap:16px;justify-content:center;align-items:center;margin:14px auto 0;padding:9px 18px;border:2px solid #f7cc67;border-radius:15px;box-shadow:0 4px #a07438;background:linear-gradient(120deg,#fffbea,#ffebb4);color:#40311f;font-size:17px;text-align:left}
+#tLine small,#raceBox small,.carTile small{display:block;font-size:13px;font-weight:700;line-height:1.45}
+#depot{z-index:26}
+#rank .board,#depot .board{padding:14px 18px 22px}
+.rankHead{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:5px}
+.rankHead h2{margin:0;color:#ffe181;font-size:clamp(20px,4.3vmin,30px)}
+.navKey,.turnPage button,.rkTabs button{font-size:15px;border:0;font-weight:800;color:#244b3c;background:#fff9ec;border-radius:12px;padding:9px 12px}
+.navKey{justify-self:start}
+#rkAgain{justify-self:end;background:#ffe380}
+.rkTabs{display:grid;grid-template-columns:.85fr 1.42fr 1fr .85fr;gap:5px;margin:14px auto 8px}
+.rkTabs button{padding:10px 1px;background:#204535;color:#fff}
+.rkTabs button[aria-pressed=true]{color:#473516;background:#ffe17e;box-shadow:0 3px #c69b43}
+.turnPage{display:flex;align-items:center;justify-content:center;gap:12px;margin:10px auto;font-size:15px}
+.turnPage button:disabled{opacity:.4}
+#podium{display:grid;grid-template-columns:repeat(3,1fr);align-items:end;gap:5px;max-width:470px;margin:10px auto;background:radial-gradient(ellipse at bottom,#fff3a244,transparent 70%);border-bottom:4px solid #163f30}
+.pod{display:flex;position:relative;flex-direction:column;align-items:center;justify-content:flex-start;border:0;border-radius:12px 12px 0 0;font-weight:900;color:#473822;padding:7px 2px;background:linear-gradient(110deg,#f8fbff,#bdcfe4);height:83px;transform-origin:bottom;animation:ascend .42s backwards}
+.pod span{font-size:27px;line-height:1}
+.pod strong{font-size:24px;font-variant-numeric:tabular-nums;line-height:1.12}
+.pod small{font-size:14px}
+.pod.p0{height:106px;animation-delay:.2s;background:linear-gradient(120deg,#ffdc65,#fff4b7,#ffcf45)}
+.p0 strong{font-size:34px}.p0 span{font-size:35px}
+.pod.p2{height:76px;background:linear-gradient(120deg,#ffd5a9,#e5a577)}
+.pod.mine:after{content:"NEW";position:absolute;top:6px;right:6px;background:#ca4038;color:white;font-size:10px;padding:2px 4px;border-radius:5px}
+@keyframes ascend{0%{transform:scaleY(.25);opacity:.25}80%{transform:scaleY(1.04)}}
+#rkSub{font-size:18px;color:#fff4c1;font-weight:800}
+#raceBox{display:flex;gap:8px;align-items:center;justify-content:space-between;text-align:left;border:2px dashed #ffc660;border-radius:15px;background:#fff9e9;color:#483120;margin:9px 0;padding:10px 12px}
+#raceBox button,.quick button{flex-shrink:0;background:#ffc646;border:0;color:#452e1c;font-weight:800;border-radius:13px;font-size:16px;padding:12px 14px;box-shadow:0 3px #b18733}
+#raceBox small{color:#706040;margin-top:2px}
+#rkNote{font-size:14px;color:#e7f7e9}
+#rkList{padding:6px 10px}
+button.rk{width:100%;text-align:left;color:inherit;border:0;border-bottom:1px dashed #dfcead;background:none;padding:7px 6px}
+.rk .sc small{font-size:11px;color:#886137}
+.rk.me{background:#ffec9b;animation:none}
+.rk.me .no:after{background:#bf4839}
+.rk:active,.carTile:active{background:#ffebb2}
+.pinned{padding-bottom:6px;border-bottom:2px solid #dfcead}
+.rain{position:absolute;top:0;left:0;right:0;height:350px;pointer-events:none;z-index:2;overflow:hidden}
+.rain i{position:absolute;top:-14px;width:7px;height:13px;animation:shower 1.6s ease-in forwards}
+@keyframes shower{to{transform:translate(16px,370px) rotate(640deg);opacity:.3}}
+.itinerary{position:relative;font-size:16px;font-weight:800;text-align:center;color:#244a3e}
+.railway,.fare{display:flex;justify-content:center;align-items:center;gap:9px}
+.railway{border-bottom:4px double #886144;padding:6px 0 4px}
+.railway .lineTrain{width:clamp(60px,22vw,146px);animation:railIn .8s ease-out both}
+.railway span{white-space:nowrap}
+@keyframes railIn{from{opacity:.2;transform:translateX(-38%)}}
+.fare{padding-top:8px;font-size:15px}
+.fare i{display:block;width:26px;height:16px;background:#ddd7c6;border-radius:4px;border:1px dashed #a19782}
+.fare i.punched{background:radial-gradient(circle at 70% 50%,#fff7d5 2px,transparent 3px),#efb53b;border-color:#986535}
+#railStops{display:flex;gap:5px;justify-content:center;flex-wrap:wrap;margin:12px auto}
+#railStops span{font-size:13px;font-weight:bold;padding:4px 7px;border:1px solid #8dba9b;color:#cee7d5;border-radius:6px}
+#railStops .visited{background:#d3f4df;color:#245344}
+#railStops .here{background:#ffde70;color:#48321b}
+.board .railRules{font-size:15px;line-height:1.5}
+#railCar{padding:8px 4px;color:#ffe37f;font-weight:800;font-size:18px}
+#railFleet{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
+.carTile{border:3px solid transparent;border-radius:14px;background:#fff8e7;color:#3c2d1f;font-size:16px;font-weight:800;min-height:98px;padding:9px 4px}
+.carTile .lineTrain{width:80%;margin:0 auto 6px}
+.carTile[aria-pressed=true]{background:#ffe279;border-color:#ffab40}
+.carTile:disabled{background:#204637;color:#d6e9d8;opacity:1}
+.carTile:disabled .lineTrain{filter:grayscale(.9);opacity:.6}
+#rHonors{margin:8px 0;padding:11px 8px;border-radius:16px;background:#fff8e6;color:#453321}
+.rHonorsTitle{font-weight:900;color:#a03c21;font-size:clamp(20px,3.7vmin,27px)}
+.rDigits{display:grid;grid-template-columns:repeat(3,1fr);font-weight:800;font-size:15px;padding:7px 0}
+.rDigits span+span{border-left:1px dashed #baa87f}
+.rDigits b{display:block;font-size:clamp(23px,4.3vmin,34px);color:#244f3e}
+.rDigits small{font-size:14px}
+.brief,.news{font-size:15px;font-weight:800;line-height:1.6}
+.news{background:#ffdf74;border-radius:8px;padding:4px 2px;margin-top:5px}
+.quick{display:flex;justify-content:center;gap:12px;margin:12px auto}
+.quick button{font-size:19px}
+.quick button+button{background:#ffc5b3}
+#tripResult{display:block;width:100%;margin:15px 0 9px;border:none;padding:7px 10px;box-shadow:0 4px 0 #b59864}
+#tripResult:after{content:"でんしゃを えらぶ ▶";display:block;font-size:13px;margin-top:5px}
+#rReport summary{font-weight:800;font-size:16px;cursor:pointer;padding:7px;text-align:center}
+#rReport{padding:6px 13px}
+#goalHud{position:absolute;top:calc(100% + 6px);left:50%;transform:translateX(-50%);border-radius:10px;background:#234e46ed;color:white;font-size:14px;white-space:nowrap;padding:5px 9px 8px;overflow:hidden;font-weight:800;line-height:1.2}
+#goalBar{position:absolute;bottom:0;left:0;height:4px;background:#ffda5e;transition:width .2s}
+#goalRoom{color:#ffe285;margin-left:8px}
+#goalHud.passed{background:#8c3f23}
+body.explore #goalHud,body:has(#eye.look,#eye.away) #goalHud{display:none}
+#parade{display:none;position:fixed;top:30%;left:50%;z-index:8;pointer-events:none;color:#49300c;background:#ffe07b;border:3px solid #fff;border-radius:18px;font-size:18px;align-items:center;gap:10px;white-space:nowrap;padding:8px 13px;box-shadow:0 4px #57391750}
+body.ctl #parade.on{display:flex;animation:express 2.55s both}
+@keyframes express{0%{transform:translateX(-110vw)}20%,74%{transform:translateX(-50%)}100%{transform:translateX(110vw)}}
+@media(max-width:570px){
+ #title .board,#rank .board,#result .board,#depot .board{padding:14px 9px 20px;border-width:7px}
+ #tLine{gap:7px;padding:8px;font-size:14px}#tLine small{font-size:11px}#tLine .lineTrain{width:72px}
+ .navKey,.turnPage button,.rkTabs button{font-size:13px;padding:10px 5px}
+ .rkTabs button{padding:11px 1px;font-size:clamp(11px,3.2vw,14px)}
+ .rankHead h2{font-size:19px}.turnPage{font-size:13px;gap:6px}
+ #raceBox{flex-direction:column;text-align:center;padding:8px}#raceStart{width:100%}
+ #railFleet{grid-template-columns:repeat(2,1fr)}.itinerary{font-size:13px}.railway,.fare{gap:5px}
+ .quick button{font-size:16px;padding:12px}.brief,.news,.rDigits{font-size:13px}
+ .pod.mine:after{font-size:8px;right:2px;top:2px}.rk .info{font-size:12px}.rk .no{font-size:16px}
+ #goalHud{font-size:12px;top:calc(100% + 5px)}#goalRoom{display:none}
+}
+@media(max-height:480px){#goalHud{font-size:12px;top:calc(100% + 3px)}.pod.p0{height:79px}.pod,.pod.p2{height:67px}.pod span,.pod strong{font-size:20px}#rank .board{padding-top:7px}.rkTabs{margin-top:7px}#podium{margin:5px auto}.rankHead h2{font-size:21px}}
+
+#liveRank{display:block;font-size:14px;text-align:center;border-top:1px solid #ffffff50;padding-top:2px;margin-top:2px;color:#fff5ce}
+.riseRank{animation:rankLift .48s}
+@keyframes rankLift{35%{transform:translateY(-3px) scale(1.12);color:#ffdc54}}
+@media(max-width:570px){#liveRank{font-size:11px}#goalHud{top:calc(100% + 25px);max-width:65vw}#hMis{max-width:92vw;white-space:normal}#goalText{font-size:11px}body:has(#hCombo.on,#hMis.on,#hCarry.on) #goalHud{left:60%;transform:translateX(-30%)}}
+@media(max-width:380px){.rDigits small{font-size:10px}#title .btn.big{padding:12px 25px;font-size:25px}#title .btn.sub{padding:10px 14px;font-size:15px}#prog{width:26vw}#rank .rankHead h2{font-size:17px}}
+@media(prefers-reduced-motion:reduce){#parade.on{transform:translateX(-50%)}.rain{display:none}}
 </style>
 </head>
 <body>
@@ -216,14 +323,15 @@ body.explore #hCarry{position:fixed;left:calc(var(--sl) + 10px);top:calc(var(--s
 
 <div id="hud">
   <div class="hl">
-    <div class="pill">にこにこ <b id="hPts">0</b></div>
+    <div class="pill">にこにこ <b id="hPts">0</b><span id="liveRank" hidden></span></div>
     <div class="pill" id="hCombo">コンボ <b id="hCb">0</b></div>
     <div class="pill" id="hCarry"></div>
     <div class="pill" id="hMis"></div>
   </div>
-  <div id="prog"><span class="pl">🏫</span><div class="track"><div id="pDot"></div></div><span class="pl">📮</span></div>
+  <div id="prog"><span class="pl">🏫</span><div class="track"><div id="pDot"></div></div><span class="pl">📮</span><div id="goalHud" hidden><span id="goalText"></span><span id="goalRoom"></span><div id="goalBar"></div></div></div>
   <button id="bPause" aria-label="ひとやすみ">ひとやすみ</button>
 </div>
+<div id="parade"></div>
 <div id="roomHud" hidden></div><div id="eye"></div>
 <div id="toast"></div>
 <div id="kenSay"></div>
@@ -246,8 +354,9 @@ body.explore #hCarry{position:fixed;left:calc(var(--sl) + 10px);top:calc(var(--s
   <div class="kicker">けんちゃんの まいにちの おしごと</div>
   <div class="logo">てがみがかり <span class="d3">3D</span></div>
   <p>2ねん1くみから ろうかを まっすぐ。つきあたりの しょくいんしつの ポストを みに いこう！ とちゅうの 8つの へやで よりみちも できるよ。</p>
-  <div class="row"><button class="btn big" id="bStart">はじめる</button></div>
-  <div class="row"><button class="btn sub" id="bCard">スタンプカード</button><button class="btn sub" id="bBook">シールちょう</button><button class="btn sub" id="bHow">あそびかた</button><button class="btn sub" id="bRank">🏆 ランキング</button><button class="btn sub" id="bLog">こうしん りれき</button></div>
+  <div class="row"><button class="btn big" id="bStart">はじめる</button><button class="btn sub" id="bRank">🏆 ランキング</button></div>
+  <button id="tLine" aria-label="けんちゃん てつどう　でんしゃを えらぶ"></button>
+  <div class="row"><button class="btn sub" id="bCard">スタンプカード</button><button class="btn sub" id="bBook">シールちょう</button><button class="btn sub" id="bHow">あそびかた</button><button class="btn sub" id="bLog">こうしん りれき</button></div>
   <div class="row"><button class="btn tg" id="bVoice">こえ：オン</button><button class="btn tg" id="bSfx">おと：オン</button></div>
   <div class="stats" id="tStats"></div>
   <div class="badge50" id="tBadge">🏅 ほんものの けんちゃんと おなじ！</div>
@@ -265,17 +374,33 @@ body.explore #hCarry{position:fixed;left:calc(var(--sl) + 10px);top:calc(var(--s
   <p><b>あいさつ</b>：ひかったら おそう。2〜3ぽ てまえで すると ボーナス。</p>
   <p><b>よりみち</b>：ドアの そばで「はいる」。やじるしの ほうへ あるこう。「ろうかへ」で いつでも もどれるよ。🌈 の へやは +7！ 8つ クリアで +20！</p>
   <p><b>ポスト</b>：ちかくで「あける」。てがみは ときどき はいってるよ。あったら 2ねん1くみまで とどけよう！</p>
+  <p><b>ランキング</b>：まえの きろくを えらんで ちょうせん！「はじめる」なら さいきんの きろくから えらぶよ。おなじ てんの ときは あと 1てん！</p>
+  <p><b>けんちゃん てつどう</b>：ゴール、きろく クリア、🎫 の へやの クリアで きっぷが 1まいずつ もらえるよ。でんしゃを えらぶと 7くみに とうじょう！</p>
   <p class="note">パソコン：WASDで あるく／マウスを おしたまま うごかして みる／Space ジャンプ／Shift いそぐ／H あいさつ／E はいる・ろうかへ・あける</p>
   <div class="row"><button class="btn" data-close>わかった！</button></div>
 </div></div>
 
 <div class="ov" id="rank"><div class="board">
-  <div class="kicker" id="rkSub"></div>
-  <h2>🏆 ランキング</h2>
+  <div class="rain" id="podConfetti"></div>
+  <div class="rankHead"><button id="rkCloseBtn" class="navKey">とじる</button><h2>🏆 ランキング</h2><button id="rkAgain" class="navKey">つぎへ</button></div>
+  <div id="rkTabs" class="rkTabs"></div>
+  <div id="cups" class="turnPage"><button id="cupBack" aria-label="まえの カップ">◀</button><b id="cupTitle"></b><button id="cupNext" aria-label="つぎの カップ">▶</button></div>
+  <div id="podium"></div>
+  <div id="rkSub"></div>
+  <div id="raceBox"><span><strong id="raceText"></strong><small id="raceTip"></small></span><button id="raceStart"></button></div>
+  <div id="rkNote"></div>
+  <div id="rkPages" class="turnPage"><button id="rkPrev">◀ まえ</button><b id="rkPage"></b><button id="rkNext">つぎ ▶</button></div>
   <div class="paper" id="rkList"></div>
-  <div class="row" id="rkAfter"><button class="btn big" id="bAgain2">つぎも いく！</button></div>
-  <div class="row" id="rkAfter2"><button class="btn sub" id="bRCard2">スタンプカード</button><button class="btn sub" id="bRTitle2">おしまい</button></div>
-  <div class="row" id="rkClose"><button class="btn" data-close>とじる</button></div>
+  <div class="row"><button class="btn sub" id="bRCard2">スタンプカード</button><button class="btn sub" id="bRTitle2">タイトルへ</button></div>
+</div></div>
+
+<div class="ov" id="depot"><div class="board">
+  <div class="rankHead"><button id="depotClose" class="navKey" data-close>とじる</button><h2>けんちゃん てつどう</h2></div>
+  <div class="paper itinerary" id="railHead"></div>
+  <div id="railStops"></div>
+  <p class="railRules">ゴールで 🎫 1まい。きろくを こえると ＋1まい。<br>🎫 の へやを クリアすると さらに ＋1まい！<br>5まいで 1えき。あきはばらからは おりかえし！</p>
+  <div id="railCar"></div><div id="railFleet"></div>
+  <div class="row"><button class="btn" data-close>もどる</button></div>
 </div></div>
 
 <div class="ov" id="log"><div class="board how">
@@ -298,19 +423,24 @@ body.explore #hCarry{position:fixed;left:calc(var(--sl) + 10px);top:calc(var(--s
 </div></div>
 
 <div class="ov" id="result"><div class="board">
+  <div class="rain" id="rConfetti"></div>
   <div class="kicker" id="rNo"></div>
   <h2 id="rHead"></h2>
-  <div class="paper"><div id="rList"></div><div class="total">にこにこ ポイント <b id="rTotal">0</b></div><div class="best" id="rBest"></div></div>
+  <div id="rHonors"></div>
+  <div class="quick"><button id="bToRank">🏆 ランキング</button><button id="bAgain">つぎも いく！</button></div>
+  <button class="paper itinerary" id="tripResult"></button>
+  <details class="paper" id="rReport"><summary>ポイントの うちわけ</summary><div id="rList"></div><div class="total">にこにこ ポイント <b id="rTotal">0</b></div><div class="best" id="rBest"></div></details>
   <div id="rStk"></div>
   <div class="ken"><span class="kn">けんちゃん</span><span id="rKen"></span></div>
   <div class="badge50" id="rBadge">🏅 ほんものの けんちゃんと おなじ！</div>
   <div class="stampline" id="rStamp"></div>
-  <div class="row"><button class="btn big" id="bToRank">🏆 ランキング ▶</button></div>
-  <div class="row"><button class="btn sub" id="bAgain">つぎも いく！</button><button class="btn sub" id="bRCard">スタンプカード</button><button class="btn sub" id="bRTitle">おしまい</button></div>
+  <div class="row"><button class="btn" id="bRival"></button></div>
+  <div class="row"><button class="btn sub" id="bRCard">スタンプカード</button><button class="btn sub" id="bRTitle">おしまい</button></div>
 </div></div>
 
 <div class="ov" id="pause"><div class="board">
   <h2>ちょっと ひとやすみ</h2>
+  <p id="pausedGoal"></p>
   <div class="row"><button class="btn big" id="bResume">つづける</button></div>
   <div class="row"><button class="btn tg" id="bVoice2">こえ：オン</button><button class="btn tg" id="bSfx2">おと：オン</button></div>
   <div class="row"><button class="btn sub" id="bRetry">はじめから</button><button class="btn sub" id="bQuit">タイトルに もどる</button></div>
@@ -347,7 +477,7 @@ const V3=THREE.Vector3;
 
 /* ============ きろく（localStorage）。2D版とは べつの キー ============ */
 const KEY='tegamigakari3d-ken-v1';
-const blank=()=>({plays:0,letters:0,miss:0,nothing:0,stamps:[],stk:{},bestCombo:0,bestScore:0,hints:{},title50:false,voice:true,sfx:true,homeHint:false,rank:[]});
+const blank=()=>({plays:0,letters:0,miss:0,nothing:0,stamps:[],stk:{},bestCombo:0,bestScore:0,hints:{},title50:false,voice:true,sfx:true,homeHint:false,rank:[],tickets:0,visits:0,wins:0,car:-1});
 let SV=blank();
 try{const r=localStorage.getItem(KEY);if(r)SV=Object.assign(blank(),JSON.parse(r));}catch(e){}
 // むかしの スタンプから ランキングを つくる（はじめて ver1.6 を ひらいた とき）
@@ -357,6 +487,7 @@ const persist=()=>{try{localStorage.setItem(KEY,JSON.stringify(SV));}catch(e){}}
 /* ============ データ ============ */
 /* こうしん りれき（あたらしい じゅん） */
 const VERSIONS=[
+ {v:'1.9',d:'2026/12/29',n:['ランキングの きろくを えらんで、むかしの じぶんに ちょうせん！','10かいカップ・からっぽ・コンボの ランキングと ひょうしょうだい','きっぷを あつめて ふなばしから あきはばらへ！ でんしゃは 15しゅるい','150かい きねんの きんぴかでんしゃと、50かいごとの おいわい']},
  {v:'1.8.1',d:'2026/12/29',n:['7くみの でんしゃが よく みえるように なったよ！']},
  {v:'1.8',d:'2026/12/29',n:['8つの へやが ひらいたよ！ にじの ドアは ラッキー！','7くみで 九九に ちょうせん！ きいろい でんしゃが はしるよ','ともだちとは あいさつと ハイタッチ！','てがみが すこし でやすく なったよ']},
  {v:'1.7',d:'2026/12/10',n:['「すずのま」の よみあげを なおした','チャイム チャレンジ（50びょう）を なくした','きくつぎせんぱいの なぞなぞ（せいかいで +5）']},
@@ -747,7 +878,7 @@ function setupSenpai(){const p=spawnPerson('senpai');p.keep=true;p.g.scale.setSc
   to(x,z,yaw){const x0=p.g.position.x,z0=p.g.position.z;trail.length=0;tween(.6,k=>{p.g.position.set(lerp(x0,x,k),0,lerp(z0,z,k));},()=>{if(yaw!==undefined)p.setYaw(yaw);});last.set(P.x,0,P.z);}};
  R.senpai=sp;R.nazoZ=Math.random()<.75?rand(-125,-55):0;
  addGreet({who:p,keep:true,ok:()=>true,on:d=>{addScore('senpai',3,p.g.position.clone().setY(1.5),'ハイタッチ');SFX.clap();p.play('hi5');bubble(p,'いえーい！',1.4);speak('いえーい！',{pitch:1.2});}});
- after(.7,()=>{if(R&&R.senpai===sp){p.play('wave');sp.say(pick(['けんちゃん、きょうは\nいっしょに いこう！','ポストまで たんけんだ！','きょうは どこに よりみちする？']),2.6);hint('senpai');}});
+ after(.7,()=>{if(R&&R.senpai===sp){p.play('wave');sp.say(SV.plays>=150&&SV.plays%10===0?'けんちゃん、もう '+SV.plays+'かい！\nぼくも いっしょに のりたいな！':pick(['けんちゃん、きょうは\nいっしょに いこう！','ポストまで たんけんだ！','きょうは どこに よりみちする？']),2.6);hint('senpai');}});
  RENTS.push({update(dt){if(!R||R.senpai!==sp)return;const pp=p.g.position;cd-=dt;
    if(R.phase==='go'||R.phase==='return'){
     if(Math.hypot(P.x-last.x,P.z-last.z)>.25){trail.push({x:P.x,z:P.z});last.set(P.x,0,P.z);if(trail.length>300)trail.shift();}
@@ -759,7 +890,7 @@ function setupSenpai(){const p=spawnPerson('senpai');p.keep=true;p.g.scale.setSc
     if(R.phase==='go'&&!R.nazoDone&&R.nazoZ&&P.z<R.nazoZ&&areaOf(P.x,P.z)==='c'&&!R.eye&&!DLG.on&&!CHO.on&&P.stun<=0){R.nazoDone=true;talkT=18;senpaiRiddle(sp);}
     if(areaOf(P.x,P.z)!=='c')return;talkT-=dt;if(talkT<=0&&!DLG.on&&!CHO.on){talkT=rand(14,20);if(R.eye&&R.eye.s==='look')sp.say('せんせいが みてるよ。\nゆっくりね',1.8);else sp.say(pick(SP_TALK),2.2);}}
   }});}
-function senpaiLine(L,letter){if(!R.senpai)return;if(R.cleared)L.push({who:SPN,text:R.cleared===8?'ぜんぶの へやを クリアしたね！\nたんけん めいじんだ！':R.clubs.k7.done?'そうぶせん、かっこよかったね！\nこんどは ぼくも うんてんしたいな。':R.cleared+'つも クリア！ けんちゃん、\nまた いっしょに よりみちしよう！'});L.push({who:SPN,pitch:1.2,text:letter?'やったね！ けんちゃん、\nころばないように もって かえろう！':'からっぽか〜。\nでも いっしょに きて たのしかったね！'});}
+function senpaiLine(L,letter){if(!R.senpai)return;if(R.cleared)L.push({who:SPN,text:R.cleared===8?'ぜんぶの へやを クリアしたね！\nたんけん めいじんだ！':R.clubs.k7.done?CARS[R.goal.car][0]+'、かっこよかったね！\nこんどは ぼくも うんてんしたいな。':R.cleared+'つも クリア！ けんちゃん、\nまた いっしょに よりみちしよう！'});L.push({who:SPN,pitch:1.2,text:letter?'やったね！ けんちゃん、\nころばないように もって かえろう！':'からっぽか〜。\nでも いっしょに きて たのしかったね！'});}
 /* えらぶ がめん（じかん せいげん なし） */
 const CHO={on:false,cb:null,n:0};
 function choice(who,text,opts,cb,pitch){CHO.on=true;CHO.cb=cb;CHO.n=opts.length;hideToast();setControls(false);
@@ -1049,13 +1180,13 @@ function makeLocalModel(group,b,x,y,z){
  const m=clubMesh(group,b.geo(),MAT,x,y,z);m.userData.own=true;return m;
 }
 function trainModel(group,z){
- const b=new GB();
+ const b=new GB(),car=R.goal.car,[,paint,band]=CARS[car];
  for(let i=-1;i<=1;i++){
   const u=i*3.26;
-  b.box(0,.69,u,1,1.03,3.16,0xd8e3e5);b.box(0,1.24,u,.91,.1,3,0xa1adb5);
-  b.box(0,.56,u,1.03,.22,3.17,0xffca22);
-  for(let j=-2;j<=2;j++)b.box(.51,.93,u+j*.59,.04,.39,.48,0x30495b);
-  for(const k of [-1,1])b.box(0,.15,u+k,1,.25,.47,0x303842);
+  b.box(0,.69,u,1,1.03,3.16,paint);b.box(0,1.24,u,.91,.1,3,0xa1adb5);
+  if(car===10)bands.forEach((c,k)=>b.box(0,.56,u+(k-2.5)*.525,1.03,.22,.526,c,0));else b.box(0,.56,u,1.03,.22,3.17,band);
+  for(let j=-2;j<=2;j++)for(const side of [-1,1])b.box(.51*side,.93,u+j*.59,.04,.39,.48,0x30495b);
+  for(const k of [-1,1])b.box(0,.15,u+k,.91,.25,.47,0x303842);
  }
  b.box(0,.9,-4.85,.93,.52,.04,0x283446);
  for(const x of [-.32,.32])b.box(x,.42,-4.86,.12,.11,.04,0xfff2aa);
@@ -1081,7 +1212,7 @@ function setupClubs(){
   const win=()=>{
    if(q.done)return;
    q.done=true;q.targets=[];R.cleared++;
-   const msg=CLUB_INFO[id][2];
+   const msg=id==='k7'?CARS[R.goal.car][0]+'、しゅっぱつ！':CLUB_INFO[id][2];
    addScore('club_'+id,8,null,'クリア！');SFX.good();kenSay(msg);speak(msg);
    const here=new V3(P.x-Math.sin(P.yaw)*1.7,1.2,P.z-Math.cos(P.yaw)*1.7);
    confetti(here,55);
@@ -1303,7 +1434,7 @@ function roomUI(){
  const np=action.post;
  const r=action.r,visited=r&&R.clubs[r.id];
  const label=action.exit?'ろうかへ':np?'あける':'はいる';
- const icon=np?'📮':action.exit?'↩':visited&&visited.done?'✅':r&&r.id===R.lucky?'🌈':'🚪';
+ const icon=np?'📮':action.exit?'↩':visited&&visited.done?'✅':r===R.goal.room?(r.id===R.lucky?'🌈🎫':'🎫'):r&&r.id===R.lucky?'🌈':'🚪';
  const title=action.exit||np?'':action.staff?'しょくいんしつ':r.name;
  const key=icon+title+label;
  if(btn.dataset.key!==key){
@@ -1739,8 +1870,8 @@ function clearRun(){TW.length=0;closeChoice();$('vig').classList.remove('on');$(
  $('big').className='';$('toast').classList.remove('on');toastT=0;HQ.length=0;$('kenSay').classList.remove('on');}
 
 /* ============ 1かいの ながれ ============ */
-function startRun(){
- audioOn();clearRun();R=newRun();paused=false;
+function startRun(target){
+ audioOn();clearRun();R=newRun();paused=false;setupTrip(target);
  Object.assign(P,{x:0,z:START_Z,y:0,vy:0,ground:true,yaw:0,pitch:-.04,roll:0,vx:0,vz:0,stun:0,slip:0,shake:0,running:false,lock:false,hs:0});
  IN.lastLook=-9;
  setupPhase('go');setupRooms();setupSenpai();if(SV.plays+1>=3&&Math.random()<.4)setupMission();if(SV.plays+1>=2&&Math.random()<.5)setupStamps();
@@ -1750,6 +1881,7 @@ function startRun(){
  const n=SV.plays+1;
  kenSay('いってきます！');speak('いってきます！',{pitch:1.35});
  bigText(n+'かいめの\nてがみがかり','',1.6);
+ if(n%50===0)after(4.2,()=>{if(!P.lock){SFX.cheer();bigText(n+'かい きねん！','kr',1.8);}});
  if(R.special)after(1.8,()=>{if(!R)return;bigText(R.special==='yasumi'?'やすみじかん！':'そうじの じかん！','gold',1.6);hint(R.special);});
  hint('explore');if(!SV.hints.move){hint('move');hint('post0');}
 }
@@ -1846,10 +1978,10 @@ function finish(){if(!R||R.phase==='end')return;R.phase='end';P.lock=true;setCon
  SV.plays++;const n=SV.plays;let kind='e';
  if(R.hasLetter){kind=R.kind;SV.letters++;SV.miss=0;SV.nothing=0;}else{SV.miss++;if(R.sticker)SV.nothing=0;else SV.nothing++;}
  if(R.sticker)SV.stk[R.sticker]=(SV.stk[R.sticker]||0)+1;
- SV.stamps.push({k:kind,s:R.sticker||'',sc:R.total});
- {const dt=new Date(),e={sc:R.total,n,d:`${dt.getMonth()+1}/${dt.getDate()}`,k:kind,cb:R.maxCombo,s:!!R.senpai};SV.rank.push(e);SV.rank.sort((a,b)=>b.sc-a.sc||a.n-b.n);R.rankPos=SV.rank.indexOf(e)+1;SV.rank=SV.rank.slice(0,50);}
+
+
  const newBest=R.total>SV.bestScore;if(newBest)SV.bestScore=R.total;if(R.maxCombo>SV.bestCombo)SV.bestCombo=R.maxCombo;
- if(n===50)SV.title50=true;persist();
+ settleTrip(kind,n);if(n===50)SV.title50=true;persist();
  after(.3,()=>showResult(n,kind,newBest));}
 
 /* ============ ダイアログ ============ */
@@ -1910,6 +2042,7 @@ function updUI(dt){
  if(kenT>0){kenT-=dt;if(kenT<=0)$('kenSay').classList.remove('on');}
  if(bigT>0){bigT-=dt;if(bigT<=0)$('big').className='';}
  if(state!=='play'||!R)return;
+ $('goalHud').hidden=!!P.lock||!!R.eye;if(!paused&&!CHO.on)updateGoal();
  if(R.total!==lastPts){lastPts=R.total;$('hPts').textContent=R.total;}
  if(R.combo!==lastCb){lastCb=R.combo;$('hCb').textContent=R.combo;$('hCombo').classList.toggle('on',R.combo>=2);}
  const carry=R.carry?'✉️ てがみ もってる':R.prints?'📄 プリント もってる':(R.errand&&!R.errand.done)?'📨 '+R.errand.name+'へ':(R.lost&&!R.lostDone?'🎒 '+R.lost.n:'');
@@ -1924,6 +2057,8 @@ function updUI(dt){
 /* ============ けっか ============ */
 const CAT_LABEL=[['star','ほし'],['gold','ゴールドスター'],['gomi','ごみひろい'],['otsukai','おつかい'],['greet','あいさつ'],['just','ちょうどいい きょり'],['kocho','こうちょうせんせいに あいさつ'],['bell','すず'],['bellAll','すず ぜんぶ'],['plane','かみひこうき'],['paper','しりょう'],['paperAll','しりょう ぜんぶ'],['lost','おとしもの'],...CLUBS.map(r=>['club_'+r.id,r.name+'・'+CLUB_INFO[r.id][1]]),['lucky','ラッキーな へや'],['allRooms','たんけん めいじん'],['nazo','せんぱいの なぞなぞ'],['senpai','せんぱいと ハイタッチ'],['together','せんぱいと いっしょ'],['esa','さかなに えさやり'],['annai','しょくいんしつへ あんない'],['stamp','かくれ スタンプ'],['stampAll','スタンプ コンプリート'],['boo','びっくり ともだち'],['oshirase','さかなの ことを おしえた'],['mission','ミッション'],['minna','みんなに あいさつ'],['kokuban','こくばんを きれいに'],['kokubanAll','こくばん ぴかぴか'],['help','しょくいんしつの おてつだい'],['letter','てがみ'],['deliver','とどけた'],['fast','はやく ついた'],['nomiss','ノーミス'],['combo','いちばん ながい コンボ']];
 function kenLine(n,kind){
+ if(n===150)return '150かい！ きんぴかの でんしゃで しゅっぱつ！';
+ if(n>50&&n%50===0)return n+'かい！ スタンプカードが また いっぱいに なったよ！';
  if(n===50)return '50かい いった！ ほんものの ぼくと おなじだ！';
  if(R.cleared===8)return '8つの へや、ぜんぶ できたよ！';if(kind==='r')return 'にじいろの てがみ！ ゆめ みたい！';
  if(kind==='g')return 'きんの てがみ！ みんな びっくり してた！';
@@ -1934,7 +2069,7 @@ function kenLine(n,kind){
  return pick(['きょうも からっぽ。でも たのしかった！','からっぽでも、いくのが すき。','あしたは あるかなあ。','ポストまで いけたから まんぞく！','せんせいと おはなし できた！']);}
 function showResult(n,kind,newBest){
  state='result';document.body.classList.remove('play');setControls(false);hideToast();
- $('rNo').textContent=n+'かいめ';
+ tripReport(n,newBest);
  $('rHead').textContent=kind==='e'?'きょうは からっぽ':(LET[kind].name+'を とどけた！');
  $('rList').innerHTML=CAT_LABEL.filter(([c])=>R.cat[c]).map(([c,l])=>{const v=R.cat[c];const cnt=(v.n>1&&c!=='combo')?` ×${v.n}`:'';const lab=c==='combo'?`${l}（${R.maxCombo}）`:l;return`<div class="rrow"><span>${lab}${cnt}</span><b>+${v.p}</b></div>`;}).join('')||'<div class="rrow"><span>こんかいは ポイント なし</span><b>0</b></div>';
  $('rTotal').textContent=R.total;
@@ -1944,24 +2079,258 @@ function showResult(n,kind,newBest){
  $('rBadge').classList.toggle('on',n===50);
  $('rStamp').textContent=`スタンプ ${((n-1)%50)+1}/50（${Math.floor((n-1)/50)+1}まいめ）・てがみ ぜんぶで ${SV.letters}つう`;
  $('result').classList.add('on');$('result').querySelector('.board').scrollTop=0;
- setTimeout(()=>speak('けんちゃん、'+kl,{pitch:1.35}),400);}
+ const run=R;setTimeout(()=>{if(run===R&&state==='result'&&$('result').classList.contains('on'))speak('けんちゃん、'+kl,{pitch:1.35});},400);}
 
 /* ============ ランキング ============ */
+/* けんちゃん鉄道と、きろくにちょうせん */
+const STOPS=['ふなばし','にしふなばし','しもうさなかやま','もとやわた','いちかわ','こいわ','しんこいわ','ひらい','かめいど','きんしちょう','りょうごく','あさくさばし','あきはばら'];
+const LEG=STOPS.length-1,FARE=5;
+const station=i=>STOPS[LEG-Math.abs(i%(LEG*2)-LEG)];
+// 既存の回数、手紙、シール、最高コンボはそのまま解放条件に使う。
+const CARS=[
+ ['そうぶせん',0xe1eaec,0xffc928,'さいしょの でんしゃ',()=>1,1],
+ ['ポストごう',0xd7413b,0xffe4b2,'てがみを とどける',()=>SV.letters,5],
+ ['ソーダごう',0xb7f0ff,0x1486ce,'コンボを つなぐ',()=>SV.bestCombo,20],
+ ['いちごミルク',0xffcfdb,0xd8396b,'シールの しゅるい',()=>STK.filter(s=>SV.stk[s.id]).length,12],
+ ['きんぴか 150',0xffce45,0x913929,'あそんだ かいすう',()=>SV.plays,150],
+ ['よぞら 200',0x282965,0xffdc66,'あそんだ かいすう',()=>SV.plays,200],
+ ['はやて 300',0x116754,0xfca3bc,'あそんだ かいすう',()=>SV.plays,300],
+ ['ラムネ 500',0x2c5999,0x73f5da,'あそんだ かいすう',()=>SV.plays,500],
+ ['メロンごう',0xbdec83,0x277951,'きっぷを あつめる',()=>SV.tickets,5],
+ ['ゆうやけごう',0xff8331,0xfff6bc,'きっぷを あつめる',()=>SV.tickets,25],
+ ['にじいろごう',0xfaf5ea,0xfc7575,'あきはばらに つく',()=>SV.tickets,60],
+ ['うちゅうごう',0x57408f,0x83edff,'ふなばしに もどる',()=>SV.tickets,120],
+ ['エースごう',0x34434c,0xfa5443,'きろくを こえる',()=>SV.wins,10],
+ ['たんけんごう',0xfffcdb,0x4ab977,'きっぷの へや クリア',()=>SV.visits,20],
+ ['しんじゅ 1000',0xe1d1ff,0x884aa8,'あそんだ かいすう',()=>SV.plays,1000]
+];
+const unlocked=i=>!!CARS[i]&&CARS[i][4]()>=CARS[i][5];
+const myCar=()=>unlocked(SV.car)?SV.car:unlocked(4)?4:0;
+const hex=n=>'#'+n.toString(16).padStart(6,'0');
+const bands=[0xff696b,0xffaf49,0xffdf4c,0x56c98f,0x63b7f6,0x9875dc];
+function trainIcon(i){
+ const c=CARS[i],body=hex(c[1]),stripe=hex(c[2]);
+ let cars='';
+ for(let j=0;j<2;j++){
+  let windows='',stripes='';
+  for(let k=0;k<5;k++)windows+='<rect x="'+(6+k*14)+'" y="9" width="10" height="10" rx="2" fill="#28435a"/>';
+  for(let k=0;k<6;k++)stripes+='<rect x="'+(1+k*13)+'" y="21" width="13" height="5" fill="'+(i===10?hex(bands[k]):stripe)+'"/>';
+  cars+='<g transform="translate('+(1+j*81)+' 0)"><path fill="#20303c" d="M6 28h68v5H6z"/><circle cx="14" cy="33" r="4" fill="#273b49"/><circle cx="64" cy="33" r="4" fill="#273b49"/><rect x="9" width="59" height="6" rx="3" fill="#8a9ca1"/><rect x="1" y="4" width="78" height="27" rx="5" fill="'+body+'" stroke="#263f4c" stroke-width="1.5"/>'+windows+stripes+'<path stroke="#577782" stroke-width="1" d="M18 7v22m12-22v22m17-22v22m12-22v22"/></g>';
+ }
+ return '<svg class="lineTrain" viewBox="0 0 164 38" aria-hidden="true">'+cars+'<path fill="#1d3444" d="M148 7h10l3 13h-13z"/><circle cx="157" cy="27" r="2.1" fill="#fff9b6"/></svg>';
+}
+function journey(){
+ const s=Math.floor(SV.tickets/FARE),left=FARE-SV.tickets%FARE;
+ return '<div class="railway"><span>'+station(s)+'</span>'+trainIcon(myCar())+'<span>'+station(s+1)+' ▶</span></div>'+
+ '<div class="fare">'+Array.from({length:FARE},(_,k)=>'<i class="'+(k<FARE-left?'punched':'')+'"></i>').join('')+
+ '<b>あと '+left+'まい</b></div>';
+}
+function railTitle(){
+ const n=SV.plays,i=myCar(),next=(Math.floor(n/50)+1)*50;
+ $('tLine').innerHTML=trainIcon(i)+'<span><b>'+(n>=150?'🏅 '+n+'かい！ ':'')+CARS[i][0]+'</b><small>でんしゃ '+CARS.filter((_,j)=>unlocked(j)).length+'/'+CARS.length+' ・ つぎの きねんは '+next+'かい</small></span><span>▶</span>';
+}
+function openDepot(){
+ drawDepot();$('depot').classList.add('on');$('depot').querySelector('.board').scrollTop=0;
+}
+function drawDepot(){
+ const s=Math.floor(SV.tickets/FARE),i=myCar();
+ $('railHead').innerHTML='<b>🎫 きっぷ '+SV.tickets+'まい　🚩 '+Math.floor(s/(2*LEG))+'おうふく</b>'+journey();
+ $('railStops').innerHTML=STOPS.map((v,j)=>'<span class="'+(v===station(s)?'here':s>=j?'visited':'')+'">'+(v===station(s)?'● ':'')+v+'</span>').join('');
+ $('railCar').textContent='7くみで はしるよ！　'+CARS[i][0];
+ $('railFleet').innerHTML=CARS.map(([name,body,band,rule,value,goal],j)=>{
+  const open=unlocked(j);
+  return '<button class="carTile" data-car="'+j+'" aria-pressed="'+(i===j)+'" '+(open?'':'disabled')+'>'+trainIcon(j)+'<b>'+name+'</b><small>'+(open?(i===j?'✓ えらんでいるよ':'これに のる'):rule+'<br>'+value()+' / '+goal)+'</small></button>';
+ }).join('');
+}
+function selectCar(j){
+ if(!Number.isInteger(j)||!unlocked(j))return;
+ SV.car=j;persist();SFX.turn();drawDepot();railTitle();
+ if(state==='result')$('tripResult').innerHTML=journey();
+}
+// 各スタンプを全件参照。旧形式で順位表にだけあったコンボなどは先に補う。
+function restoreRecords(){
+ for(const e of SV.rank){
+  const a=SV.stamps[e.n-1];
+  if(!a)continue;
+  if(a.cb==null&&(e.cb>0||e.d))a.cb=e.cb||0;
+  if(!a.d&&e.d)a.d=e.d;
+  if(e.s)a.pair=true;
+  if(a.sc==null)a.sc=e.sc;
+ }
+}
+restoreRecords();
+const scores=()=>SV.stamps.map((a,k)=>({sc:a.sc||0,n:k+1,k:a.k,d:a.d||'',cb:a.cb,s:!!a.pair}));
+const orderScore=(a,b)=>b.sc-a.sc||a.n-b.n;
+const cupOf=n=>Math.max(1,Math.ceil(n/10));
+const recValue=(e,combo)=>combo?e.cb:e.sc;
+const runValue=()=>R.goal.combo?R.maxCombo:R.total;
+const unit=combo=>combo?'コンボ':'てん';
+function defaultGoal(){
+ const last=SV.stamps.slice(-10).map((e,i,arr)=>({n:SV.plays-arr.length+i+1,sc:e.sc||0})).sort(orderScore);
+ return last.length?last[Math.floor(last.length/2)]:{n:0,sc:29};
+}
+const ticketRoom=()=>CLUBS[(SV.plays*3+2)%CLUBS.length];
+function setupTrip(target){
+ const e=target||defaultGoal(),combo=!!e.combo;
+ R.goal={n:e.n,combo,need:recValue(e,combo)+1,hit:false,room:ticketRoom(),car:myCar()};
+ R.beforeCars=CARS.map((_,j)=>unlocked(j));
+ R.oldBest=SV.bestScore;
+ R.past=SV.stamps.map(s=>s.sc||0).sort((x,y)=>y-x);R.liveScore=-1;
+ $('liveRank').hidden=!SV.plays;
+ $('goalHud').hidden=false;$('goalHud').classList.remove('passed');
+ $('goalBar').style.width='0%';$('parade').classList.remove('on');
+}
+function updateGoal(){
+ const a=R.goal;
+ if(!a)return;
+ if(R.liveScore!==R.total&&R.past.length){
+  // 大きい順に並べた記録で、同点の後ろに入る位置を探す。
+  let l=0,h=R.past.length;
+  while(l<h){const m=(l+h)>>1;if(R.past[m]>=R.total)l=m+1;else h=m;}
+  const pos=l+1,el=$('liveRank');
+  el.textContent=(pos===1?'👑 ':pos<=3?MEDAL[pos-1]+' ':'')+'いま '+pos+'い';
+  if(R.livePos&&pos<R.livePos){
+   el.classList.remove('riseRank');void el.offsetWidth;el.classList.add('riseRank');
+   if(!P.lock&&(pos===1||pos<=3&&R.livePos>3||pos<=10&&R.livePos>10))SFX.stamp();
+  }
+  R.livePos=pos;R.liveScore=R.total;
+ }
+ const value=runValue(),left=a.need-value;
+ if(left<=0&&!a.hit){
+  a.hit=true;
+  if(!P.lock){
+   SFX.sticker();const el=$('parade');el.innerHTML=trainIcon(a.car)+'<b>きろく クリア！</b>';
+   el.classList.add('on');after(2.6,()=>el.classList.remove('on'));
+  }
+ }
+ const near=R.clubs[a.room.id].done;
+ const label=(a.hit?'🏁 クリア！':(a.n?a.n+'かいめ ▶':'もくひょう')+'　あと '+left+unit(a.combo));
+ if(a.prev===label&&a.near===near)return;
+ a.prev=label;a.near=near;
+ $('goalHud').classList.toggle('passed',a.hit);
+ $('goalText').textContent=label;
+ $('goalBar').style.width=Math.min(100,100*value/a.need)+'%';
+ $('goalRoom').textContent=near?'🎫 ゲット！':'🎫 '+a.room.name;
+}
+function settleTrip(kind,n){
+ const a=R.goal,win=runValue()>=a.need,room=R.clubs[a.room.id].done;
+ a.hit=win;
+ const plus=1+Number(win)+Number(room);
+ SV.wins+=Number(win);SV.visits+=Number(room);SV.tickets+=plus;
+ const day=new Date();
+ SV.stamps.push({k:kind,s:R.sticker||'',sc:R.total,cb:R.maxCombo,pair:!!R.senpai,d:(day.getMonth()+1)+'/'+day.getDate()});
+ const list=scores().sort(orderScore),cup=list.filter(e=>cupOf(e.n)===cupOf(n));
+ R.rankPos=list.findIndex(e=>e.n===n)+1;
+ R.cupPos=cup.findIndex(e=>e.n===n)+1;
+ R.cupWinner=cup[0];
+ R.emptyPos=kind==='e'?list.filter(e=>e.k==='e').findIndex(e=>e.n===n)+1:0;
+ SV.rank=list.slice(0,50);
+ const s=Math.floor(SV.tickets/FARE);
+ R.trip={room,plus,reached:s>Math.floor((SV.tickets-plus)/FARE)?station(s):'',cars:CARS.filter((c,j)=>!R.beforeCars[j]&&unlocked(j))};
+}
+function tripReport(n,newBest){
+ $('rConfetti').innerHTML='';
+ const a=R.goal,t=R.trip,cup=cupOf(n),lead=n%10===0;
+ let headline=n%50===0?'🏅 '+n+'かい きねん！':newBest&&n>1?'👑 じこベスト ＋'+(R.total-R.oldBest)+'てん！':R.emptyPos===1&&n>1?'📭 からっぽ 1い！':a.hit?'🏁 きろくを こえた！':t.reached?'🚉 '+t.reached+'に とうちゃく！':'🎫 きっぷを もらったよ！';
+ if(n===1)headline='🎉 はじめの いっぽ！';
+ $('rHonors').innerHTML='<div class="rHonorsTitle">'+headline+'</div>'+
+ '<div class="rDigits"><span>にこにこ<b>'+R.total+'<small>てん</small></b></span><span>ぜんぶ<b>'+R.rankPos+'<small>い / '+n+'</small></b></span><span>だい'+cup+'カップ<b>'+R.cupPos+'<small>い</small></b></span></div>'+
+ '<div class="brief">'+(a.n?a.n+'かいめに ちょうせん':'はじめての もくひょう')+'　'+runValue()+' / '+a.need+unit(a.combo)+(a.hit?'　✓':'　あと '+(a.need-runValue()))+'</div>'+
+ '<div class="brief">🎫 ＋'+t.plus+'まい　ゴール'+(a.hit?'・きろく':'')+(t.room?'・'+a.room.name:'')+'</div>'+
+ (lead?'<div class="news">🏆 カップ けっか　'+R.cupWinner.n+'かいめが 1い！ '+R.cupWinner.sc+'てん</div>':'')+
+ (t.reached?'<div class="news">🚉 '+t.reached+'に とうちゃく！</div>':'')+
+ t.cars.map(c=>'<div class="news">NEW！ '+c[0]+'が つかえるよ！</div>').join('');
+ $('tripResult').innerHTML=journey();
+ $('rReport').open=false;
+ $('rNo').textContent=n+'かいめ　'+CARS[a.car][0];
+ $('bRival').textContent='🏁 '+n+'かいめの '+R.total+'てんに ちょうせん';
+ if(newBest||lead||t.cars.length||n%50===0){celebrate('rConfetti');SFX.fanfare(n%50===0?'g':'n');}
+ else if(t.reached||a.hit)SFX.good();
+}
+function celebrate(id){
+ $(id).innerHTML=Array.from({length:32},(_,i)=>'<i style="left:'+((i*31)%100)+'%;background:'+hex(bands[i%6])+';animation-delay:'+((i*17)%11)/20+'s"></i>').join('');
+}
+
 const MEDAL=['🥇','🥈','🥉'];
-function rankRow(e,i,me){const kk=e.k==='e'?'📭 からっぽ':e.k==='r'?'🌈 にじいろの てがみ':e.k==='g'?'✨ きんの てがみ':'✉️ てがみ';
- return`<div class="rk${me?' me':''}"><span class="no">${i<3?MEDAL[i]:(i+1)+'い'}</span><span class="info">${e.n}かいめ${e.d?'（'+e.d+'）':''}<br>${kk}${e.cb?'・コンボ '+e.cb:''}${e.s?'・🤝せんぱい':''}</span><span class="sc">${e.sc}</span></div>`;}
-function openRank(after){const L=SV.rank,me=after&&R?R.rankPos:0;let h=L.slice(0,10).map((e,i)=>rankRow(e,i,me===i+1)).join('');
- if(!L.length)h='<div class="rk sep">まだ きろくが ないよ。あそんで みよう！</div>';
- if(me>10){h+='<div class="rk sep">…</div>'+rankRow(L[me-1],me-1,true);}
- if(after&&R&&!me)h+=`<div class="rk sep">こんかいは ${R.total}てん。ランキング がい だったよ</div>`;
- $('rkList').innerHTML=h;
- $('rkSub').textContent=after&&me?(me===1?'🎉 しんきろく！ 1い！':me<=10?`${me}いに ランクイン！`:`こんかいは ${me}い`):'いままでの にこにこ ポイント';
- ['rkAfter','rkAfter2'].forEach(id=>$(id).style.display=after?'':'none');$('rkClose').style.display=after?'none':'';
+let ranking;
+function openRank(after){
+ $('podConfetti').innerHTML='';
+ const n=SV.plays;
+ ranking={after,all:scores(),mode:'all',cup:cupOf(n),page:0,pick:null};
+ drawRanking();
  $('result').classList.remove('on');$('rank').classList.add('on');$('rank').querySelector('.board').scrollTop=0;
- if(after&&me){if(me===1){SFX.fanfare('g');speak('しんきろく！ いちい！',{pitch:1.35});}else if(me<=10){SFX.good();speak(me+'いに ランクイン！',{pitch:1.35});}}}
+ if(after&&R){
+  const m=R.rankPos;
+  if(m<=3||R.cupPos===1||R.emptyPos===1){celebrate('podConfetti');SFX.sticker();}
+  speak(m===1?'いままでで いちばん！ おめでとう！':R.cupPos===1?'こんかいの カップで いちい！':m+'い！ つぎは どの きろくに ちょうせん する？');
+ }
+}
+function drawRanking(){
+ const a=ranking,mode=a.mode,cup=mode==='cup',combo=mode==='combo',U=unit(combo);
+ const list=a.all.filter(e=>cup?cupOf(e.n)===a.cup:combo?e.cb!=null:mode==='empty'?e.k==='e':true)
+ .sort(combo?(x,y)=>y.cb-x.cb||x.n-y.n:orderScore);
+ const me=list.findIndex(e=>e.n===SV.plays),size=10,last=Math.max(0,Math.ceil(list.length/size)-1);
+ a.page=clamp(a.page,0,last);
+ const start=a.page*size;
+ const value=e=>recValue(e,combo);
+ const name=mode==='empty'?'📭 からっぽ':combo?'🔥 コンボ':cup?'だい '+a.cup+' カップ':'🏆 ぜんぶ';
+ const tabs=[['all','ぜんぶ'],['cup','10かいカップ'],['empty','からっぽ'],['combo','コンボ']];
+ $('rkTabs').innerHTML=tabs.map(([key,label])=>'<button data-mode="'+key+'" aria-pressed="'+(mode===key)+'">'+label+'</button>').join('');
+ $('rkSub').textContent=me>=0?'さいしん '+SV.plays+'かいめ　'+(me+1)+'い / '+list.length+'かい':name+'　'+list.length+'かい';
+ $('cups').hidden=!cup;
+ $('cupTitle').textContent='だい '+a.cup+' カップ　'+(a.cup*10-9)+'〜'+a.cup*10+'かいめ';
+ $('cupBack').disabled=a.cup<=1;$('cupNext').disabled=a.cup>=cupOf(SV.plays);
+ $('podium').innerHTML=[1,0,2].map(i=>{
+  const e=list[i];
+  return e?'<button class="pod p'+i+(me===i?' mine':'')+'" data-race="'+e.n+'"><span>'+MEDAL[i]+'</span><strong>'+value(e)+'</strong><small>'+e.n+'かいめ</small></button>':'<span></span>';
+ }).join('');
+ $('podium').hidden=!list.length;
+ $('rkNote').textContent=combo?'コンボが のこっている かいの じゅんいだよ。':cup?'10かいずつの たいかい！　'+list.length+' / 10 かい':mode==='empty'?'てがみが なかった ときだけの じゅんいだよ。':'おなじ てんなら、さきに とった ほうが うえだよ。';
+ const row=(e,i)=>{
+  const mail=({e:'📭 からっぽ',n:'✉️ てがみ',r:'🌈 にじ',g:'✨ きん'})[e.k]||'';
+  const date=/^\d{1,2}\/\d{1,2}$/.test(e.d)?'（'+e.d+'）':'';
+  return '<button class="rk'+(i===me?' me':'')+'" data-race="'+e.n+'"><span class="no">'+(i<3?MEDAL[i]:(i+1)+'い')+'</span><span class="info"><b>'+e.n+'かいめ</b>'+date+'<br>'+mail+(combo?'・'+e.sc+'てん':e.cb?'・'+e.cb+'コンボ':'')+(e.s?' 🤝':'')+'</span><span class="sc">'+value(e)+' <small>▶</small></span></button>';
+ };
+ let html=list.slice(start,start+size).map((e,i)=>row(e,i+start)).join('');
+ if(me>=0&&(me<start||me>=start+size))html='<div class="pinned">'+row(list[me],me)+'</div>'+html;
+ $('rkList').innerHTML=html||'<div class="rk sep">まだ きろくが ないよ</div>';
+ $('rkPages').hidden=last===0;
+ $('rkPrev').disabled=!start;$('rkNext').disabled=a.page>=last;$('rkPage').textContent=(a.page+1)+' / '+(last+1);
+ $('rkCloseBtn').textContent=a.after?'けっかへ':'とじる';
+ $('rkAgain').hidden=!a.after;
+ if(!a.pick&&list.length){
+  const k=me>0?me-1:0;
+  a.pick=list[k];
+ }
+ const target=a.pick;
+ $('raceBox').hidden=!target;
+ if(target){
+  const goal=value(target)+1;
+  $('raceText').textContent=target.n+'かいめの '+value(target)+U+'を こえよう！';
+  $('raceStart').textContent=goal+U+'に ちょうせん ▶';
+  $('raceTip').textContent='すきな きろくを タップして えらぼう';
+ }
+}
+function rankAction(event){
+ const el=event.target.closest('button');
+ if(!el)return;
+ const a=ranking,d=el.dataset;
+ if(d.race){
+  a.pick=a.all.find(e=>e.n===Number(d.race));SFX.tick();
+ }else if(d.mode){a.mode=d.mode;a.page=0;a.pick=null;SFX.tick();}
+ else if(el.id==='rkPrev'||el.id==='rkNext')a.page+=el.id==='rkPrev'?-1:1;
+ else if(el.id==='cupBack'||el.id==='cupNext'){a.cup+=el.id==='cupBack'?-1:1;a.page=0;a.pick=null;}
+ else return;
+ drawRanking();$('rank').querySelector('.board').scrollTop=0;
+}
+function closeRank(){
+ $('rank').classList.remove('on');
+ if(ranking.after)$('result').classList.add('on');
+}
 
 /* ============ タイトル・スタンプ・シール ============ */
 function refreshTitle(){
+ railTitle();
  const ns=STK.filter(s=>SV.stk[s.id]).length;
  $('tStats').innerHTML=SV.plays?`<b>いった ${SV.plays}かい</b><b>てがみ ${SV.letters}つう</b><b>シール ${ns}/${STK.length}</b><b>さいこう ${SV.bestCombo}コンボ</b><b>じこベスト ${SV.bestScore}</b>`:'';
  $('tBadge').classList.toggle('on',!!SV.title50);$('tVer').textContent='ver '+VERSIONS[0].v;
@@ -1981,7 +2350,7 @@ function openBook(){const ns=STK.filter(s=>SV.stk[s.id]).length;$('bkCount').tex
  $('book').classList.add('on');}
 function renderLog(){$('logList').innerHTML=VERSIONS.map(x=>`<div class="lv"><b>ver ${x.v}</b><small>${x.d}</small><ul>${x.n.map(t=>`<li>${t}</li>`).join('')}</ul></div>`).join('');}
 function goTitle(){clearRun();R=null;state='title';paused=false;document.body.classList.remove('play');setControls(false);document.querySelectorAll('.ov').forEach(o=>o.classList.remove('on'));refreshTitle();$('title').classList.add('on');hush();}
-function pauseGame(){if(state!=='play'||paused||!R||R.phase==='end')return;paused=true;IN.dashBtn=IN.kdash=false;IN.stickId=null;IN.mx=IN.my=0;stickReset();hush();refreshTitle();$('pause').classList.add('on');}
+function pauseGame(){if(state!=='play'||paused||!R||R.phase==='end')return;paused=true;IN.dashBtn=IN.kdash=false;IN.stickId=null;IN.mx=IN.my=0;stickReset();hush();refreshTitle();$('pausedGoal').textContent='🏁 '+R.goal.need+unit(R.goal.combo)+' に ちょうせん！　🎫 '+R.goal.room.name+' を クリアしよう';$('pause').classList.add('on');}
 function resumeGame(){paused=false;$('pause').classList.remove('on');}
 
 /* ============ そうさ ============ */
@@ -2001,11 +2370,11 @@ function holdBtn(el,down,up){el.addEventListener('pointerdown',e=>{e.preventDefa
  const u=()=>{if(!el.classList.contains('down'))return;el.classList.remove('down');up&&up();};el.addEventListener('pointerup',u);el.addEventListener('pointercancel',u);el.addEventListener('lostpointercapture',u);}
 holdBtn($('bJump'),jump);holdBtn($('bTap'),postTap);holdBtn($('bGreet'),greet);holdBtn($('bOpen'),tryOpen);
 holdBtn($('bDash'),()=>{IN.dashBtn=true;},()=>{IN.dashBtn=false;});
-addEventListener('keydown',e=>{const k=(e.key||'').toLowerCase();if(CHO.on){const d=parseInt(k,10);if(d>=1&&d<=CHO.n)pickChoice(d-1);e.preventDefault();return;}if(e.repeat&&k!=='shift'){IN.keys[k]=true;return;}
+addEventListener('keydown',e=>{const k=(e.key||'').toLowerCase();if((k==='enter'||k===' ')&&e.target&&e.target.closest&&e.target.closest('.ov.on button,.ov.on summary'))return;if(CHO.on){const d=parseInt(k,10);if(d>=1&&d<=CHO.n)pickChoice(d-1);e.preventDefault();return;}if(e.repeat&&k!=='shift'){IN.keys[k]=true;return;}
  if(k===' '||k==='spacebar'){e.preventDefault();audioOn();if(DLG.on&&!paused){if(performance.now()>DLG.lock)nextLine();}else if(R&&R.phase==='post')postTap();else jump();}
  else if(k==='shift')IN.kdash=true;
  else if(k==='h')greet();
- else if(k==='e'||k==='enter'){audioOn();if(DLG.on&&!paused){if(performance.now()>DLG.lock)nextLine();}else if(state==='title'&&k==='enter'&&$('title').classList.contains('on'))startRun();else if(R&&R.phase==='post')postTap();else tryOpen();}
+ else if(k==='e'||k==='enter'){audioOn();if(DLG.on&&!paused){if(performance.now()>DLG.lock)nextLine();}else if(state==='title'&&k==='enter'&&$('title').classList.contains('on')&&!document.querySelector('.ov.on:not(#title)'))startRun();else if(R&&R.phase==='post')postTap();else tryOpen();}
  else if(k==='escape'){if(paused)resumeGame();else pauseGame();}
  IN.keys[k]=true;});
 addEventListener('keyup',e=>{const k=(e.key||'').toLowerCase();if(k==='shift')IN.kdash=false;IN.keys[k]=false;});
@@ -2017,9 +2386,15 @@ document.addEventListener('contextmenu',e=>e.preventDefault());
 document.addEventListener('visibilitychange',()=>{if(document.hidden){pauseGame();hush();}});
 
 const click=(id,fn)=>$(id).addEventListener('click',e=>{audioOn();fn(e);});
-click('bStart',startRun);click('bAgain',startRun);click('bAgain2',startRun);click('bToRank',()=>openRank(true));click('bRank',()=>openRank(false));click('bRCard2',()=>openCard(true));click('bRTitle2',goTitle);
+click('bStart',()=>startRun());click('bAgain',()=>startRun());click('rkAgain',()=>startRun());click('bToRank',()=>openRank(true));click('bRank',()=>openRank(false));click('bRCard2',()=>openCard(true));click('bRTitle2',goTitle);
+click('rkCloseBtn',closeRank);
+click('rank',rankAction);
+click('raceStart',()=>{if(ranking.pick)startRun({...ranking.pick,combo:ranking.mode==='combo'});});
+click('bRival',()=>startRun({n:SV.plays,sc:R.total}));
+click('tLine',openDepot);click('tripResult',openDepot);
+click('railFleet',e=>{const b=e.target.closest('[data-car]');if(b)selectCar(Number(b.dataset.car));});
 click('bCard',()=>openCard(false));click('bRCard',()=>openCard(true));click('bBook',openBook);click('bHow',()=>$('how').classList.add('on'));click('bLog',()=>{renderLog();$('log').classList.add('on');});
-click('bRTitle',goTitle);click('bQuit',goTitle);click('bRetry',()=>{resumeGame();startRun();});click('bResume',resumeGame);click('bPause',pauseGame);
+click('bRTitle',goTitle);click('bQuit',goTitle);click('bRetry',()=>{const a=R.goal;resumeGame();startRun({n:a.n,combo:a.combo,sc:a.need-1,cb:a.need-1});});click('bResume',resumeGame);click('bPause',pauseGame);
 click('cPrev',()=>{if(cardPage>0){cardPage--;renderCard();}});click('cNext',()=>{const pages=Math.max(1,Math.ceil(SV.stamps.length/50));if(cardPage<pages-1){cardPage++;renderCard();}});
 click('bHomeX',()=>{SV.homeHint=true;persist();refreshTitle();});
 const tgV=()=>{SV.voice=!SV.voice;persist();refreshTitle();if(SV.voice)speak('こえ、オン',{pitch:1.2});else hush();};
