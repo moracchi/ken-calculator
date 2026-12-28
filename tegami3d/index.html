@@ -357,6 +357,7 @@ const persist=()=>{try{localStorage.setItem(KEY,JSON.stringify(SV));}catch(e){}}
 /* ============ データ ============ */
 /* こうしん りれき（あたらしい じゅん） */
 const VERSIONS=[
+ {v:'1.8.1',d:'2026/12/29',n:['7くみの でんしゃが よく みえるように なったよ！']},
  {v:'1.8',d:'2026/12/29',n:['8つの へやが ひらいたよ！ にじの ドアは ラッキー！','7くみで 九九に ちょうせん！ きいろい でんしゃが はしるよ','ともだちとは あいさつと ハイタッチ！','てがみが すこし でやすく なったよ']},
  {v:'1.7',d:'2026/12/10',n:['「すずのま」の よみあげを なおした','チャイム チャレンジ（50びょう）を なくした','きくつぎせんぱいの なぞなぞ（せいかいで +5）']},
  {v:'1.6.1',d:'2026/12/6',n:['きくつぎせんぱいが まいかい いっしょに くるように']},
@@ -1146,14 +1147,28 @@ function setupClubs(){
    q.update=()=>{
     for(const o of options){
      o.sign.lookAt(P.x,o.sign.position.y,P.z);
+     o.sign.scale.setScalar(clamp(Math.hypot(P.x-o.sign.position.x,P.z-o.z)/2.6,.32,1));
      if(o.tried||!near(o.x,o.z,.9))continue;
      if(o.num!==ans){
-      o.tried=true;o.sign.material.opacity=.35;o.sign.material.transparent=true;o.ring.visible=false;
+      o.tried=true;o.sign.visible=o.ring.visible=false;
       q.targets=q.targets.filter(t=>t!==o);kenSay(o.num<ans?'もっと おおきいよ！':'もっと ちいさいよ！');SFX.tick();continue;
      }
+     for(const item of options){item.sign.visible=false;item.ring.visible=item===o;}
      o.ring.material=clubPaint[3];win();
      if(rail){
-      SFX.turn();tween(3,k=>{train.position.z=z-7*k;});
+      // どちらの入り口から来ても、列車が進む先を見渡せるようにする。
+      const dir=Math.cos(P.yaw)>0?-1:1,look=IN.lastLook,from=P.yaw,pitch=P.pitch;
+      const angle=Math.atan2(P.x+9.6,P.z-z-dir*2.6);let follow=true;
+      train.rotation.y=dir>0?Math.PI:0;
+      SFX.turn();
+      tween(3.6,(k,t)=>{
+       train.position.z=z+dir*7.6*k;
+       if(R.inside!==id||P.lock||IN.lookId!==null||IN.lastLook!==look)follow=false;
+       if(!follow||t>.24)return;
+       const pan=ease(Math.min(1,t/.2));
+       P.yaw=from+wrapA(angle-from)*pan;
+       P.pitch=lerp(pitch,-.08,pan);
+      });
      }else{
       const star=clubMesh(g,ENV_GEO.g,MAT,-7.34,1.06,o.z);star.rotation.y=Math.PI/2;
       tween(.7,k=>{star.position.y=1.06+k*1.14;star.scale.setScalar(1+k);});
