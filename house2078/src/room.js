@@ -1,6 +1,6 @@
 // 部屋：壁・床・天井・照明・カウンター・窓・ドア・トイレの箱
 import { THREE, scene, M, T, mat, glow, box, cyl, ball, plane, tube, group, bake, keep, mesh, boxUV, canvasTex, text, rr, sketch, V3, patch, U } from './core.js';
-export const R = { x0: -1.9, x1: 2.02, z0: 0, z1: 4.6, h: 2.42 };
+export const R = { x0: -2.56, x1: 2.02, z0: 0, z1: 5.1, h: 2.42 };
 export const toilet = group(); scene.add(toilet);
 export const TO = { x0: .84, x1: 2.12, z0: -2.0, z1: -.12, h: 2.3 };   // トイレ
 export const DOOR = { x: 1.36, w: .87, h: 2.0 };
@@ -29,36 +29,39 @@ const st = group(), WS = 1.35;
   st.add(box(W, .085, .05, M.trim, cx, 2.30, R.z1 - .025, { r: .008 }));
   for (const x of [R.x0 + .025, R.x1 - .025]) st.add(box(.05, .085, D, M.trim, x, 2.30, cz, { r: .008, rot: true }));
   for (const x of [R.x0 + .012, R.x1 - .012]) st.add(box(.024, .09, D, M.trim, x, .045, cz, { rot: true }));
-  st.add(box(W, .09, .024, M.trim, cx, .045, R.z1 - .012), box(DOOR.x - DOOR.w / 2 - .78, .09, .024, M.trim, (DOOR.x - DOOR.w / 2 + .78) / 2, .045, .012));
-  for (const x of [-1.45, -.42, .62, 1.62]) st.add(box(.09, .1, D, M.trim, x, 2.375, cz, { r: .006, rot: true }));
+  st.add(box(W, .09, .024, M.trim, cx, .045, R.z1 - .012), box(DOOR.x - DOOR.w / 2 - R.x0, .09, .024, M.trim, (DOOR.x - DOOR.w / 2 + R.x0) / 2, .045, .012), box(R.x1 - (DOOR.x + DOOR.w / 2), .09, .024, M.trim, (R.x1 + DOOR.x + DOOR.w / 2) / 2, .045, .012));
+  for (const x of [-2.28, -1.45, -.42, .62, 1.62]) st.add(box(.09, .1, D, M.trim, x, 2.375, cz, { r: .006, rot: true }));
   // 壁の細いみぞ（板のつぎ目）
-  const seam = mat(0x3a1a0c, { roughness: .9 }); for (const x of [-1.0, .42]) st.add(box(.004, 2.2, .002, seam, x, 1.2, .001, { r: 0 }));
-  for (const z of [1.1, 2.3, 3.5]) for (const s of [R.x0 + .001, R.x1 - .001]) st.add(box(.002, 2.2, .004, seam, s, 1.2, z, { r: 0 }));
-  for (const x of [-.7, .5]) st.add(box(.004, 2.2, .002, seam, x, 1.2, R.z1 - .001, { r: 0 }));
+  const seam = mat(0x3a1a0c, { roughness: .9 }); for (const x of [-2.0, -1.0, .42]) st.add(box(.004, 2.2, .002, seam, x, 1.2, .001, { r: 0 }));
+  for (const z of [1.1, 2.3, 3.5, 4.4]) for (const s of [R.x0 + .001, R.x1 - .001]) st.add(box(.002, 2.2, .004, seam, s, 1.2, z, { r: 0 }));
+  for (const x of [-1.6, -.6, .5]) st.add(box(.004, 2.2, .002, seam, x, 1.2, R.z1 - .001, { r: 0 }));
   surf(W + .2, .1, D + .2, cx, -.05, cz, 'floor');
   surf(.1, R.h, D, R.x0 - .05, R.h / 2, cz, 'wall'); surf(.1, R.h, D, R.x1 + .05, R.h / 2, cz, 'wall'); surf(W, R.h, .1, cx, R.h / 2, R.z1 + .05, 'wall'); surf(W, .1, D, cx, R.h + .05, cz, 'ceil');
   const dl = DOOR.x - DOOR.w / 2, wl = WIN.x - WIN.w / 2, wr = WIN.x + WIN.w / 2, wb = WIN.y - WIN.h / 2, wt = WIN.y + WIN.h / 2;
   const fw = (x0, x1, y0, y1) => surf(x1 - x0, y1 - y0, .1, (x0 + x1) / 2, (y0 + y1) / 2, -.05, 'wall');
   fw(R.x0, wl, 0, R.h); fw(wl, wr, wt, R.h); fw(wl, wr, 0, wb); fw(wr, dl, 0, R.h); fw(dl, DOOR.x + DOOR.w / 2, DOOR.h, R.h); fw(DOOR.x + DOOR.w / 2, R.x1, 0, R.h);
 }
-/* カウンター（つくえ） */
-export const C = { x1: .83, d: .56, top: .92 };
+/* カウンター（つくえ：窓との間に 通れるすき間をあける） */
+export const C = { x0: -1.9, x1: .83, z0: .70, d: .56, z1: 1.26, top: .92 };
 {
-  const L = R.x0, x1 = C.x1, d = C.d, top = C.top;
-  // 天板：右の手前のかどは丸い
-  const s = new THREE.Shape(), r = .07; s.moveTo(L, 0); s.lineTo(x1, 0); s.lineTo(x1, d - r); s.quadraticCurveTo(x1, d, x1 - r, d); s.lineTo(L, d);
+  const L = C.x0, x1 = C.x1, z0 = C.z0, d = C.d, z1 = C.z1, top = C.top;
+  // 天板：手前の左右のかどを丸くして、まわりを歩きやすくする
+  const s = new THREE.Shape(), r = .07, rl = .045;
+  s.moveTo(L, 0); s.lineTo(x1, 0); s.lineTo(x1, d - r); s.quadraticCurveTo(x1, d, x1 - r, d); s.lineTo(L + rl, d); s.quadraticCurveTo(L, d, L, d - rl); s.closePath();
   const g = new THREE.ExtrudeGeometry(s, { depth: .034, bevelEnabled: true, bevelSize: .008, bevelThickness: .006, bevelSegments: 3, curveSegments: 8 });
-  g.rotateX(Math.PI / 2); g.translate(0, top - .006, 0); g.computeVertexNormals(); boxUV(g, .75, false, .2, .1); const tp = mesh(g, M.desk); st.add(tp);
-  st.add(box(x1 - L, .055, .02, M.trim, (L + x1) / 2, top + .027, .01, { r: .004 }));           // 奥の立ち上がり
-  const f = d - .03, by = .07, ty = top - .04;
-  st.add(box(x1 - L - .03, by, f, M.post, (L + x1 - .03) / 2, by / 2, f / 2, { rot: true }));
-  const post = (a, b) => st.add(box(b - a, ty - by, f, M.post, (a + b) / 2, (ty + by) / 2, f / 2));
-  post(-1.4, -1.318); post(-.745, -.727); post(.58, x1 - .02); st.add(box(.016, ty - by, f, M.post, -.005, (ty + by) / 2, f / 2 - .002));
-  st.add(box(.7, .018, f, M.trim, -.37, .5, f / 2), box(.57, .018, f, M.trim, .29, .5, f / 2), box(1.3, .02, f, M.trim, -.07, ty - .008, f / 2 - .004));
-  st.add(box(x1 - L - .06, ty - by, .015, M.dark, (L + x1) / 2, (ty + by) / 2, .02, { r: 0 }));          // 背板
-  st.add(box(.02, ty - by, f, M.post, L + .01, (ty + by) / 2, f / 2));
-  surf(x1 - L, .1, d, (L + x1) / 2, top - .05, d / 2, 'desk'); surf(.56, .06, f, -1.03, .04, f / 2, 'niche');
-  solid(L, x1 + .01, 0, d + .02, top);
+  g.rotateX(Math.PI / 2); g.translate(0, top - .006, z0); g.computeVertexNormals(); boxUV(g, .75, false, .2, .1); const tp = mesh(g, M.desk); st.add(tp);
+  st.add(box(x1 - L, .032, .018, M.trim, (L + x1) / 2, top + .016, z0 + .01, { r: .004 }));           // 奥の立ち上がり
+  const f = d - .03, by = .07, ty = top - .04, zf = z0 + f / 2;
+  st.add(box(x1 - L - .03, by, f, M.post, (L + x1 - .03) / 2, by / 2, zf, { rot: true }));
+  const post = (a, b) => st.add(box(b - a, ty - by, f, M.post, (a + b) / 2, (ty + by) / 2, zf));
+  post(-1.4, -1.318); post(-.745, -.727); post(.58, x1 - .02); st.add(box(.016, ty - by, f, M.post, -.005, (ty + by) / 2, zf - .002));
+  st.add(box(.7, .018, f, M.trim, -.37, .5, zf), box(.57, .018, f, M.trim, .29, .5, zf), box(1.3, .02, f, M.trim, -.07, ty - .008, zf - .004));
+  // 後ろから見ても きれいな木目の背板＋内側の暗い板
+  st.add(box(x1 - L - .02, ty - by, .02, M.desk, (L + x1) / 2, (ty + by) / 2, z0 + .012, { r: .003, s: .8 }));
+  st.add(box(x1 - L - .06, ty - by, .012, M.dark, (L + x1) / 2, (ty + by) / 2, z0 + .026, { r: 0 }));
+  st.add(box(.024, ty - by, f, M.post, L + .012, (ty + by) / 2, zf));
+  surf(x1 - L, .1, d, (L + x1) / 2, top - .05, z0 + d / 2, 'desk'); surf(.56, .06, f, -1.03, .04, zf, 'niche');
+  solid(L, x1 + .01, z0, z1 + .02, top);
 }
 /* 窓 */
 export const glass = new THREE.MeshBasicMaterial({ color: 0x9cc4ff, transparent: true, opacity: .045, depthWrite: false });
@@ -72,12 +75,12 @@ export const glass = new THREE.MeshBasicMaterial({ color: 0x9cc4ff, transparent:
 }
 /* 照明 */
 const bulbM = glow(0xfff0d0); export const lights = {}; export const lampMats = [bulbM];
-for (const [x, z] of [[-1.08, .42], [.35, .42], [.1, 2.2], [.1, 3.6]]) { st.add(cyl(.1, .1, .014, M.metal, x, 2.415, z)); const e = keep(cyl(.078, .078, .012, bulbM, x, 2.408, z)); room.add(e); }
+for (const [x, z] of [[-1.12, .75], [.35, .75], [-.15, 2.5], [-.15, 4.15]]) { st.add(cyl(.1, .1, .014, M.metal, x, 2.415, z)); const e = keep(cyl(.078, .078, .012, bulbM, x, 2.408, z)); room.add(e); }
 {
   // 灯りの「置き場所と強さ」だけを持つ（計算は core.js の軽い照明）
   const p = (c, i, d, x, y, z, k = 1.7) => ({ color: new THREE.Color(c), intensity: i, distance: d, decay: k, position: V3(x, y, z) });
   lights.hemi = { color: new THREE.Color(0xfff0dd), ground: new THREE.Color(0x7a5a40), intensity: .8 };
-  lights.main = p(0xffe8d0, 15, 8, .15, 2.36, 2.3, 1.6); lights.a = p(0xffd2a4, 1.3, 3.4, -1.08, 2.22, .42); lights.b = p(0xffd2a4, 1.4, 3.4, .35, 2.22, .46); lights.back = p(0xffe0bf, 2.4, 4.5, .1, 2.1, 3.7);
+  lights.main = p(0xffe8d0, 15, 8.5, -.05, 2.36, 2.55, 1.6); lights.a = p(0xffd2a4, 1.45, 3.8, -1.12, 2.22, .75); lights.b = p(0xffd2a4, 1.45, 3.8, .35, 2.22, .78); lights.back = p(0xffe0bf, 2.4, 4.8, -.15, 2.1, 4.2);
   lights.win = p(0xbfd9ff, 0, 5, WIN.x - .03, 1.62, .5, 1.6); lights.toilet = p(0xfff2dd, 0, 3.4, 1.48, 2.0, -1.0); lights.list = [lights.main, lights.a, lights.b, lights.back, lights.win, lights.toilet];
 }
 /* ドア（右がわに ちょうつがい） */
@@ -111,12 +114,16 @@ const aoT = canvasTex(8, 128, (g, w, h) => { const l = g.createLinearGradient(0,
 export const aoM = patch(new THREE.MeshBasicMaterial({ map: aoT, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1 }), 'ao');
 function ao(w, h, x, y, z, rx, ry, rz) { const m = plane(w, h, aoM, x, y, z); m.rotation.set(rx, ry, rz, 'YXZ'); st.add(m); }
 {
-  const cz = R.z1 / 2, D = R.z1, cx = (R.x0 + R.x1) / 2, W = R.x1 - R.x0;
+  const cz = R.z1 / 2, D = R.z1, cx = (R.x0 + R.x1) / 2, W = R.x1 - R.x0, dl = DOOR.x - DOOR.w / 2;
   ao(D, .35, R.x0 + .175, .002, cz, -Math.PI / 2, Math.PI / 2, 0); ao(D, .35, R.x1 - .175, .002, cz, -Math.PI / 2, -Math.PI / 2, 0); ao(W, .35, cx, .002, D - .175, -Math.PI / 2, Math.PI, 0);
-  ao(C.x1 - R.x0, .4, (C.x1 + R.x0) / 2, .002, C.d + .19, -Math.PI / 2, 0, 0);
+  ao(dl - R.x0, .32, (R.x0 + dl) / 2, .002, .16, -Math.PI / 2, 0, 0);
+  ao(C.x1 - C.x0, .38, (C.x1 + C.x0) / 2, .002, C.z1 + .18, -Math.PI / 2, 0, 0);
+  ao(C.x1 - C.x0, .28, (C.x1 + C.x0) / 2, .002, C.z0 - .14, -Math.PI / 2, Math.PI, 0);
+  ao(C.d, .24, C.x0 - .12, .002, C.z0 + C.d / 2, -Math.PI / 2, -Math.PI / 2, 0);
+  ao(C.d, .24, C.x1 + .12, .002, C.z0 + C.d / 2, -Math.PI / 2, Math.PI / 2, 0);
   ao(W, .3, cx, 2.105, .003, 0, 0, 0); ao(D, .3, R.x0 + .003, 2.105, cz, 0, Math.PI / 2, 0); ao(D, .3, R.x1 - .003, 2.105, cz, 0, -Math.PI / 2, 0); ao(W, .3, cx, 2.105, D - .003, 0, Math.PI, 0);
-  ao(C.x1 - R.x0, .12, (C.x1 + R.x0) / 2, C.top + .001, .08, -Math.PI / 2, 0, 0); ao(R.h, .25, R.x0 + .125, R.h / 2, .003, 0, 0, Math.PI / 2);
-  ao(.56, .3, -1.03, .73, .031, 0, 0, 0); ao(.56, .25, .29, .37, .031, 0, 0, 0);
+  ao(C.x1 - C.x0, .1, (C.x1 + C.x0) / 2, C.top + .001, C.z0 + .065, -Math.PI / 2, 0, 0); ao(R.h, .25, R.x0 + .125, R.h / 2, .003, 0, 0, Math.PI / 2);
+  ao(.56, .3, -1.03, .73, C.z0 + .035, 0, 0, 0); ao(.56, .25, .29, .37, C.z0 + .035, 0, 0, 0);
 }
 /* 物の下の まるい影 */
 const blT = canvasTex(64, 64, (g) => { const l = g.createRadialGradient(32, 32, 4, 32, 32, 32); l.addColorStop(0, 'rgba(15,5,0,.6)'); l.addColorStop(.55, 'rgba(15,5,0,.32)'); l.addColorStop(1, 'rgba(15,5,0,0)'); g.fillStyle = l; g.fillRect(0, 0, 64, 64); });

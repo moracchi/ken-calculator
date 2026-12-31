@@ -9,28 +9,65 @@ export function digit(n, h = .07, m = M.gold) {
   const w = h * .52, t = h * .15, g = group(), s = String(SEG[n]), H = (y) => g.add(box(w, t, t * 1.1, m, 0, y, 0, { r: t * .3, seg: 2 })), V = (x, y) => g.add(box(t, h / 2, t * 1.1, m, x, y, 0, { r: t * .3, seg: 2 })), X = w / 2 - t / 2;
   if (s.includes('a')) H(h - t / 2); if (s.includes('g')) H(h / 2); if (s.includes('d')) H(t / 2); if (s.includes('b')) V(X, h * .74); if (s.includes('c')) V(X, h * .26); if (s.includes('f')) V(-X, h * .74); if (s.includes('e')) V(-X, h * .26); return bake(g);
 }
-/* みどりん の かお */
-export const FACES = ['にこにこ', 'びっくり', 'ねむい', 'ウインク', 'わはは', 'むすっ', 'きらきら', 'ぺろり', 'うるうる', 'ドヤ', 'くるくる', 'ハート'];
+/* クリーパーの ドット柄＆かお */
+const CNOISE = [
+  1, 3, 2, 0, 4, 2, 3, 1,
+  3, 0, 4, 2, 1, 3, 0, 4,
+  2, 3, 1, 4, 2, 0, 3, 2,
+  4, 1, 2, 3, 0, 4, 1, 3,
+  0, 4, 1, 2, 3, 1, 4, 0,
+  2, 1, 4, 0, 2, 3, 2, 4,
+  3, 2, 0, 3, 4, 1, 0, 2,
+  1, 4, 2, 1, 0, 3, 4, 1,
+];
+function drawCreeperSkin(g, w, h, pal) {
+  const cw = w / 8, ch = h / 8;
+  for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
+    g.fillStyle = pal[CNOISE[r * 8 + c]];
+    g.fillRect(Math.floor(c * cw), Math.floor(r * ch), Math.ceil(cw), Math.ceil(ch));
+  }
+}
+export const FACES = ['クリーパー', 'びっくり', 'ねむい', 'ウインク', 'わはは', 'おこ', 'きらきら', 'ぺろり', 'うるうる', 'サングラス', 'シューッ…', 'ハート'];
 export function drawFace(g, w, h, id = 0, bg) {
-  g.clearRect(0, 0, w, h); if (bg) { g.fillStyle = bg; g.fillRect(0, 0, w, h); } g.save(); g.scale(w / 100, h / 100); g.lineCap = g.lineJoin = 'round'; const K = '#17331c';
-  const eye = (x, r = 13, px = 0, py = 0, pr = .55) => { g.fillStyle = '#fff'; g.beginPath(); g.arc(x, 42, r, 0, 7); g.fill(); g.fillStyle = K; g.beginPath(); g.arc(x + px, 42 + py, r * pr, 0, 7); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.arc(x + px - r * .18, 42 + py - r * .2, r * .17, 0, 7); g.fill(); };
-  const arc = (x, y, r, a, b, lw = 5, f) => { g.beginPath(); g.arc(x, y, r, a, b); if (f) { g.closePath(); g.fillStyle = f; g.fill(); } else { g.strokeStyle = K; g.lineWidth = lw; g.stroke(); } };
-  const L = 29, Rr = 71, line = (a, b, c, d, lw = 5) => { g.strokeStyle = K; g.lineWidth = lw; g.beginPath(); g.moveTo(a, b); g.lineTo(c, d); g.stroke(); };
-  g.fillStyle = 'rgba(255,140,150,.75)'; for (const x of [15, 85]) { g.beginPath(); g.ellipse(x, 60, 8, 5.5, 0, 0, 7); g.fill(); }
+  if (bg !== false) { g.clearRect(0, 0, w, h); if (bg) { g.fillStyle = bg; g.fillRect(0, 0, w, h); } }
+  const cw = w / 8, ch = h / 8, K = '#101410', K2 = '#202b20';
+  const px = (x, y, pw = 1, ph = 1, col = K) => { g.fillStyle = col; g.fillRect(Math.round(x * cw), Math.round(y * ch), Math.round(pw * cw), Math.round(ph * ch)); };
+  const p16 = (x, y, pw = 1, ph = 1, col = K) => { g.fillStyle = col; g.fillRect(Math.round(x * w / 16), Math.round(y * h / 16), Math.round(pw * w / 16), Math.round(ph * h / 16)); };
+  const mouth = () => { px(3, 4, 2, 1); px(2, 5, 4, 2); px(2, 7, 1, 1); px(5, 7, 1, 1); px(3, 5, 2, 1, K2); };
   switch (id) {
-    case 1: eye(L, 15, 0, 0, .35); eye(Rr, 15, 0, 0, .35); arc(50, 74, 8, 0, 7, 5, '#7a1f2b'); break;
-    case 2: arc(L, 40, 10, .2, 2.94); arc(Rr, 40, 10, .2, 2.94); arc(50, 70, 5, 0, 7, 4); g.fillStyle = '#17331c'; g.font = '800 15px ' + FONT; g.fillText('z', 82, 24); break;
-    case 3: eye(L); arc(Rr, 46, 10, 3.4, 6.03); arc(50, 62, 13, .3, 2.84); break;
-    case 4: arc(L, 46, 11, 3.3, 6.12); arc(Rr, 46, 11, 3.3, 6.12); arc(50, 62, 18, 0, Math.PI, 0, '#7a1f2b'); arc(50, 75, 8, 3.6, 5.8, 0, '#ff8a8a'); break;
-    case 5: eye(L, 12, 2, 2); eye(Rr, 12, -2, 2); line(17, 26, 39, 33); line(83, 26, 61, 33); arc(50, 82, 13, 3.8, 5.6); break;
-    case 6: for (const x of [L, Rr]) { g.fillStyle = '#ffd93b'; g.beginPath(); for (let i = 0; i < 10; i++) { const a = i * .628 - 1.57, r = i % 2 ? 7 : 16; g.lineTo(x + Math.cos(a) * r, 42 + Math.sin(a) * r); } g.fill(); } arc(50, 63, 14, 0, Math.PI, 0, '#7a1f2b'); break;
-    case 7: eye(L); eye(Rr); arc(50, 60, 13, .1, 3.04); g.fillStyle = '#ff7b88'; rr(g, 50, 70, 13, 14, 6); g.fill(); break;
-    case 8: eye(L, 15, 0, 3, .7); eye(Rr, 15, 0, 3, .7); g.fillStyle = '#8fd4ff'; for (const x of [20, 80]) { g.beginPath(); g.ellipse(x, 66, 4, 7, 0, 0, 7); g.fill(); } arc(50, 78, 8, 3.6, 5.8); break;
-    case 9: line(17, 40, 41, 40, 6); line(59, 40, 83, 40, 6); g.fillStyle = K; for (const x of [L + 3, Rr + 3]) arc(x, 41, 7, 0, 3.14, 0, K); arc(54, 60, 13, .1, 2.2); break;
-    case 10: for (const x of [L, Rr]) { g.strokeStyle = K; g.lineWidth = 4; g.beginPath(); for (let a = 0; a < 15; a += .3) g.lineTo(x + Math.cos(a) * a, 42 + Math.sin(a) * a); g.stroke(); } g.beginPath(); for (let x = 34; x <= 66; x += 2) g.lineTo(x, 72 + Math.sin(x * .6) * 3); g.stroke(); break;
-    case 11: for (const x of [L, Rr]) { g.fillStyle = '#ff4d74'; g.beginPath(); g.moveTo(x, 56); g.bezierCurveTo(x - 26, 38, x - 12, 22, x, 34); g.bezierCurveTo(x + 12, 22, x + 26, 38, x, 56); g.fill(); } arc(50, 62, 14, .2, 2.94); break;
-    default: eye(L); eye(Rr); arc(50, 58, 16, .25, 2.9);
-  } g.restore();
+    case 1: // びっくり
+      px(1, 1, 2, 3, '#fff'); px(5, 1, 2, 3, '#fff'); px(1.5, 2, 1, 1); px(5.5, 2, 1, 1);
+      px(3, 5, 2, 2); px(3.5, 5.5, 1, 1, '#5a1620'); break;
+    case 2: // ねむい
+      px(1, 3, 2, .7); px(5, 3, 2, .7); px(3, 5, 2, 1); px(2, 6, 4, 1);
+      p16(12, 1, 3, 1, '#1a381d'); p16(13, 2, 1, 1, '#1a381d'); p16(12, 3, 3, 1, '#1a381d'); break;
+    case 3: // ウインク
+      px(1, 2, 2, 2); px(5, 2.7, 2, .8); mouth(); break;
+    case 4: // わはは
+      px(1, 2, 2, 1); px(5, 2, 2, 1); px(2, 5, 4, 1); px(3, 6, 2, 1); px(3, 5, 2, 1, '#8c1d2c'); break;
+    case 5: // おこ
+      px(1, 1.5, 1, 1); px(2, 2, 1, 1); px(6, 1.5, 1, 1); px(5, 2, 1, 1);
+      px(1, 2.5, 2, 1.5); px(5, 2.5, 2, 1.5); px(1.5, 3, 1, .6, '#ff3a2a'); px(5.5, 3, 1, .6, '#ff3a2a'); mouth(); break;
+    case 6: // きらきら
+      for (const ex of [2, 10]) { p16(ex + 1, 3, 2, 6, '#ffe040'); p16(ex, 5, 4, 2, '#ffe040'); p16(ex + 1, 5, 2, 2, '#fff9c0'); }
+      px(3, 5, 2, 1); px(2, 6, 4, 1); break;
+    case 7: // ぺろり
+      px(1, 2, 2, 2); px(5, 2, 2, 2); px(2, 5, 4, 1.5); px(4, 6, 1.5, 1.5, '#ff6b82'); break;
+    case 8: // うるうる
+      px(1, 2, 2, 2); px(5, 2, 2, 2); p16(3, 5, 1, 1, '#fff'); p16(11, 5, 1, 1, '#fff');
+      p16(2, 8, 2, 3, '#7ad0ff'); p16(12, 8, 2, 3, '#7ad0ff'); mouth(); break;
+    case 9: // サングラス
+      px(0, 2, 8, .7); px(1, 2, 2.5, 2); px(4.5, 2, 2.5, 2); p16(3, 5, 1, 1, '#8fd8ff'); p16(10, 5, 1, 1, '#8fd8ff');
+      px(3, 5, 2, 1); px(5, 4.5, 1, 1); break;
+    case 10: // シューッ…（帯電・爆発寸前！）
+      g.fillStyle = 'rgba(255,255,255,.55)'; g.fillRect(0, 0, w, h);
+      px(1, 2, 2, 2); px(5, 2, 2, 2); mouth(); break;
+    case 11: // ハート
+      for (const ex of [1, 9]) { p16(ex + 1, 4, 2, 1, '#ff4575'); p16(ex + 4, 4, 2, 1, '#ff4575'); p16(ex, 5, 7, 2, '#ff4575'); p16(ex + 1, 7, 5, 1, '#ff4575'); p16(ex + 2, 8, 3, 1, '#ff4575'); p16(ex + 3, 9, 1, 1, '#ff4575'); }
+      mouth(); break;
+    default: // クラシック クリーパーのかお
+      px(1, 2, 2, 2); px(5, 2, 2, 2); mouth();
+  }
 }
 /* ===== 九九ひょう ===== */
 export function drawTable(g, W, H, a0, a1, title, hot) {
@@ -66,19 +103,51 @@ export const sw = group(); export const lever = group();
   for (const [r, z] of [[.046, .036], [.036, .046], [.026, .056]]) sw.add(cyl(r, r, .012, r === .036 ? M.metal : M.steel, .026, -.03, z).rotateX(Math.PI / 2)); bake(sw); sw.add(sketch(w, h, [672, 240, 905, 388], 0, 0, .0345), wallShade(w, h, .025));
   lever.add(cyl(.0125, .0175, .31, mat(0x2a211c, { roughness: .35, metalness: .5 }), 0, .155, 0), cyl(.0205, .0185, .095, M.red, 0, .345, 0), ball(.0205, M.red, 0, .392, 0), cyl(.0215, .0215, .008, M.steel, 0, .297, 0), ball(.022, M.steel, 0, 0, 0)); bake(lever); keep(lever); lever.position.set(.026, -.03, .064); lever.rotation.set(.13, 0, -.47); sw.add(lever); add(sw, .067, 1.783, 0);
 }
-/* ===== パソコン「けんと」 ===== */
+/* ===== ノートPC「けんと」 ===== */
 export const pc = group(); export let pcTex;
 {
-  const g = pc, sh = mat(0xb9ada0, { roughness: .32, metalness: .55 }); g.add(box(.33, .262, .15, sh, 0, .162, -.02, { r: .034, seg: 4 }), box(.306, .216, .02, M.black, 0, .175, .05, { r: .014, seg: 3 }), box(.11, .02, .1, M.black, 0, .022, .01), box(.17, .012, .13, M.black, 0, .006, 0, { r: .005 }), cyl(.005, .005, .002, M.metal, 0, .05, .0555).rotateX(Math.PI / 2));
-  for (const x of [.07, .085, .1]) g.add(box(.008, .004, .003, M.steel, x, .05, .0555)); g.add(tube([[-.13, .05, -.08], [-.2, .02, -.1], [-.26, .004, -.05], [-.36, .004, -.1]], .005, M.black)); bake(g);
-  pcTex = canvasTex(768, 512); g.add(keep(plane(.274, .183, glow(0xffffff, { map: pcTex, toneMapped: false }), 0, .176, .0607)), sketch(.32, .25, [26, 596, 178, 722], 0, .165, .064), blob(.44, .3)); add(g, -1.39, TOP, .25, .16);
+  const g = pc, sh = mat(0xc6c9cf, { roughness: .28, metalness: .65 }), dk = mat(0x23262c, { roughness: .42 }), keyM = mat(0x1b1d22, { roughness: .5 });
+  // 本体ベース（キーボード側）
+  g.add(box(.34, .015, .23, sh, 0, .0095, 0, { r: .0045, seg: 2 }));
+  for (const x of [-.14, .14]) for (const z of [-.09, .09]) g.add(cyl(.009, .01, .003, M.rubber, x, .0015, z, 10));
+  g.add(box(.052, .005, .008, dk, 0, .0155, .112, { r: .002 }));          // ふたのくぼみ
+  g.add(box(.304, .002, .114, dk, 0, .0175, -.026, { r: .001 }));         // キーボードのくぼみ
+  // 立体的なキートップの並び
+  for (let r = 0; r < 5; r++) {
+    const z = -.068 + r * .021, cols = r === 4 ? 7 : 12;
+    for (let c = 0; c < cols; c++) {
+      let kw = .021, kx = -.132 + c * .024;
+      if (r === 4) { if (c === 3) { kw = .094; kx = 0; } else if (c < 3) kx = -.132 + c * .026; else kx = .078 + (c - 4) * .026; }
+      g.add(box(kw, .0035, .016, keyM, kx, .0195, z, { r: .001 }));
+    }
+  }
+  // トラックパッド＋電源ランプ＋サイド端子＋電源ケーブル
+  const padT = canvasTex(256, 160, (q, W, H) => { q.fillStyle = '#aeb3bc'; q.fillRect(0, 0, W, H); q.strokeStyle = '#6c727c'; q.lineWidth = 5; rr(q, 4, 4, W - 8, H - 8, 12); q.stroke(); });
+  g.add(plane(.102, .064, mat(0xffffff, { map: padT, roughness: .35, metalness: .35 }), 0, .0175, .072).rotateX(-Math.PI / 2));
+  g.add(ball(.0032, glow(0x52ff96), .142, .018, -.088, 8, 6));
+  for (const z of [-.06, -.035]) g.add(box(.003, .005, .013, M.black, -.1705, .0095, z, { r: 0 }));
+  g.add(tube([[-.17, .01, -.06], [-.23, .006, -.09], [-.29, .005, -.05], [-.37, .005, -.1]], .0045, M.black, 18, 6));
+  // ヒンジ
+  g.add(cyl(.0065, .0065, .24, dk, 0, .019, -.108, 14).rotateZ(Math.PI / 2));
+  // 画面ふた（うしろに 103度 ひらいたノートPCの液晶）
+  const lid = group(); lid.position.set(0, .019, -.108); lid.rotation.x = -.22;
+  lid.add(box(.34, .226, .009, sh, 0, .115, 0, { r: .0045, seg: 2 }));
+  lid.add(box(.326, .212, .003, M.black, 0, .115, .0042, { r: .002 }));
+  lid.add(ball(.0028, mat(0x2d4a6a, { roughness: .15 }), 0, .214, .006, 8, 6));  // ウェブカメラ
+  // 背面ロゴ（棚と窓の間を歩いたときに見える！）
+  const backT = canvasTex(256, 128, (q, W, H) => { q.clearRect(0, 0, W, H); q.fillStyle = '#e8edf5'; rr(q, 24, 24, W - 48, H - 48, 20); q.fill(); text(q, 'KENTO', W / 2, H / 2 + 2, 46, '#4a5566'); });
+  const backLogo = plane(.092, .046, mat(0xffffff, { map: backT, transparent: true, roughness: .25, metalness: .4 }), 0, .122, -.0052); backLogo.rotation.y = Math.PI; lid.add(backLogo);
+  pcTex = canvasTex(768, 512);
+  lid.add(keep(plane(.304, .188, glow(0xffffff, { map: pcTex, toneMapped: false }), 0, .112, .0065)));
+  lid.add(sketch(.33, .22, [26, 596, 178, 722], 0, .115, .009));
+  g.add(lid); bake(g); g.add(blob(.44, .32)); add(g, -1.39, TOP, C.z0 + .28, .16);
 }
 /* ===== 電卓 ===== */
 export function makeCalc(body = 0x1d1e22, key = 0xe9e6df, s = 1) {
   const g = group(), t = canvasTex(256, 380), G = o => { g.add(o); return o; }; G(box(.094 * s, .138 * s, .016, mat(body, { roughness: .35 }), 0, 0, 0, { r: .006, seg: 2 })); const k = mat(key, { roughness: .45 }), rk = mat(0xc8553a, { roughness: .45 }); for (let r = 0; r < 5; r++)for (let c = 0; c < 4; c++) G(box(.0155 * s, .0108 * s, .005, r === 4 && c === 0 ? rk : k, (-.03 + c * .02) * s, (.014 - r * .0165) * s, .0095, { r: .0018 }));
   bake(g); t.redraw((q, W, H) => { }); const lcd = canvasTex(256, 80, (q, W, H) => { q.fillStyle = '#aebf9c'; q.fillRect(0, 0, W, H); text(q, '0', W - 12, H / 2 + 4, 56, '#1c241a', { a: 'right' }); }); const l = keep(plane(.076 * s, .025 * s, mat(0xffffff, { map: lcd, roughness: .2 }), 0, .046 * s, .0085)); g.add(l); g.userData.lcd = lcd; return g;
 }
-export const calc = group(); { const c = makeCalc(); c.rotation.x = -.3; c.position.set(0, .069, 0); calc.add(c, box(.05, .05, .012, M.black, 0, .024, -.03), blob(.15, .1)); calc.userData.lcd = c.userData.lcd; add(calc, -1.135, TOP, .27, .12); }
+export const calc = group(); { const c = makeCalc(); c.rotation.x = -.3; c.position.set(0, .069, 0); calc.add(c, box(.05, .05, .012, M.black, 0, .024, -.03), blob(.15, .1)); calc.userData.lcd = c.userData.lcd; add(calc, -1.135, TOP, C.z0 + .27, .12); }
 /* ===== TNT ===== */
 export function makeTNT(s = .145) {
   const g = group(), red = mat(0xd42018, { roughness: .32 }), t = canvasTex(1024, 256, (q, W, H) => { q.fillStyle = '#f7f3ea'; q.fillRect(0, 0, W, H); for (let i = 0; i < 4; i++) text(q, 'TNT', 128 + i * 256, 138, 128, '#17120f'); });
@@ -86,15 +155,25 @@ export function makeTNT(s = .145) {
   const bm = mat(0xffffff, { map: t, roughness: .6 }); for (let i = 0; i < 4; i++) { const p = plane(s * 1.012, s * .4, bm); p.geometry.attributes.uv.array.forEach((v, j, a) => { if (!(j % 2)) a[j] = v * .25 + i * .25; }); p.position.set(Math.sin(i * Math.PI / 2) * s * .507, s / 2, Math.cos(i * Math.PI / 2) * s * .507); p.rotation.y = i * Math.PI / 2; g.add(p); }
   g.add(cyl(s * .1, s * .12, s * .06, M.black, 0, s * 1.02, 0), tube([[0, s, 0], [s * .02, s * 1.18, 0], [s * .13, s * 1.27, s * .04], [s * .2, s * 1.4, 0]], s * .025, M.cream, 12, 6)); bake(g); g.userData.fuse = V3(s * .2, s * 1.42, 0); return g;
 }
-export const tnt = group(makeTNT(), blob(.22, .22)); tnt.add(sketch(.145, .145, [226, 664, 298, 734], 0, .0725, .0765)); tnt.userData.fuse = V3(.029, .206, 0); add(tnt, -.962, TOP, .29, -.13);
-/* ===== マグカップ ===== */
+export const tnt = group(makeTNT(), blob(.22, .22)); tnt.add(sketch(.145, .145, [226, 664, 298, 734], 0, .0725, .0765)); tnt.userData.fuse = V3(.029, .206, 0); add(tnt, -.962, TOP, C.z0 + .29, -.13);
+/* ===== マグカップ（クリーパーのマーク） ===== */
 export const mug = group(); export const drinkM = mat(0x5a2c14, { roughness: .12, dyn: 1 });
 {
   const r = .064, h = .152, L = [[0, .004], [r - .008, .004], [r - .002, .008], [r, .016], [r, h - .004], [r - .003, h], [r - .007, h - .003], [r - .009, .02], [0, .016]].map(p => new THREE.Vector2(...p));
   mug.add(mesh(new THREE.LatheGeometry(L, 40), M.white), (() => { const o = mesh(new THREE.TorusGeometry(.036, .0095, 10, 20, Math.PI * 1.12), M.white, r - .004, h * .52, 0); o.rotation.z = -Math.PI * .56; o.scale.y = 1.12; return o; })()); bake(mug);
-  const ft = canvasTex(256, 256, (g, w, H) => { g.fillStyle = '#3fae4b'; rr(g, 0, 0, w, H, 40); g.fill(); g.translate(26, 30); drawFaceIn(g, 204); }); function drawFaceIn(g, s) { const c = document.createElement('canvas'); c.width = c.height = s; drawFace(c.getContext('2d'), s, s, 0); g.drawImage(c, 0, 0); }
-  const e = keep(mesh(new THREE.CylinderGeometry(r + .0006, r + .0006, .072, 12, 1, true, -.56, 1.12), mat(0xffffff, { map: ft, transparent: true, roughness: .35 }), 0, h * .5, 0)); mug.add(e);
-  const d = keep(mesh(new THREE.CircleGeometry(r - .0085, 28), drinkM, 0, h - .018, 0)); d.rotation.x = -Math.PI / 2; mug.add(d, blob(.2, .2)); mug.userData.liq = d; add(mug, -.03, TOP, .3, 0);
+  const ft = canvasTex(256, 256, (g, w, H) => {
+    const pal = ['#2d7f31', '#3d9d3e', '#52ba4f', '#6fd066', '#8de07f'];
+    g.fillStyle = '#256b29'; g.fillRect(0, 0, w, H);
+    g.save(); g.translate(16, 16);
+    const sz = w - 32;
+    drawCreeperSkin(g, sz, sz, pal);
+    drawFace(g, sz, sz, 0, false);
+    g.restore();
+    g.strokeStyle = '#1b4f1f'; g.lineWidth = 8; g.strokeRect(4, 4, w - 8, H - 8);
+  });
+  ft.magFilter = THREE.NearestFilter;
+  const e = keep(mesh(new THREE.CylinderGeometry(r + .0006, r + .0006, .076, 14, 1, true, -.6, 1.2), mat(0xffffff, { map: ft, transparent: true, roughness: .35 }), 0, h * .5, 0)); mug.add(e);
+  const d = keep(mesh(new THREE.CircleGeometry(r - .0085, 28), drinkM, 0, h - .018, 0)); d.rotation.x = -Math.PI / 2; mug.add(d, blob(.2, .2)); mug.userData.liq = d; add(mug, -.03, TOP, C.z0 + .3, 0);
 }
 /* ===== 目ざまし時計 ===== */
 export const alarm = group(); export const hands = {};
@@ -107,13 +186,21 @@ export const alarm = group(); export const hands = {};
   const face = mesh(new THREE.CircleGeometry(R - .005, 40), mat(0xffffff, { map: ft, roughness: .4 }), 0, cy, .0258); g.add(keep(face));
   const hand = (n, l, w, m, z) => { const p = keep(group(box(w, l, .0014, m, 0, l * .42, 0, { r: 0 }))); p.position.set(0, cy, z); g.add(p); hands[n] = p; }; hand('al', .034, .0022, M.red, .0266); hand('h', .042, .0052, M.black, .0282); hand('m', .062, .0038, M.black, .0298); hand('s', .066, .0014, M.red, .0312); g.add(rot(cyl(.005, .005, .004, M.black, 0, cy, .032)));
   const hm = keep(group(cyl(.0022, .0022, .036, M.metal, 0, .018, 0), cyl(.0085, .0085, .01, M.metal, 0, .037, 0))); hm.position.set(0, cy + .078, 0); g.add(hm); hands.hammer = hm; 
-  alarm.add(g, blob(.2, .1), sketch(.15, .15, [846, 582, 940, 690], 0, cy, .046)); alarm.userData.body = g; add(alarm, .262, TOP, .29, 0);
+  alarm.add(g, blob(.2, .1), sketch(.15, .15, [846, 582, 940, 690], 0, cy, .046)); alarm.userData.body = g; add(alarm, .262, TOP, C.z0 + .29, 0);
 }
-/* ===== みどりん（緑色のブロック） ===== */
-export const mido = group(); export const midoM = mat(0x45b84f, { roughness: .42, dyn: 1 }); export let faceTex;
+/* ===== クリーパーのあたま（みどりブロック） ===== */
+export const mido = group();
+export const creeperSkin = canvasTex(64, 64, (g, w, h) => drawCreeperSkin(g, w, h, ['#7a7a7a', '#9c9c9c', '#bcbcbc', '#dcdcdc', '#f7f7f7']));
+creeperSkin.magFilter = THREE.NearestFilter; creeperSkin.minFilter = THREE.NearestFilter;
+export const midoM = mat(0x62d65e, { map: creeperSkin, roughness: .48, dyn: 1 }); export let faceTex;
 {
-  const s = .14, b = group(); b.add(box(s, s, s, midoM, 0, s / 2, 0, { r: .022, seg: 4 })); const lf = mat(0x7bd84a, { roughness: .5 }), g2 = mat(0x2f8f3c); b.add(cyl(.0035, .0045, .034, g2, 0, s + .014, 0, 8)); for (const k of [-1, 1]) { const l = ball(.021, lf, k * .02, s + .036, 0, 14, 8); l.scale.set(1.15, .3, .62); l.rotation.z = k * .5; b.add(l); } for (const x of [-.036, .036]) b.add(box(.034, .014, .04, g2, x, .005, .012, { r: .006 })); bake(b);
-  faceTex = canvasTex(256, 256, (g, w, h) => drawFace(g, w, h, 0)); const f = keep(plane(s * .86, s * .86, mat(0xffffff, { map: faceTex, transparent: true, roughness: .4 }), 0, s / 2 - .002, s / 2 + .0008)); b.add(f, sketch(s, s, [1026, 645, 1106, 716], 0, s / 2, s / 2 + .003)); mido.add(b, blob(.22, .22)); mido.userData.body = b; add(mido, .565, TOP, .3, -.12);
+  const s = .145, b = group();
+  b.add(keep(box(s, s, s, midoM, 0, s / 2, 0, { r: 0, uv: true })));
+  faceTex = canvasTex(128, 128, (g, w, h) => drawFace(g, w, h, 0));
+  faceTex.magFilter = THREE.NearestFilter;
+  const f = keep(plane(s, s, mat(0xffffff, { map: faceTex, transparent: true, roughness: .48 }), 0, s / 2, s / 2 + .0008));
+  b.add(f, sketch(s, s, [1026, 645, 1106, 716], 0, s / 2, s / 2 + .003));
+  mido.add(b, blob(.22, .22)); mido.userData.body = b; add(mido, .565, TOP, C.z0 + .3, -.12);
 }
 /* ===== 引き出し ===== */
 export const drawers = {};
@@ -123,7 +210,7 @@ function drawer(id, t, x0, x1, y0, y1, rect) {
   g.add(box(w, h, .022, M.drawer, 0, 0, f, { r: .005, seg: 2, s: .8 }), box(w - .03, .012, d, i, 0, -h / 2 + .02, 0, { r: 0 }), box(.012, h * .62, d, i, -w / 2 + .02, -h * .16, 0, { r: 0 }), box(.012, h * .62, d, i, w / 2 - .02, -h * .16, 0, { r: 0 }), box(w - .03, h * .62, .012, i, 0, -h * .16, -d / 2 + .006, { r: 0 }));
   const ly = h * .2, hy = -h * .13; g.add(box(lw, .084, .006, M.cream, 0, ly, f + .013, { r: .003 }), plane(lw - .004, .08, mat(0xffffff, { map: label(t), roughness: .5 }), 0, ly, f + .0165));
   g.add(box(.128, .014, .012, M.metal, 0, hy, f + .036, { r: .005, seg: 2 })); for (const s of [-1, 1]) g.add(box(.016, .024, .034, M.metal, s * .058, hy, f + .022, { r: .004, seg: 2 })); bake(g); g.add(sketch(w, h, rect, 0, 0, f + .0185));
-  const z = C.d - .042 - d / 2; g.position.set((x0 + x1) / 2, (y0 + y1) / 2, z); scene.add(g); drawers[id] = g; g.userData = { z0: z, w, h, d, open: 0, floor: -h / 2 + .027 }; return g;
+  const z = C.z1 - .042 - d / 2; g.position.set((x0 + x1) / 2, (y0 + y1) / 2, z); scene.add(g); drawers[id] = g; g.userData = { z0: z, w, h, d, open: 0, floor: -h / 2 + .027 }; return g;
 }
 drawer('fuku', 'ようふく', -.727, -.013, .511, .862, [415, 795, 730, 962]); drawer('den', 'でんたく', .003, .58, .511, .862, [718, 826, 932, 974]); drawer('hon', '本', -.727, -.013, .07, .49, [408, 964, 705, 1080]);
 {
@@ -140,28 +227,73 @@ export const copier = group(); export let copyTex; export const copyLamp = glow(
 {
   const g = copier, w1 = mat(0xe9e7e2, { roughness: .4 }), gr = mat(0x8f9296, { roughness: .45 }), dk = mat(0x33363c, { roughness: .4 }); g.add(box(.44, .24, .36, w1, 0, .125, 0, { r: .01, seg: 2 }), box(.43, .03, .35, dk, 0, .255, -.004), box(.44, .03, .36, w1, 0, .285, 0, { r: .008, seg: 2 }), box(.24, .035, .26, w1, -.06, .315, -.03, { r: .01, seg: 2 }), box(.2, .012, .16, gr, -.06, .336, -.04), box(.42, .004, .003, gr, 0, .075, .181, { r: 0 }), box(.42, .004, .003, gr, 0, .035, .181, { r: 0 }), box(.12, .012, .012, gr, 0, .052, .181), box(.4, .012, .02, dk, 0, .005, .13));
   const pn = group(box(.145, .02, .085, dk, 0, 0, 0, { r: .006, seg: 2 })); pn.position.set(.15, .306, .16); pn.rotation.x = .55; g.add(pn); g.add(plane(.2, .062, mat(0xffffff, { roughness: .4, map: canvasTex(400, 124, (q, W, H) => { q.fillStyle = '#e9e7e2'; q.fillRect(0, 0, W, H); text(q, 'コピー', W / 2, H / 2 + 4, 100, '#24262b', { max: 380 }); }) }), 0, .165, .1815)); bake(g);
-  copyTex = canvasTex(256, 160); const sc = keep(plane(.068, .05, glow(0xffffff, { map: copyTex, toneMapped: false }), .135, .3165, .1645)); sc.rotation.x = -Math.PI / 2 + .55; g.add(sc); const l = keep(ball(.005, copyLamp, .2, .3155, .163, 8, 6)); g.add(l, sketch(.44, .3, [686, 974, 930, 1080], 0, .15, .186)); add(g, .292, .072, C.d - .24, 0);
+  copyTex = canvasTex(256, 160); const sc = keep(plane(.068, .05, glow(0xffffff, { map: copyTex, toneMapped: false }), .135, .3165, .1645)); sc.rotation.x = -Math.PI / 2 + .55; g.add(sc); const l = keep(ball(.005, copyLamp, .2, .3155, .163, 8, 6)); g.add(l, sketch(.44, .3, [686, 974, 930, 1080], 0, .15, .186)); add(g, .292, .072, C.z1 - .24, 0);
 }
-/* ===== かばん と フック ===== */
-export const bag = group(); export const hook = group();
+/* ===== お湯をわかすポット と 「カチッ」スイッチ ===== */
+export const bag = group(); export const pot = bag; export const hook = group(); export const potLamp = glow(0x6e3418);
 {
-  const t = canvasTex(512, 600, (g, W, H) => {
-    g.fillStyle = '#e8dcc2'; g.fillRect(0, 0, W, H); g.fillStyle = 'rgba(120,90,50,.05)'; for (let i = 0; i < W; i += 4) g.fillRect(i, 0, 1, H); for (let i = 0; i < H; i += 4) g.fillRect(0, i, W, 1); const N = '#1d3f73', B = '#5f8fc0', Wt = '#f4efe2';
-    g.fillStyle = '#c9d6d6'; g.fillRect(0, 250, W, 200); g.fillStyle = N; g.beginPath(); g.moveTo(250, 430); g.lineTo(352, 318); g.lineTo(385, 318); g.lineTo(490, 430); g.fill(); g.fillStyle = Wt; g.beginPath(); g.moveTo(320, 354); g.lineTo(352, 318); g.lineTo(385, 318); g.lineTo(418, 354); g.lineTo(398, 346); g.lineTo(380, 364); g.lineTo(362, 344); g.lineTo(344, 362); g.fill();
-    g.fillStyle = N; g.beginPath(); g.moveTo(0, 330); g.bezierCurveTo(40, 190, 170, 150, 262, 232); g.bezierCurveTo(290, 262, 262, 300, 232, 286); g.bezierCurveTo(180, 262, 170, 340, 260, 420); g.bezierCurveTo(340, 470, 440, 440, 512, 400); g.lineTo(512, 600); g.lineTo(0, 600); g.fill(); g.strokeStyle = B; g.lineWidth = 13; for (let i = 0; i < 5; i++) { g.beginPath(); g.moveTo(-10, 390 + i * 44); g.bezierCurveTo(60 + i * 12, 250 + i * 46, 150, 300 + i * 40, 230, 440 + i * 30); g.bezierCurveTo(320, 500 + i * 28, 430, 480 + i * 26, 530, 440 + i * 34); g.stroke(); } g.fillStyle = Wt; for (let i = 0; i < 46; i++) { const a = i / 45, x = 20 + a * 250, y = 318 - Math.sin(a * 2.5) * 152 + (a > .8 ? (a - .8) * 260 : 0); g.beginPath(); g.arc(x, y, 9 + (i * 7 % 9), 0, 7); g.fill(); } for (let i = 0; i < 14; i++) { g.beginPath(); g.arc(200 + i * 9 % 100, 296 + i * 13 % 60, 5 + i % 4, 0, 7); g.fill(); }
+  const g = bag, trim = mat(0x3a3e46, { roughness: .35 }), hdl = mat(0x2d3037, { roughness: .42 });
+  // 台座と本体
+  g.add(cyl(.124, .132, .024, M.black, 0, .012, 0, 32), cyl(.122, .125, .008, M.metal, 0, .028, 0, 32));
+  g.add(cyl(.108, .122, .295, M.white, 0, .179, 0, 36), cyl(.113, .109, .034, trim, 0, .342, 0, 36));
+  // ふた・給湯ボタン・蒸気口
+  g.add(cyl(.102, .112, .022, M.white, 0, .370, 0, 36), cyl(.113, .113, .006, M.metal, 0, .360, 0, 36));
+  g.add(cyl(.042, .046, .012, M.red, 0, .385, .012, 24));
+  g.add(cyl(.015, .017, .008, M.metal, 0, .383, -.056, 16), cyl(.007, .007, .009, M.black, 0, .384, -.056, 12));
+  // 注ぎ口（左側）
+  const sp = cyl(.016, .034, .095, M.white, -.122, .298, 0, 16); sp.rotation.z = .85; sp.scale.z = .72; g.add(sp);
+  const lip = cyl(.017, .015, .012, M.metal, -.156, .326, 0, 16); lip.rotation.z = .85; lip.scale.z = .72; g.add(lip);
+  const mouth = cyl(.012, .012, .006, M.black, -.160, .329, 0, 12); mouth.rotation.z = .85; mouth.scale.z = .72; g.add(mouth);
+  // 取っ手と沸とうレバー（右側）
+  g.add(tube([[.104, .318, 0], [.162, .310, 0], [.178, .255, 0], [.175, .175, 0], [.160, .108, 0], [.114, .098, 0]], .0135, hdl, 24, 10));
+  g.add(box(.028, .014, .022, M.red, .148, .072, 0, { r: .004 }));
+  // 前面の「おゆ」ラベル＆水量まど
+  const pt = canvasTex(384, 320, (q, W, H) => {
+    q.clearRect(0, 0, W, H);
+    // 水量まど
+    q.fillStyle = '#d7e6ee'; rr(q, 26, 26, 56, 266, 14); q.fill();
+    const wl = q.createLinearGradient(0, 100, 0, 286); wl.addColorStop(0, '#5ec7f7'); wl.addColorStop(1, '#2684cf');
+    q.fillStyle = wl; rr(q, 32, 92, 44, 194, 10); q.fill();
+    q.fillStyle = 'rgba(255,255,255,.55)'; for (const [bx, by, br] of [[44, 245, 5], [60, 200, 4], [48, 150, 6], [58, 118, 3]]) { q.beginPath(); q.arc(bx, by, br, 0, 7); q.fill(); }
+    q.strokeStyle = '#33424f'; q.lineWidth = 5; rr(q, 26, 26, 56, 266, 14); q.stroke();
+    q.fillStyle = '#24313c'; for (const y of [76, 128, 180, 232]) q.fillRect(62, y, 16, 4);
+    // 「おゆ」ラベル
+    q.fillStyle = '#fbf6ea'; rr(q, 106, 36, 254, 246, 24); q.fill();
+    q.strokeStyle = '#d6c8ad'; q.lineWidth = 5; rr(q, 106, 36, 254, 246, 24); q.stroke();
+    text(q, 'おゆ', 233, 134, 108, '#281d16', { max: 224 });
+    // 湯気マーク＋温度
+    q.strokeStyle = '#e0482b'; q.lineWidth = 8; q.lineCap = 'round';
+    for (const x of [175, 205, 235]) { q.beginPath(); q.moveTo(x, 252); q.bezierCurveTo(x - 10, 238, x + 10, 224, x, 210); q.stroke(); }
+    q.fillStyle = '#e0482b'; rr(q, 256, 212, 86, 42, 12); q.fill();
+    text(q, '100ど', 299, 234, 26, '#fff', { max: 78 });
   });
-  const bw = .33, bh = .39, geo = new THREE.BoxGeometry(bw, bh, .07, 10, 10, 2), p = geo.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), k = y / bh + .5; p.setXYZ(i, x * (1.04 - k * .1) + Math.sin(y * 16) * .003, y - Math.abs(x) * .03 + Math.sin(x * 14) * .004, z * (1.15 - k * .95) * (1 - (2 * x / bw) ** 4 * .4) + Math.sin(x * 22 + y * 9) * .003); } geo.computeVertexNormals();
-  bag.add(mesh(geo, mat(0xffffff, { map: t, roughness: .95, side: THREE.DoubleSide }), 0, -.36, 0)); const cl = mat(0xd9c9a6, { roughness: .95 }); for (const z of [-.012, .014]) bag.add(tube([[-.075, -.18, z], [-.062, -.08, z], [-.02, -.012, z * .4], [0, -.002, z * .3], [.02, -.012, z * .4], [.062, -.08, z], [.075, -.18, z]], .0085, cl, 26, 6)); bake(bag);
-  hook.add(box(.074, .074, .008, M.steel, 0, 0, .004, { r: .004 }), tube([[0, .006, .006], [0, .008, .034], [0, -.012, .046], [0, -.018, .06], [0, -.004, .066]], .0055, M.metal, 16)); for (const a of [-1, 1])for (const b of [-1, 1]) hook.add(ball(.004, M.metal, a * .027, b * .027, .009, 8, 6)); bake(hook); hook.position.set(-1.1, .66, .03); scene.add(hook); add(bag, -1.1, .652, .082); 
+  const front = mesh(new THREE.CylinderGeometry(.1112, .1212, .21, 20, 1, true, -.82, 1.64), mat(0xffffff, { map: pt, transparent: true, roughness: .35 }), 0, .185, 0);
+  g.add(front); bake(g);
+  g.add(keep(ball(.011, potLamp, .045, .342, .111, 10, 8)), sketch(.28, .34, [90, 800, 250, 1075], 0, .2, .135), blob(.34, .34));
+  add(g, -1.03, .072, C.z0 + .3, .05);
+
+  // 壁の「カチッ」スイッチ＋コンセント（ポットの上）
+  const st = canvasTex(192, 96, (q, W, H) => { q.fillStyle = '#efe5cf'; q.fillRect(0, 0, W, H); text(q, 'スイッチ', W / 2, H / 2 + 2, 42, '#3a2b1c', { max: 176 }); });
+  hook.add(box(.125, .145, .016, M.cream, 0, 0, .008, { r: .006 }), plane(.102, .042, mat(0xffffff, { map: st, roughness: .5 }), 0, .042, .0166));
+  for (const x of [-.032, -.016]) hook.add(box(.004, .022, .004, M.black, x, -.02, .016, { r: 0 }));
+  for (const a of [-1, 1]) for (const b of [-1, 1]) hook.add(ball(.0035, M.steel, a * .05, b * .058, .016, 8, 6));
+  const swKnob = keep(box(.034, .048, .02, M.red, .025, -.02, .02, { r: .005 })); swKnob.rotation.x = .22;
+  hook.add(swKnob); hook.userData.knob = swKnob;
+  hook.add(tube([[-.024, -.02, .018], [-.024, -.16, .032], [-.01, -.36, .04], [0, -.48, .12]], .005, M.black, 14, 6));
+  bake(hook); hook.position.set(-1.03, .60, C.z0 + .032); scene.add(hook);
 }
 /* ===== ひみつの とびら と 金庫 ===== */
 export const secret = group(), safe = group(); export let safeTex;
 {
-  const w = .478, h = .8; secret.position.set(-1.88, .475, C.d - .042); secret.add(box(w, h, .02, M.post, w / 2, 0, 0, { s: .8 })); scene.add(secret); const f = C.d - .05; const s = mat(0x39424e, { roughness: .35, metalness: .7 }); safe.add(box(.36, .36, .3, s, 0, .18, 0, { r: .012, seg: 2 }));
-  bake(safe); const d = keep(group(box(.32, .32, .02, mat(0x4d5968, { roughness: .3, metalness: .7 }), .16, 0, 0, { r: .008, seg: 2 }), (() => { const o = mesh(new THREE.TorusGeometry(.04, .007, 8, 24), M.metal, .16, -.06, .026); return o; })(), box(.07, .008, .01, M.metal, .16, -.06, .022), box(.008, .07, .01, M.metal, .16, -.06, .022))); bake(d); safeTex = canvasTex(256, 96, (g, W, H) => { g.fillStyle = '#081108'; g.fillRect(0, 0, W, H); text(g, '? ? ?', W / 2, H / 2 + 4, 62, '#6dff8e'); }); d.add(plane(.15, .056, glow(0xffffff, { map: safeTex, toneMapped: false }), .16, .075, .0115)); d.position.set(-.16, .18, .152); safe.add(d); safe.userData.door = d; add(safe, -1.64, .075, .27);
+  const w = .478, h = .8; secret.position.set(-1.88, .475, C.z1 - .042); secret.add(box(w, h, .02, M.post, w / 2, 0, 0, { s: .8 })); scene.add(secret); const s = mat(0x39424e, { roughness: .35, metalness: .7 }); safe.add(box(.36, .36, .3, s, 0, .18, 0, { r: .012, seg: 2 }));
+  bake(safe); const d = keep(group(box(.32, .32, .02, mat(0x4d5968, { roughness: .3, metalness: .7 }), .16, 0, 0, { r: .008, seg: 2 }), (() => { const o = mesh(new THREE.TorusGeometry(.04, .007, 8, 24), M.metal, .16, -.06, .026); return o; })(), box(.07, .008, .01, M.metal, .16, -.06, .022), box(.008, .07, .01, M.metal, .16, -.06, .022))); bake(d); safeTex = canvasTex(256, 96, (g, W, H) => { g.fillStyle = '#081108'; g.fillRect(0, 0, W, H); text(g, '? ? ?', W / 2, H / 2 + 4, 62, '#6dff8e'); }); d.add(plane(.15, .056, glow(0xffffff, { map: safeTex, toneMapped: false }), .16, .075, .0115)); d.position.set(-.16, .18, .152); safe.add(d); safe.userData.door = d; add(safe, -1.64, .075, C.z0 + .27);
 }
-/* ===== 湯気 ===== */
-export const steam = []; export const steamG = group(); scene.add(steamG);
-{ const t = canvasTex(64, 64, g => { const l = g.createRadialGradient(32, 32, 0, 32, 32, 32); l.addColorStop(0, 'rgba(255,255,255,.55)'); l.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = l; g.fillRect(0, 0, 64, 64); }); for (let i = 0; i < 12; i++) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false, opacity: 0 })); s.raycast = () => { }; s.userData.p = i / 12; steam.push(s); steamG.add(s); } }
+/* ===== 湯気（マグカップ＆おゆポット） ===== */
+export const steam = []; export const potSteam = []; export const steamG = group(); scene.add(steamG);
+{
+  const t = canvasTex(64, 64, g => { const l = g.createRadialGradient(32, 32, 0, 32, 32, 32); l.addColorStop(0, 'rgba(255,255,255,.55)'); l.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = l; g.fillRect(0, 0, 64, 64); });
+  for (let i = 0; i < 12; i++) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false, opacity: 0 })); s.raycast = () => { }; s.userData.p = i / 12; steam.push(s); steamG.add(s); }
+  for (let i = 0; i < 10; i++) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false, opacity: 0 })); s.raycast = () => { }; s.userData.p = i / 10; potSteam.push(s); steamG.add(s); }
+}
 /* ===== 紙 ===== */
 export function makePaper(tx, w = .2, h = .15) { const m = rawMat(0xffffff, { map: tx, side: THREE.DoubleSide }); const p = mesh(new THREE.PlaneGeometry(w, h, 6, 4), m); const a = p.geometry.attributes.position; for (let i = 0; i < a.count; i++) a.setZ(i, .003 + (a.getX(i) / w) ** 2 * .012); p.geometry.computeVertexNormals(); return group(p); }

@@ -3,7 +3,7 @@ import { THREE, scene, camera, V3, clamp, lerp, rnd, tween, ease, later, save, s
 import { R, TO, DOOR, WIN, solids, surfs, doorSolid, C } from './room.js';
 import { sfx } from './audio.js';
 export const EYE = 1.2;
-export const P = { x: 0, y: 0, z: 2.42, yaw: 0, pitch: 0, vy: 0, eye: EYE, eyeT: EYE, size: 1, crouch: false, lock: false, ui: false, bob: 0, ground: true, tilt: 0, shake: 0, fov: 60, fovT: 60, walked: 0, seated: null };
+export const P = { x: 0, y: 0, z: 2.95, yaw: 0, pitch: 0, vy: 0, eye: EYE, eyeT: EYE, size: 1, crouch: false, lock: false, ui: false, bob: 0, ground: true, tilt: 0, shake: 0, fov: 60, fovT: 60, walked: 0, seated: null };
 export const H = { focus: null, held: null, target: null, edit: false, onFocus() { }, onTap() { }, onNothing() { }, moved() { }, cur: [0, 0], placed() { }, picked() { }, step() { } };
 /* ---------- さわれる物の とうろく ---------- */
 export const items = new Map(); const hits = []; const hidM = new THREE.MeshBasicMaterial({ visible: false });
@@ -31,7 +31,7 @@ const ringT = canvasTex(128, 128, (g) => { g.strokeStyle = '#fff3b0'; g.lineWidt
 export const ringM = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: ringT, transparent: true, depthTest: false })); ringM.renderOrder = 9; ringM.visible = false; ringM.raycast = () => { }; scene.add(ringM);
 export function spot(x, y, it) {
   const list = it.block ? [...surfs, ...hits.filter(h => h.userData.hit.block && h.userData.hit !== it)] : surfs; const h = cast(x, y, list.filter(s => visible(s.parent)), it.furn ? 9 : 4.2)[0]; if (!h) return null; const n = h.face.normal.clone().transformDirection(h.object.matrixWorld), p = h.point.clone(), tag = h.object.userData.surf;
-  if (it.furn) { if (n.y < .7 || tag !== 'floor') { const f = down(p.addScaledVector(n, .3)); if (!f || f.tag !== 'floor') return null; p.copy(f.p); } if (p.z < .1) return null; const c = Math.abs(Math.cos(it.o.rotation.y)) > .7, a = c ? it.furn.hx : it.furn.hz, b = c ? it.furn.hz : it.furn.hx; p.x = clamp(p.x, R.x0 + a + .02, R.x1 - b * 0 - a - .02); p.z = clamp(p.z, (p.x - a < C.x1 ? C.d : .9) + b + .04, R.z1 - b - .02); return { p, n: V3(0, 1, 0), tag: 'floor' }; }
+  if (it.furn) { if (n.y < .7 || tag !== 'floor') { const f = down(p.addScaledVector(n, .3)); if (!f || f.tag !== 'floor') return null; p.copy(f.p); } if (p.z < .1) return null; const c = Math.abs(Math.cos(it.o.rotation.y)) > .7, a = c ? it.furn.hx : it.furn.hz, b = c ? it.furn.hz : it.furn.hx; p.x = clamp(p.x, R.x0 + a + .02, R.x1 - b * 0 - a - .02); p.z = clamp(p.z, (p.x - a < C.x1 && p.x + a > C.x0 ? C.z1 : .9) + b + .04, R.z1 - b - .02); return { p, n: V3(0, 1, 0), tag: 'floor' }; }
   if (it.block) { const o = h.object.userData.hit; if (o) return { p: o.o.position.clone().addScaledVector(n.round(), .1), n, tag: 'block' }; const s = v => Math.round(v / .1) * .1; p.addScaledVector(n, .05); if (n.y > .5) { p.x = s(p.x); p.z = s(p.z); } else if (Math.abs(n.x) > .5) { p.y = s(p.y - .05) + .05; p.z = s(p.z); } else if (Math.abs(n.z) > .5) { p.x = s(p.x); p.y = s(p.y - .05) + .05; } return { p, n, tag }; }
   if (it.wallfix && tag !== 'wall') return null; if (n.y > .7) return { p, n, tag }; if (it.wall && tag === 'wall') return { p: p.addScaledVector(n, .004), n, tag }; if (it.wall && tag === 'ceil') return { p: p.addScaledVector(n, .004), n, tag };
   if (n.y < -.5) return null; const r = Math.max(it.size.x, it.size.z) / 2; return down(p.addScaledVector(n, Math.max(.06, r + .01)));
