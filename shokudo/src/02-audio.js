@@ -4,9 +4,12 @@ const SONGS = {
   shop: { bpm: 104, ch: [[53, 'M'], [50, 'm'], [58, 'M'], [48, 'M'], [53, 'M'], [50, 'm'], [58, 'M'], [53, 'M']], mel: '72 0 69 0 65 0 69 0 74 0 72 69 0 0 0 0 70 0 74 0 77 0 74 0 72 0 0 67 0 0 0 0 72 0 69 0 77 0 76 0 74 0 72 0 69 0 0 0 70 69 67 0 64 0 67 0 65 0 72 0 65 0 0 0' },
   yo: { bpm: 120, ch: [[48, 'M'], [57, 'm'], [53, 'M'], [55, 'M'], [48, 'M'], [57, 'm'], [53, 'M'], [48, 'M']], mel: '67 64 67 0 72 0 67 0 69 0 72 0 69 67 64 0 65 0 69 0 72 0 69 0 67 69 67 65 62 0 0 0 67 64 67 0 72 0 76 0 74 72 69 0 72 0 69 0 65 69 72 0 74 71 67 0 72 0 67 0 72 0 0 0' },
   wa: { bpm: 118, taiko: 1, ch: [[55, '5'], [52, 'm'], [55, '5'], [50, '5'], [55, '5'], [52, 'm'], [48, 'M'], [55, '5']], mel: '74 0 71 69 71 0 69 67 69 0 67 64 62 0 0 0 67 0 69 71 74 0 71 0 69 71 69 67 69 0 0 0 74 0 76 74 71 0 69 0 71 69 67 64 67 0 0 0 62 64 67 69 71 0 69 67 67 0 71 0 67 0 0 0' },
+  cn: { bpm: 122, ch: [[48, 'M'], [48, 'M'], [53, 'M'], [55, 'M'], [57, 'm'], [53, 'M'], [55, 'M'], [48, 'M']], mel: '76 0 79 76 74 72 74 0 69 72 74 0 76 0 74 0 72 74 76 79 81 0 79 0 76 74 72 69 67 0 0 0 79 0 81 79 76 0 74 76 72 0 69 72 74 0 0 0 76 79 76 74 72 69 67 69 72 0 72 0 72 0 0 0' },
   it: { bpm: 126, trem: 1, ch: [[57, 'm'], [57, 'm'], [52, 'M'], [57, 'm'], [50, 'm'], [57, 'm'], [52, 'M'], [57, 'm']], mel: '69 71 72 0 76 0 72 0 71 72 71 69 64 0 0 0 68 69 71 0 74 0 71 0 72 71 69 0 69 0 0 0 74 76 77 0 74 0 77 0 76 74 72 0 69 0 72 0 71 72 71 68 64 0 68 0 69 0 76 0 69 0 0 0' },
 };
 for (const k in SONGS) SONGS[k].mel = SONGS[k].mel.split(' ').map(Number);
+/* 声を1ファイルにまとめた版で使う {名前:[はじまり, おわり]}。ふだんは null */
+const ALLV = /*__ALLV__*/null;
 const PACKS = new Set(Object.values(VOICE).map(v => v[0]));
 const mtof = m => 440 * 2 ** ((m - 69) / 12);
 
@@ -105,7 +108,7 @@ const A = {
   tk: 0, packs: new Map(), vs: null,
   pack(n) {
     if (this.packs.has(n)) { const p = this.packs.get(n); this.packs.delete(n); this.packs.set(n, p); return p; }
-    const p = fetch('voice/' + n + '.mp3').then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(b => new Promise((ok, no) => { const q = this.ac.decodeAudioData(b, ok, no); q && q.catch && q.catch(no); })).catch(() => { this.packs.delete(n); return null; });
+    const p = (ALLV ? (this.all = this.all || fetch('voice/all.mp3').then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); })).then(b => b.slice(...ALLV[n])) : fetch('voice/' + n + '.mp3').then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); })).then(b => new Promise((ok, no) => { const q = this.ac.decodeAudioData(b, ok, no); q && q.catch && q.catch(no); })).catch(() => { this.packs.delete(n); return null; });
     this.packs.set(n, p); if (this.packs.size > 16) for (const k of this.packs.keys()) if (k !== 'guide') { this.packs.delete(k); break; }
     return p;
   },

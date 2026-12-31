@@ -110,7 +110,7 @@ function starFlower(r) { const p = new Path2D(); for (let i = 0; i <= 60; i++) {
 function bottle(col) { at(0, 0, () => { paint(svg('M-5 -26L-3 -42H3L5 -26Z'), '#fff', '#e0d2c4', { lw: 4, d: 2 }); paint(svg('M-20 -10C-20 -24 -8 -26 0 -26C8 -26 20 -24 20 -10L18 32Q0 40 -18 32Z'), col, mix(col, '#2a120a', .28), { lw: 4 }); fill(rr(-13, -4, 26, 20, 5), '#fffaf0', .88); }); }
 function ladle(col) { line([[12, -4], [32, -40]], 13, INK); line([[12, -4], [32, -40]], 6, '#cfd8dc'); paint(blob(28, 24, 2), '#e3eaed', '#a9b7bd', { lw: 4 }); oval(-1, 0, 20, 15, col); }
 function shakerIcon(col, s) { paint(rr(-20, -16, 40, 52, 9), col, mix(col, '#3a1c10', .22), { lw: 4 }); paint(rr(-22, -34, 44, 20, 8), '#e8452c', '#b52e1b', { lw: 4, d: 3 }); fill(rr(-16, -4, 32, 24, 4), '#fffaf0', .92); txt(s, 0, 8, s.length > 2 ? 10 : 13); }
-function flake(k, s = 1) {
+let flake = function (k, s = 1) {
   if (k === 'aonori') fill(rr(-4 * s, -2 * s, 8 * s, 4 * s, 1.5), pick2(['#3f9440', '#5fb548', '#2d7434']));
   else if (k === 'katsuo') { fill(svg('M-13 0C-8 -8 0 2 6 -5C12 -9 15 0 9 4C2 9 -9 9 -13 0Z'), pick2(['#e8a87a', '#d98b62', '#f2c3a0'])); }
   else if (k === 'kona') { c.lineWidth = 7 * s; c.lineCap = 'round'; c.strokeStyle = pick2(['#ffe58a', '#fff0b4', '#ffd95e']); c.beginPath(); c.moveTo(-9 * s, 0); c.lineTo(9 * s, 0); c.stroke(); }
@@ -119,7 +119,7 @@ function flake(k, s = 1) {
   else if (k === 'kinpaku') { fill(rr(-9, -7, 18, 14, 2), pick2(['#ffd83a', '#ffec8a', '#f0b41c'])); fill(rr(-6, -5, 7, 3, 1), '#fffbe0'); }
   else if (k === 'sugar') dot(0, 0, 3.2 * s, '#ffffff');
   else if (k === 'tenkasu') paint(blob(7, 6, (Math.random() * 5 | 0), .2, 6), '#f7c667', '#dd9836', { lw: 2, d: 2 });
-}
+};
 let pick2 = pick;
 
 /* --- 道具 --- */
@@ -161,7 +161,7 @@ const GUEST = {
   neko: { name: 'ねこさん', col: '#f7a94a', sh: '#d9822a', pitch: 1.45, vk: 1.25, back() { for (const s of [-1, 1]) { paint(svg(`M${s * 84} -120L${s * 78} -206L${s * 18} -176Z`), '#f7a94a', '#d9822a', { lw: 6 }); fill(svg(`M${s * 72} -140L${s * 70} -186L${s * 36} -168Z`), '#ffc9b0'); } }, front() { for (const s of [-1, 1]) { line([[s * 52, 0], [s * 104, -8]], 4, INK); line([[s * 52, 12], [s * 102, 18]], 4, INK); } }, top() { for (const x of [-22, 0, 22]) line([[x, -88], [x * .8, -62]], 9, '#d9822a'); } },
   obake: { name: 'おばけくん', col: '#f3f0ff', sh: '#cfc8ee', pitch: 1.05, vk: .95, ghost: 1, wish: 'burnt', ask: 'まっくろに こがしてね〜', top() { at(0, -104, () => { fill(svg('M-15 0C-26 -20 -8 -28 -8 -48C10 -34 26 -20 15 0Z'), '#6fb8ff'); fill(svg('M-6 0C-12 -10 -3 -16 -2 -26C8 -16 12 -8 6 0Z'), '#d9f0ff'); }); } },
   robo: { name: 'ロボくん', col: '#9fc3d6', sh: '#6f98ae', pitch: .9, vk: 1.1, square: 1, back() { line([[0, -170], [0, -214]], 10, INK); paint(blob(15, 15, 1), '#ffd24a', '#e8a01c', { lw: 5 }); at(0, -218, () => paint(blob(15, 15, 1), '#ffd24a', '#e8a01c', { lw: 5 })); for (const s of [-1, 1]) paint(rr(s * 98 - 13, -118, 26, 52, 8), '#e8452c', '#b52e1b', { lw: 5 }); } },
-  ryu: { name: 'りゅうのこ', col: '#6fc06a', sh: '#48994a', pitch: 1.25, vk: 1.05, wish: 'spicy', only: 'curry', ask: 'からーく してね!', back() { for (const s of [-1, 1]) paint(svg(`M${s * 28} -164Q${s * 34} -212 ${s * 72} -222Q${s * 66} -186 ${s * 66} -150Z`), '#ffe6a3', '#e3b95a', { lw: 6 }); }, front() { paint(blob(46, 28, 3), '#c9ecae', '#a2d284', { lw: 0 }); for (const s of [-1, 1]) dot(s * 14, -8, 5, '#48994a'); } },
+  ryu: { name: 'りゅうのこ', col: '#6fc06a', sh: '#48994a', pitch: 1.25, vk: 1.05, wish: 'spicy', ask: 'からーく してね!', back() { for (const s of [-1, 1]) paint(svg(`M${s * 28} -164Q${s * 34} -212 ${s * 72} -222Q${s * 66} -186 ${s * 66} -150Z`), '#ffe6a3', '#e3b95a', { lw: 6 }); }, front() { paint(blob(46, 28, 3), '#c9ecae', '#a2d284', { lw: 0 }); for (const s of [-1, 1]) dot(s * 14, -8, 5, '#48994a'); } },
   pen: { name: 'ペンギンさん', col: '#35507c', sh: '#233a5f', pitch: 1.5, vk: 1.35, face: '#fffaf2', beak: '#ffb52b' },
   kappa: { name: 'かっぱさん', col: '#8ccf5e', sh: '#63a93c', pitch: 1.15, vk: 1.15, beak: '#ffd24a', top() { for (let i = -3; i <= 3; i++) paint(svg(`M${i * 24 - 13} -92Q${i * 24} -60 ${i * 24 + 13} -92Z`), '#4b7a34', 0, { lw: 4 }); at(0, -88, () => { paint(blob(66, 20, 2, .02), '#eafcff', '#a9dbe8', { lw: 6 }); }); } },
 };

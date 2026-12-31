@@ -9,7 +9,7 @@
 - `tools/` … `build.sh`(つなぐ)と、VOICEVOX で声を作る `lines.js` `make.py` `pack.py`
 
 ## 料理を足す
-`src/05-recipes.js` の `RECIPES` に1品書き足す(工程の部品は `src/04-steps.js`)。
+`src/05-recipes.js` の `RECIPES` に1品書き足す(工程の部品は `src/04-steps.js` と `src/04z-steps2.js`)。
 声を作っていないセリフは、端末の読み上げで話す。
 
 ## 声のクレジット

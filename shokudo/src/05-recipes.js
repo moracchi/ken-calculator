@@ -86,7 +86,7 @@ const RECIPES = [
       { t: 'roll', say: 'めんぼうで、たてと よこに のばすのだ!', n: 'のばす', col: '#c9b08a', spots: '#8d6f48' },
       { t: 'chop', say: 'かぞえたら、せんに あわせて トントン きるのだ!', n: 'きる', few: 'futo', items: [{ veg: 'soba', demo: 0, beats: 8, pat: [0, 1, 2, 3, 4, 4.5, 5, 5.5, 6, 6.5, 7, 7.5], bit: '#fff7e6' }] },
       { t: 'boil', say: 'あわが ふえたら タップで さしみず。ゆだったら うえに すくうのだ!', n: 'ゆでる' },
-      { t: 'shake', say: 'つめたい みずで シャッシャッ! よこに ふるのだ!', n: 'みずで しめる', n: 9 },
+      { t: 'shake', say: 'つめたい みずで シャッシャッ! よこに ふるのだ!', n: 'みずで しめる', count: 9 },
       { t: 'pour', say: 'あつい つゆを そそぐのだ!', n: 'つゆを いれる', ves: 'don', col: '#8a4a1c', alpha: .72, hot: 1, over: 'umi', back(lv, d) { at(0, 84, () => { c.scale(1.05, .5); nestDraw(d, 168); }); } },
       { t: 'deco', say: 'すきな ぐを のせるのだ!', n: 'もりつける', r: 200, steam: 1, tools: [item('ebiten', 1.4), item('negi'), item('naruto'), item('onsen', 1.1), item('nori', 1.15), spr('shichimi', '#e2542c', 3, 34)] },
     ],
@@ -107,7 +107,7 @@ const RECIPES = [
     id: 'hamburg', tip: 'まんなかを へこませると、なかまで やけやすいのだ!', name: 'ハンバーグ', song: 'yo', eat: 'munch', min: '1分半',
     steps: [
       { t: 'stir', say: 'おにくを ぎゅっぎゅっと こねるのだ!', n: 'こねる', tool: 'te', turns: 6, dough: 1, col: ['#ee9f8d', '#e58d7c'], spots: ['#fff0dc', '#ffe2b0', '#c9705f'], bowl: '#8fd0d6', fast: 22 },
-      { t: 'pat', say: 'リズムに あわせて タップ! りょうてで パン、パンなのだ!', n: 'くうきを ぬく', n: 8 },
+      { t: 'pat', say: 'リズムに あわせて タップ! りょうてで パン、パンなのだ!', n: 'くうきを ぬく', count: 8 },
       { t: 'pan', say: 'きつねいろに なったら、うえに シュッと はらって かえすのだ!', n: 'りょうめんを やく', food: 'hamburg', raw: '#e58d7c', rate: .14 },
       { t: 'deco', say: 'ソースと つけあわせで しあげるのだ!', n: 'しあげる', steam: 1, sea: 4600, tools: [saus('demi', '#8a3d18', 36), saus('kechappu', '#e8331f', 18), item('tamago', 1.5), item('broccoli', 1.1), item('ninjin', 1.1), item('potato', 1.2)] },
     ],
@@ -175,7 +175,107 @@ const RECIPES = [
       { tag: 'normal', name: 'オムライス', line: 'たまごが やさしい あじ!', hint: 'ふつうに つくってみよう' },
     ],
   },
+  {
+    id: 'onigiri', cold: 1, name: 'おにぎり', song: 'wa', eat: 'munch', min: '1分', tip: 'てを みずで ぬらして にぎると、くっつかないのだ!',
+    steps: [
+      { t: 'choose', key: 'fill', sec: 1, n: 'なかみを いれる', say: 'なかみを ひとつ えらぶのだ!', choice: [{ k: 'ume', say: 'すっぱい!' }, { k: 'sake', say: 'さけ!' }, { k: 'ebiten', tag: 'tenmusu', say: 'えびてん!' }, { k: 'ichigo', tag: 'ichigo', say: 'いちご!?' }], scene(d, t, p, o) { plate(236, '#3d6fb4'); paint(blob(178, 170, 4, .04), '#ffffff', '#e1e0d8', { lw: 7, d: 14 }); grains(160, 152, 90); oval(0, 0, 66, 54, '#d9d8d0'); if (o) at(0, 0, () => ITEM[o.k](), 0, 1.5); if (p > .25) at(0, 0, () => { paint(blob(150, 142, 6, .05), '#ffffff', '#e1e0d8', { lw: 7, d: 12 }); grains(132, 124, 60, 7); }, 0, easeBack(clamp((p - .25) * 1.6))); } },
+      { t: 'nigiru', n: 'にぎる', say: 'おして、みどりの ところで はなすのだ。ぎゅっ、ぎゅっ!' },
+      { t: 'deco', n: 'かおを つくる', say: 'のりや ぐで、すきな かおを つくるのだ!', r: 190, tools: [item('obi', 1), item('me'), item('kuchi'), item('hoppe'), item('ume', .8), spr('goma', '#3a3230', 3, 40)] },
+    ],
+    draw(d, o = {}) { plate(268, '#3d6fb4'); if (o.empty) { for (let i = 0; i < 6; i++) oval(-60 + hash(i) * 120, -30 + hash(i + 4) * 80, 9, 5, '#ffffff', i); return; } shadow(10, 26, 176, 168, .22); at(0, 14, () => onigiri(d.tags.has('gyu') ? 138 : 172, 1)); if (d.fill === 'ebiten') at(0, -168, () => { paint(svg('M-14 20L-34 -34L0 -22L34 -34L14 20Z'), '#f2583c', '#c93a24', { lw: 5 }); }); layer(d); },
+    sample(d, h) { h.it('obi', 0, 118, 1); h.it('me', -48, -6, 1); h.it('me', 48, -6, 1); h.it('hoppe', -86, 34, .9); h.it('hoppe', 86, 34, .9); h.it('kuchi', 0, 22, .7); },
+    variants: [
+      { tag: 'gyu', name: 'カチカチ ストーン おにぎり', line: 'ゴリッ! はが かけちゃいそう!', hint: 'つよく にぎりすぎると…?' },
+      { tag: 'mori', name: 'おばけやしき おにぎり', line: 'めが いっぱい! こっちを みてる〜!', hint: 'かおの パーツを たくさん のせると…?' },
+      { tag: 'tenmusu', name: 'てんむす', line: 'しっぽが ぴょこん! えびが はいってた!', hint: 'しっぽの ある なかみを いれると…?' },
+      { tag: 'ichigo', name: 'いちごだいふく おにぎり', line: 'あまずっぱ〜い! おやつかな?', hint: 'あかくて あまい なかみを いれると…?' },
+      { tag: 'perfect', name: 'でんせつの おにぎり', line: 'ふんわり ほろほろ! せかいいち!', hint: 'ぜんぶ じょうずに できると…!' },
+      { tag: 'normal', name: 'おにぎり', line: 'おいしい! えんそくに いきたいな!', hint: 'ふつうに つくってみよう' },
+    ],
+  },
+  {
+    id: 'ramen', name: 'ラーメン', song: 'cn', eat: 'slurp', min: '2分', men: '#f7d774', tip: 'おゆを しっかり きると、スープが うすまらないのだ!',
+    steps: [
+      { t: 'chop', n: 'ぐを きる', say: 'おてほんを きいて、おなじ リズムで きるのだ!', few: 'goro', items: [{ veg: 'naganegi', pat: [0, .5, 1, 1.5, 2, 2.5, 3], bit: '#b9e07a' }, { veg: 'narutobo', pat: [0, 1, 1.5, 2, 3], bit: '#ffffff' }] },
+      { t: 'boil', n: 'めんを ゆでる', say: 'あわが ふえたら タップで さしみず。ゆだったら うえに すくうのだ!' },
+      { t: 'yukiri', n: 'ゆを きる', say: 'したへ いきおいよく、チャッ、チャッと ゆを きるのだ!' },
+      { t: 'choose', key: 'soupk', pour: 1, sec: 1.5, ty: -40, n: 'スープを いれる', say: 'スープを ひとつ えらぶのだ!', choice: [{ k: 'shoyu', col: '#9a5524', say: 'しょうゆ!' }, { k: 'misos', col: '#d59a45', say: 'みそ!' }, { k: 'shios', col: '#f0dc9c', say: 'しお!' }, { k: 'karas', col: '#d8301c', tag: 'spicy', say: 'げきから!!' }], scene(d, t, p, o) { ramenBowl(); c.save(); c.clip(blob(204, 204, 3, .006)); fill(blob(204, 204, 3, .006), '#fff7e6'); if (o) { c.globalAlpha = .95; dot(0, 0, 206 * easeOut(p), o.col); c.globalAlpha = 1; for (let i = 0; i < 9; i++) dot(Math.cos(i * 2.4) * 130 * p, Math.sin(i * 2.4) * 130 * p, 10 + i, mix(o.col, '#fff2b8', .45)); } at(0, 0, () => nestDraw(d, 168)); c.restore(); if (o && p < .8) line([[60, -300], [14, -20]], 26, o.col); } },
+      { t: 'deco', n: 'もりつける', say: 'すきな ぐを のせるのだ!', r: 206, steam: 1, tools: [item('chashu', 1.25), item('negi'), item('naruto', 1.05), item('menma', 1.1), item('tamago', 1.1), item('nori', 1.2), item('corn')] },
+    ],
+    draw(d, o = {}) { ramenBowl(); if (o.empty) { fill(blob(200, 200, 3, .006), '#fff7e6'); fill(blob(110, 104, 2, .02), d.soup || '#9a5524', .6); return; } const s = d.soup || '#9a5524'; c.save(); c.clip(blob(204, 204, 3, .006)); fill(blob(204, 204, 3, .006), s); at(0, 0, () => nestDraw(d, 172)); fill(blob(204, 204, 3, .006), s, .3); for (let i = 0; i < 16; i++) { const a = hash(i) * TAU, r = 60 + hash(i + 3) * 130; c.globalAlpha = .5; dot(Math.cos(a) * r, Math.sin(a) * r, 6 + hash(i + 8) * 10, mix(s, '#fff2b8', .55)); c.globalAlpha = 1; } c.restore(); layer(d); },
+    sample(d, h) { h.it('nori', 120, -110, 1.4, .3); h.it('chashu', -60, 30, 1.6); h.it('chashu', 10, 80, 1.6); h.it('naruto', 90, 30, 1.3); h.it('tamago', -40, -90, 1.3, .3); h.it('negi', 40, -50, 1.3); },
+    variants: [
+      { tag: 'nobi', name: 'のびのび ラーメン', line: 'にゅる〜ん… めんが スープを のんじゃった!', hint: 'ゆですぎると…?' },
+      { tag: 'spicy', name: 'かざん ラーメン', line: 'か、かざんが ばくはつしたーー!', hint: 'まっかな スープを えらぶと…?', mood: 'fire' },
+      { tag: 'goro', name: 'まるごと ねぎ ラーメン', line: 'ねぎが まるたみたい! ガブッ!', hint: 'ねぎを すこししか きらないと…?' },
+      { tag: 'mori', name: 'マウンテン ラーメン', line: 'てっぺんが みえない! とざんかいし!', hint: 'ぐを たくさん のせると…?' },
+      { tag: 'perfect', name: 'でんせつの ラーメン', line: 'ズズ〜ッ! スープまで ぜんぶ のんじゃう!', hint: 'ぜんぶ じょうずに できると…!' },
+      { tag: 'normal', name: 'ラーメン', line: 'ずるずる! からだが ぽっかぽか!', hint: 'ふつうに つくってみよう' },
+    ],
+  },
+  {
+    id: 'gyoza', name: 'ぎょうざ', song: 'cn', eat: 'munch', min: '1分半', tip: 'みずを いれて ふたを すると、なかまで ふっくら むせるのだ!',
+    steps: [
+      { t: 'chop', n: 'キャベツを きる', say: 'おてほんを きいて、おなじ リズムで きるのだ!', few: 'goro', items: [{ veg: 'cabbage', pat: [0, .5, 1, 1.5, 2, 2.5, 3], bit: '#b9e08a' }] },
+      { t: 'stir', n: 'あんを こねる', say: 'おにくを ぎゅっぎゅっと こねるのだ!', tool: 'te', turns: 5, dough: 1, col: ['#ee9f8d', '#e58d7c'], spots: ['#8cc152', '#b9e07a', '#fff0dc'], bowl: '#ffd24a', fast: 22 },
+      { t: 'hida', n: 'つつむ', say: 'あかい てんを なぞって、ひだを つけるのだ!' },
+      { t: 'gyoyaki', n: 'むしやきに する', say: 'きつねいろに なったら、タップで みずを いれるのだ!' },
+      { t: 'deco', n: 'しあげる', say: 'ソースを かけて しあげるのだ!', steam: 1, sea: 3000, tools: [saus('shoyu', '#5a2c15', 22), saus('rayu', '#e8501f', 14), item('negi'), item('tougarashi', .8), item('tomato'), spr('goma', '#3a3230', 3, 44)] },
+    ],
+    draw(d, o = {}) { plate(272, '#fffaf0'); c.globalAlpha = .8; c.beginPath(); c.arc(0, 0, 240, 0, TAU); c.setLineDash([26, 14]); c.lineWidth = 12; c.strokeStyle = '#e8452c'; c.stroke(); c.setLineDash([]); c.globalAlpha = 1; if (o.empty) { curve('M-60 30Q0 50 60 20', 12, '#5a2c15'); return; } const v = d.don ? d.don[0] : .7, pk = d.tags.has('panku'); for (let i = 0; i < 5; i++) at((i - 2) * 80, 0, () => { shadow(10, 8, 76, 40, .2); if (pk) at(20, -34, () => paint(blob(36, 24, i, .14, 7), '#e58d7c', '#bf5f50', { lw: 4, d: 6 })); gyoza('#f7e6bd', pk ? 2 : 7, cook(v)); }, Math.PI / 2, 1.5, 1.25); layer(d); },
+    sample(d, h) { h.it('negi', 0, 0, 1.2); h.it('negi', -90, 60, 1); h.sp('goma', 40, 170, 80); },
+    variants: [
+      { tag: 'burnt', name: 'くろヒョウ ぎょうざ', line: 'ガリガリッ! まっくろで つよそう!', hint: 'みずを いれずに やきつづけると…?' },
+      { tag: 'panku', name: 'パンク ぎょうざ', line: 'なかみが とびだした! びっくりばこ!', hint: 'ひだを つけわすれると…?' },
+      { tag: 'goro', name: 'まるごと キャベツ ぎょうざ', line: 'シャキーン! キャベツが まるごと!', hint: 'キャベツを すこししか きらないと…?' },
+      { tag: 'mori', name: 'おまつり ぎょうざ', line: 'にぎやか! ぎょうざの パレードだ!', hint: 'トッピングを たくさん のせると…?' },
+      { tag: 'sea', name: 'タレの うみ ぎょうざ', line: 'ちゃぷちゃぷ! ぎょうざが およいでる!', hint: 'ソースを たっぷり…?' },
+      { tag: 'perfect', name: 'でんせつの はねつき ぎょうざ', line: 'パリッ! ジュワッ! とまらない〜!', hint: 'ぜんぶ じょうずに できると…!' },
+      { tag: 'normal', name: 'ぎょうざ', line: 'パリパリ! ごはんが ほしい!', hint: 'ふつうに つくってみよう' },
+    ],
+  },
+  {
+    id: 'crepe', cold: 1, name: 'クレープ', song: 'it', eat: 'munch', min: '1分半', side: 1, tip: 'きじを すこし やすませると、やぶれにくく なるのだ!',
+    steps: [
+      { t: 'egg', n: 'たまごを わる', say: 'たまごを コンコン わるのだ!' },
+      { t: 'stir', n: 'まぜる', say: 'ぐるぐる まぜるのだ!', tool: 'whisk', turns: 6, col: ['#fff3cf', '#fbe6b0'], marble: '#ffc94a' },
+      { t: 'spread', n: 'うすく のばす', say: 'ぐるぐる まわして、うすーく のばすのだ!' },
+      { t: 'pan', n: 'やく', say: 'きつねいろに なったら、うえに シュッと はらうのだ!', food: 'crepe', once: 1, raw: '#fbe6b0', rate: .17 },
+      { t: 'deco', n: 'のせる', say: 'クリームや くだものを のせるのだ!', r: 206, sea: 4600, tools: [saus('creams', '#fffdf2', 40), saus('chocos', '#5a2c15', 18), item('ichigo', 1.1), item('banana', 1.1), item('blueberry', 1.05), item('ice', 1.2)] },
+      { t: 'maki', n: 'まく', say: 'シュッと はらって、パタンと たたむのだ!' },
+    ],
+    draw(d, o = {}) { if (o.empty) { paint(svg('M0 180L-128 -72L-60 -48L0 -70L60 -48L128 -72Z'), '#fffaf0', '#e8d9c4', { lw: 7 }); return; } if (d.fold === 3) return crepeCone(d); shadow(10, 14, 216, 214, .2); const v = d.don ? d.don[1] : .6, col = cook(v * .8, '#fbe6b0'); paint(blob(214, 214, 5, .03, 11), col, mix(col, INK, .22), { lw: 6, d: 7 }); c.globalAlpha = .3; for (let i = 0; i < 18; i++) { const a = hash(i) * TAU, r = Math.sqrt(hash(i + 6)) * 190; oval(Math.cos(a) * r, Math.sin(a) * r, 13, 8, '#a86a24', i); } c.globalAlpha = 1; if (d.tags.has('ana')) [[60, -50, 1], [-70, 40, .8], [20, 90, .6]].forEach(([x, y, k], i) => at(x, y, () => paint(blob(28 * k, 22 * k, i, .15), '#d79a4e', 0, { lw: 4 }))); layer(d); },
+    sample(d, h) { d.fold = 3; sauce({ w: 46, col: '#fffdf2', pts: [[-160, 0], [-60, -70], [40, 10], [150, -60]] }); h.it('ichigo', -110, -50, 1.7); h.it('banana', 0, -90, 1.6); h.it('ichigo', 100, -40, 1.7); h.it('blueberry', 20, 10, 1.4); },
+    variants: [
+      { tag: 'burnt', name: 'まじょの マント クレープ', line: 'まっくろ! まほうが つかえそう!', hint: 'ずーっと やきつづけると…?' },
+      { tag: 'ana', name: 'あみあみ クレープ', line: 'あなから クリームが こんにちは!', hint: 'ものすごい はやさで のばすと…?' },
+      { tag: 'mori', name: 'はなたば クレープ', line: 'わあっ! おはなの ブーケみたい!', hint: 'トッピングを たくさん のせると…?' },
+      { tag: 'sea', name: 'クリーム なだれ クレープ', line: 'もふっ! はなに クリームが ついちゃった!', hint: 'クリームを たっぷり…?' },
+      { tag: 'perfect', name: 'でんせつの クレープ', line: 'もちもち ふわ〜っ! パリに きたみたい!', hint: 'ぜんぶ じょうずに できると…!' },
+      { tag: 'normal', name: 'クレープ', line: 'あま〜い! しあわせ〜!', hint: 'ふつうに つくってみよう' },
+    ],
+  },
+  {
+    id: 'parfait', cold: 1, name: 'パフェ', song: 'yo', eat: 'munch', min: '1分', side: 1, tip: 'したから じゅんばんに かさねると、しましまが きれいなのだ!',
+    steps: [
+      { t: 'layers', n: 'かさねる', say: 'すきなものを よっつ かさねるのだ!' },
+      { t: 'swirl', n: 'クリームを まく', say: 'おしたまま ぐるぐる まわして、ソフトクリームを まくのだ!' },
+      { t: 'deco', n: 'かざる', say: 'すきなものを のせるのだ!', r: 290, sea: 3000, tools: [item('cherry', 1.05), item('ichigo'), item('banana'), item('pocky', 1.15), item('waffle', 1.1), item('mint'), saus('chocos', '#5a2c15', 16)] },
+    ],
+    draw(d, o = {}) { const k = parfK(d), h = ((d.rings || []).length + (d.tip ? 1.4 : 0)) * 32; at(0, 268 - 254 * k, () => parfait(d, o), 0, k); if (!o.empty) layer(d); },
+    sample(d, h) { d.layers = ['flakeb', 'ice', 'ichigos', 'jelly']; d.rings = [[0], [2], [0], [-2], [1]]; d.tip = 1; h.it('ichigo', -70, -110, 1.1); h.it('pocky', 84, -160, 1.3); h.it('cherry', 6, -226, 1.1); h.it('mint', 40, -96, .9); },
+    variants: [
+      { tag: 'tower', name: 'うちゅうタワー パフェ', line: 'たか〜い! うちゅうまで とどいてる!', hint: 'ソフトクリームを 10だん まくと…?' },
+      { tag: 'naname', name: 'ピサの しゃとう パフェ', line: 'わわわっ! たおれる〜! ぱくっ!', hint: 'はしっこの ほうで まわすと…?' },
+      { tag: 'onaji', name: 'おなじ あじ パフェ', line: 'うえも したも ぜんぶ おなじ! だいすき!', hint: 'おなじものを よっつ かさねると…?' },
+      { tag: 'mori', name: 'おうさま パフェ', line: 'キラキラ! おうさまに なった きぶん!', hint: 'かざりを たくさん のせると…?' },
+      { tag: 'sea', name: 'チョコの たき パフェ', line: 'とろ〜り! チョコの シャワーだ!', hint: 'チョコを たっぷり…?' },
+      { tag: 'perfect', name: 'でんせつの パフェ', line: 'ひんやり とろける! ゆめの あじ!', hint: 'ぜんぶ じょうずに できると…!' },
+      { tag: 'normal', name: 'パフェ', line: 'つめた〜い! おいし〜い!', hint: 'ふつうに つくってみよう' },
+    ],
+  },
 ];
+const ramenBowl = () => { shadow(14, 20, 268, 262, .26); paint(blob(262, 262, 1, .005), '#e8452c', '#b52e1b', { lw: 7, d: 12 }); for (let i = 0; i < 12; i++) at(0, 0, () => curve('M226 -34H246V-8H232V-22M226 34V14', 6, '#ffe04a'), i / 12 * TAU); paint(blob(212, 212, 2, .005), '#fff7e6', '#e0cfb4', { lw: 6, d: -8 }); };
 const REC = Object.fromEntries(RECIPES.map(r => [r.id, r]));
 /* コインで もらえる とくべつ トッピング(どの料理にも つかえる) */
 const SPECIAL = [
@@ -202,7 +302,7 @@ function sample(id) {
     hamburg() { sauce({ w: 70, col: '#8a3d18', pts: [[-90, -10], [-20, -50], [70, -20], [40, 40], [-60, 40], [0, 0]] }); it('tamago', 0, -4, 1.9); it('broccoli', -160, -120, 1.3); it('ninjin', 160, -110, 1.3); it('potato', 170, 90, 1.4); },
     omu() { sauce({ w: 26, col: '#e8331f', pts: Array.from({ length: 43 }, (_, i) => [-150 + i * 7.1, 4 + Math.sin(i / 6 * Math.PI) * 62]) }); it('broccoli', -196, -110, 1.2); it('tomato', 200, -96, 1.2); },
     pizza() { sauce({ w: 90, col: '#dd3b22', pts: Array.from({ length: 40 }, (_, i) => [Math.cos(i * .5) * (30 + i * 3), Math.sin(i * .5) * (30 + i * 3)]) }); sp('kona', 90, 130, 130, 1.1);[[-90, -60], [60, -100], [110, 40], [-20, 90], [-110, 60], [10, -10]].forEach(([x, y], i) => it(i % 3 ? 'salami' : 'piman', x, y, 1.25)); sp('kona', 26, 130, 130); },
-  }[id] || (() => { }))());
+  }[id] || (() => r.sample && r.sample(d, { it, sp, zig })))());
   if (id === 'omu') { d.egg = d.open = 1; } if (id === 'pizza') { d.bake = new Float32Array(12).fill(.68); }
   const im = sheet(600, 600, .8, () => r.draw(d)); pick2 = keep; return sampleImg[id] = im;
 }

@@ -7,7 +7,7 @@ Object.assign(A.vol, save.vol);
 const store = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch (e) { } };
 function newGuest() {
   const used = (save.guests || []).map(g => g.id), id = pick(Object.keys(GUEST).filter(k => !used.includes(k))), G = GUEST[id]; let ds = RECIPES.map(r => r.id).filter(k => !(save.guests || []).some(g => g.dish === k));
-  if (G.only) ds = [G.only]; else if (G.wish) ds = ds.filter(k => REC[k].variants.some(v => v.tag === G.wish)); return { id, dish: pick(ds.length ? ds : ['curry']) };
+  if (G.wish) ds = ds.filter(k => REC[k].variants.some(v => v.tag === G.wish)); const fresh = ds.filter(k => !save.zukan[k]); return { id, dish: pick(fresh.length && Math.random() < .6 ? fresh : ds.length ? ds : ['curry']) };
 }
 /* お店にふえていく かざり */
 const DECOR = [
@@ -97,7 +97,7 @@ Scene.serve = {
   },
   bite() { const o = this.full, x = o.getContext('2d'), k = 1.3; x.setTransform(k, 0, 0, k, o.width / 2, o.height / 2); x.globalCompositeOperation = 'destination-out'; const P = [[150, -60], [-150, 60], [0, 0], [120, 130], [-120, -140]], q = P[this.bites % 5]; const m = this.bites >= 3 ? 420 : 128; for (let i = 0; i < 7; i++) { const a = i / 7 * TAU; x.beginPath(); x.arc(q[0] + Math.cos(a) * m * .55, q[1] + Math.sin(a) * m * .55, m * .55, 0, TAU); x.fill(); } x.beginPath(); x.arc(q[0], q[1], m * .8, 0, TAU); x.fill(); this.bites++; SE[Cook.d.rec.eat](); burst(0, 40, 8, ['#ffe08a', '#c98a4a'], { v: 240, size: 7 }); word(Cook.d.rec.eat === 'slurp' ? 'ズズズッ' : pick(['もぐ', 'ぱくっ', 'もぐもぐ']), rnd(120, 200) * (this.bites % 2 ? 1 : -1), -70, 44); },
   update(dt, t) {
-    const eats = [1.7, 2.5, 3.3, 4.1]; if (this.bites < 4 && t > eats[this.bites]) this.bite(); if (t < 1.6 && Math.random() < dt * 9) steam(rnd(-90, 90), 170);
+    const eats = [1.7, 2.5, 3.3, 4.1]; if (this.bites < 4 && t > eats[this.bites]) this.bite(); if (t < 1.6 && !Cook.d.rec.cold && Math.random() < dt * 9) steam(rnd(-90, 90), 170);
     if (this.ph === 0 && t > 5) { this.ph = 1; const G = GUEST[this.g.id]; if (this.mood === 'fire') { SE.flame(); word('ボオオオッ!!', 180, -190, 72); } else if (this.mood === 'black') { SE.poof(); for (let i = 0; i < 22; i++) smoke(rnd(-110, 110), rnd(-190, 30), 1.6); word('ボフンッ!', 160, -200, 66, '#4a403d'); } else if (this.mood === 'love') { SE.good(2); sparkle(0, -120, 34); } else SE.voice(G.vk, this.mood === 'wow' ? -.4 : 1); }
     if (this.ph === 1 && t > 5.5) { this.ph = 2; this.end = 5.5 + Math.max(1.9, A.say(this.line, this.g.id) + .35); }
     if (d_hanabi(t) && Math.random() < dt * 9) { const x = rnd(-380, 380), y = rnd(-300, -120); burst(x, y, 24, [['#ff7a5c', '#ffcf2e'], ['#7dd3e0', '#fff'], ['#ff8fb0', '#fff6c2']][Math.random() * 3 | 0], { k: 'star', v: 400, g: 260, size: 12 }); A.hiss({ f: 500, to: 150, q: .7, d: .35, g: .3 }); }
@@ -106,7 +106,7 @@ Scene.serve = {
   },
   draw(t) {
     bg('shop'); DECOR.forEach(d => { if (save.served > d.n) d.draw(t); }); at(-372, 70, () => tencho(t, t > 5), 0, .84); const m = t < 1.6 ? 'normal' : t < 5 ? 'eat' : this.mood; const fl = this.mood === 'love' && t > 5 ? Math.min(1, (t - 5) * .8) * (54 + Math.sin(t * 3) * 12) : 0; at(0, 48 - fl, () => guest(this.g.id, m, t), 0, 1.08); bg('counter');
-    const x = (1 - easeOut(clamp(t * 1.5))) * -900; at(x, 214, () => { stamp(this.bare, 0, 0, 1); stamp(this.full, 0, 0, 1); }, 0, .62, .42);
+    const x = (1 - easeOut(clamp(t * 1.5))) * -900; const sd = Cook.d.rec.side; at(x, sd ? 150 : 214, () => { stamp(this.bare, 0, 0, 1); stamp(this.full, 0, 0, 1); }, 0, .62, sd ? .62 : .42);
     if (this.ph >= 1 && t > 5.4) at(300, -178, () => { const L2 = wrapJa(this.line, 12), h = 34 * L2.length + 40; const p = svg(`M-150 ${-h / 2}H150Q176 ${-h / 2} 176 ${-h / 2 + 26}V${h / 2 - 26}Q176 ${h / 2} 150 ${h / 2}H-70L-160 ${h / 2 + 40}L-126 ${h / 2}H-150Q-176 ${h / 2} -176 ${h / 2 - 26}V${-h / 2 + 26}Q-176 ${-h / 2} -150 ${-h / 2}Z`); paint(p, '#fffaf0', '#f0dfc2', { lw: 6, d: 5 }); L2.forEach((q, i) => txt(q, 0, (i - (L2.length - 1) / 2) * 34, 25)); }, 0, easeBack(clamp((t - 5.4) * 4)));
   },
   down(q) { if (clockT > 5.9 && this.ph === 2) this.end = 0; },
@@ -126,7 +126,7 @@ function result(s) {
 
 /* --- メニュー・図鑑・設定 --- */
 function openMenu() {
-  SE.tap(); const p = $('panel'); p.className = 'sheet'; p.hidden = false; p.innerHTML = `<div class="card"><header><h2>メニュー</h2><button class="x" aria-label="とじる">×</button></header><div class="menu">${RECIPES.map(r => `<button data-id="${r.id}"><span class="pic"></span><b>${r.name}</b><small>やく${r.min}</small></button>`).join('')}</div></div>`;
+  SE.tap(); const p = $('panel'); p.className = 'sheet'; p.hidden = false; p.innerHTML = `<div class="card"><header><h2>メニュー</h2><button class="x" aria-label="とじる">×</button></header><div class="menu">${RECIPES.map(r => `<button data-id="${r.id}"><span class="pic"></span><b>${r.name}</b><small>やく${r.min}</small>${save.zukan[r.id] ? '' : '<i class="nw">あたらしい</i>'}</button>`).join('')}</div></div>`;
   p.querySelectorAll('[data-id]').forEach(b => { const im = sample(b.dataset.id), k = document.createElement('canvas'); k.width = k.height = 300; k.getContext('2d').drawImage(im, 0, 0, 300, 300); b.querySelector('.pic').append(k); b.onclick = () => { const seat = Math.random() * 3 | 0, others = Object.keys(GUEST).filter(x => !GUEST[x].wish); SE.pop(); startCook({ id: pick(others), dish: b.dataset.id }, seat); }; }); p.querySelector('.x').onclick = close_;
 }
 function openZukan() {

@@ -248,7 +248,7 @@ STEP.pourpan = (cfg, d) => {
 
 /* ---- 焼いて、上にはらって ひっくり返す ---- */
 STEP.pan = (cfg, d) => {
-  const omu = cfg.food === 'omelet', don = [omu ? .7 : 0, 0], raw = cfg.raw, burger = cfg.food === 'hamburg'; let side = cfg.once ? 1 : 0, z = 0, vz = 0, rot = 0, vr = 0, air = false, leave = false, up = null, end = false, cue = false, wob = 0, jump = 0, warn = 0, face0 = 0; const sz = A.loop('sizzle'), fire = A.loop('fire'); fire.set(.12); let r = omu ? 176 : d.size || 150; const pet = d.tags.has('peta');
+  const omu = cfg.food === 'omelet', don = [cfg.once ? .7 : 0, 0], raw = cfg.raw, burger = cfg.food === 'hamburg'; let side = cfg.once ? 1 : 0, z = 0, vz = 0, rot = 0, vr = 0, air = false, leave = false, up = null, end = false, cue = false, wob = 0, jump = 0, warn = 0, face0 = 0; const sz = A.loop('sizzle'), fire = A.loop('fire'); fire.set(.12); let r = omu ? 176 : d.size || 150; const pet = d.tags.has('peta');
   SE.jyu();
   return {
     bg: 'stove', hint: () => don[side] > .45 && !air && !end ? { type: 'up', y: 0, r: 110 } : null, busy: () => don[side] < .45 || air,
@@ -267,7 +267,7 @@ STEP.pan = (cfg, d) => {
       }
     },
     draw(t) {
-      burner(244, true, t); pan(222); if (end && leave) return; const f = Math.cos(rot), top = side === 0 ? (rot > Math.PI / 2 ? don[0] : don[1]) : (rot > Math.PI / 2 ? don[1] : don[0]), topRaw = side === 0 && rot <= Math.PI / 2, k = 1 + z * .0009;
+      burner(244, true, t); pan(222); if (end && leave) return; const f = Math.cos(rot), top = side === 0 ? (rot > Math.PI / 2 ? don[0] : don[1]) : (rot > Math.PI / 2 ? don[1] : don[0]), topRaw = (side === 0 || cfg.food === 'crepe') && rot <= Math.PI / 2, k = 1 + z * .0009;
       shadow(10 + z * .15, 14 + z * .4, r * .98, r * .94, .35 / (1 + z * .003));
       at(Math.sin(t * 40) * wob * 9, -z * .55, () => {
         const col = cook(top, raw), edge = cook(don[side] * .9, raw); if (omu) { const e = eggCol(don[1]); paint(blob(r, r, 5, .03), e, mix(e, '#8a4d1f', .35), { lw: 6, d: 10 }); const q = clamp(1 - don[1] / .62); for (let i = 0; i < 24; i++) { const a = hash(i * 3) * TAU, w = Math.sqrt(hash(i + 31)) * (r - 40); at(Math.cos(a) * w + Math.sin(t * 3 + i) * 3 * q, Math.sin(a) * w, () => { c.globalAlpha = .25 + q * .6; fill(blob(30 + hash(i) * 20, 18 + hash(i) * 9, i % 7, .12), i % 3 ? '#fff3a8' : '#ffb52b'); c.globalAlpha = q * .7; oval(-5, -4, 8, 3, '#fffbe0'); c.globalAlpha = 1; }, a); } } else if (burger) paint(blob(r * 1.02, r * .86, 4, pet ? .13 : .035), topRaw ? mix(raw, cook(.5, raw), clamp(don[0] * .7)) : col, mix(edge, INK, .3), { lw: 6, d: 16 }); else { paint(blob(r + 5, r + 5, 2, .018), edge, mix(edge, INK, .2), { lw: 6, d: 6 }); fill(blob(r - 9, r - 9, 2, .02), topRaw ? '#fbe9b8' : col); }
@@ -286,7 +286,7 @@ function doneMeter(x, y, v) {
 
 /* ---- ハンバーグの空気ぬき: 両手で パン!パン! ---- */
 STEP.pat = (cfg, d) => {
-  let b0 = null, k = -1, res = {}, hits = 0, press = 0, flat = 0, end = false, good = 0; const N = cfg.n || 8;
+  let b0 = null, k = -1, res = {}, hits = 0, press = 0, flat = 0, end = false, good = 0; const N = cfg.count || 8;
   const pos = b => { const i = Math.floor(b), f = b - i, s = i % 2 ? 1 : -1; return { x: lerp(s * 190, -s * 190, f), y: 40 - Math.sin(f * Math.PI) * 170, r: f * Math.PI * (s > 0 ? -1 : 1) }; };
   return {
     bg: 'table', hint: () => ({ type: 'tap', x: k % 2 ? -190 : 190, y: 60 }),
@@ -320,7 +320,7 @@ STEP.boil = (cfg, d) => {
     },
     draw(t) {
       burner(228, true, t); pot(200, '#5d8fc4'); fill(blob(196, 196, 1, .006), '#d9eee9'); c.save(); c.clip(blob(196, 196, 1, .006));
-      const fat = d.tags.has('futo') ? 19 : 9, cc = mix('#a98d62', '#c9b48c', clamp(don)); const nd = () => N.forEach(i => { const a = hash(i) * TAU + t * (.35 + hash(i + 2) * .25), r = 26 + hash(i + 11) * 130, w = Math.sin(t * 3 + i) * 26; const p = new Path2D(); p.moveTo(Math.cos(a) * r, Math.sin(a) * r); p.bezierCurveTo(Math.cos(a + .7) * (r + 30) + w, Math.sin(a + .7) * (r + 30), Math.cos(a + 1.4) * r, Math.sin(a + 1.4) * r - w, Math.cos(a + 2) * (r + 14), Math.sin(a + 2) * (r + 14)); curve(p, fat + 5, mix(cc, INK, .5)); curve(p, fat, cc); }); if (!end) nd();
+      const fat = d.tags.has('futo') ? 19 : 9, cc = d.rec.men ? mix('#e8c04e', d.rec.men, clamp(don)) : mix('#a98d62', '#c9b48c', clamp(don)); const nd = () => N.forEach(i => { const a = hash(i) * TAU + t * (.35 + hash(i + 2) * .25), r = 26 + hash(i + 11) * 130, w = Math.sin(t * 3 + i) * 26; const p = new Path2D(); p.moveTo(Math.cos(a) * r, Math.sin(a) * r); p.bezierCurveTo(Math.cos(a + .7) * (r + 30) + w, Math.sin(a + .7) * (r + 30), Math.cos(a + 1.4) * r, Math.sin(a + 1.4) * r - w, Math.cos(a + 2) * (r + 14), Math.sin(a + 2) * (r + 14)); curve(p, fat + 5, mix(cc, INK, .5)); curve(p, fat, cc); }); if (!end) nd();
       for (let i = 0; i < 26; i++) { const s = t * 1.5 + hash(i), q = s % 1, h = Math.floor(s) * 3 + i, a = hash(h) * TAU, r = Math.sqrt(hash(h + 40)) * 180; c.globalAlpha = .8 * (1 - q); dot(Math.cos(a) * r, Math.sin(a) * r, 5 + q * 15, '#ffffff'); c.globalAlpha = 1; }
       const F = clamp(foam); for (let i = 0; i < 46; i++) { const a = hash(i) * TAU + t * .2, r = lerp(214, lerp(200, 30, hash(i + 5)), F); if (F > .12) dot(Math.cos(a) * r, Math.sin(a) * r, 20 + F * 26 * hash(i + 9), i % 3 ? '#ffffff' : '#eefaf8'); } c.restore();
       if (foam > .8) for (let i = 0; i < 14; i++) { const a = i / 14 * TAU + t * .2; dot(Math.cos(a) * 208, Math.sin(a) * 208, 14 + 18 * (foam - .8) * 4 * hash(i), '#fff'); }
@@ -330,11 +330,11 @@ STEP.boil = (cfg, d) => {
 };
 function zaru(t) { line([[120, 60], [300, 170]], 30, INK); line([[120, 60], [300, 170]], 18, '#c98a4a'); paint(blob(160, 150, 1, .008), '#e9d29a', '#c0a05a', { lw: 7, d: 10 }); c.globalAlpha = .55; c.save(); c.clip(blob(156, 146, 1, .008)); for (let i = -6; i <= 6; i++) { line([[i * 26, -160], [i * 26, 160]], 4, '#a07f3c'); line([[-160, i * 26], [160, i * 26]], 4, '#a07f3c'); } c.restore(); c.globalAlpha = 1; }
 /* そばの かたまり */
-function nestDraw(d, r) { const fat = d.tags.has('futo') ? 20 : 9, n = d.tags.has('futo') ? 11 : 24, col = d.tags.has('nobi') ? '#d8c8a8' : '#b89a6c', w = d.tags.has('nobi') ? fat * 1.6 : fat; for (let i = 0; i < n; i++) { const a = hash(i * 3) * TAU, q = r * (.08 + hash(i + 4) * .84), p = new Path2D(); p.moveTo(Math.cos(a) * q, Math.sin(a) * q); p.bezierCurveTo(Math.cos(a + 1) * r, Math.sin(a + 1) * r, Math.cos(a + 2.1) * r * .5, Math.sin(a + 2.1) * r * .5, Math.cos(a + 3) * q, Math.sin(a + 3) * q); curve(p, w + 5, mix(col, INK, .55)); curve(p, w, mix(col, '#fff3d8', hash(i) * .35)); } }
+function nestDraw(d, r) { const fat = d.tags.has('futo') ? 20 : 9, n = d.tags.has('futo') ? 11 : 24, col = d.rec.men ? (d.tags.has('nobi') ? '#fbeab4' : d.rec.men) : d.tags.has('nobi') ? '#d8c8a8' : '#b89a6c', w = d.tags.has('nobi') ? fat * 1.6 : fat; for (let i = 0; i < n; i++) { const a = hash(i * 3) * TAU, q = r * (.08 + hash(i + 4) * .84), p = new Path2D(); p.moveTo(Math.cos(a) * q, Math.sin(a) * q); p.bezierCurveTo(Math.cos(a + 1) * r, Math.sin(a + 1) * r, Math.cos(a + 2.1) * r * .5, Math.sin(a + 2.1) * r * .5, Math.cos(a + 3) * q, Math.sin(a + 3) * q); curve(p, w + 5, mix(col, INK, .55)); curve(p, w, mix(col, '#fff3d8', hash(i) * .35)); } }
 
 /* ---- 冷たい水で シャッシャッ ---- */
 STEP.shake = (cfg, d) => {
-  let x = 0, on = false, lastX = 0, dir = 0, ext = 0, n = 0, end = false, off = 0; const N = cfg.n || 10, lp = A.loop('pour'); let sp = 0;
+  let x = 0, on = false, lastX = 0, dir = 0, ext = 0, n = 0, end = false, off = 0; const N = cfg.count || 10, lp = A.loop('pour'); let sp = 0;
   return {
     bg: 'wall', hint: () => ({ type: 'lr', x: 0, y: 20, r: 120 }),
     down(q) { on = true; off = q.x - x; lastX = q.x; }, up() { on = false; },
@@ -437,7 +437,7 @@ STEP.deco = (cfg, d) => {
     draw(t) {
       at(CX, CY, () => { d.rec.draw(d); if (st) sauce(st); }, 0, K * (1 + wob * .012));
       paint(rr(TX - 72, -tools.length * gap / 2 - 14, 160, tools.length * gap + 28, 34), '#8a4d1f', '#63340f', { lw: 6 });
-      tools.forEach((T0, i) => at(TX + (i === sel ? -16 : 6), TY(i), () => { const h = gap - 12; paint(rr(-56, -h / 2, 112, h, 22), i === sel ? '#ffd24a' : '#fffaf0', i === sel ? '#e8a01c' : '#e0d2bd', { lw: i === sel ? 6 : 5, d: 5 }); ITEM[T0.k] && at(0, 0, () => ITEM[T0.k](), 0, Math.min(1.02, h / 92) * (T0.k === 'ebiten' ? .8 : 1)); }));
+      tools.forEach((T0, i) => at(TX + (i === sel ? -16 : 6), TY(i), () => { const h = gap - 12; paint(rr(-56, -h / 2, 112, h, 22), i === sel ? '#ffd24a' : '#fffaf0', i === sel ? '#e8a01c' : '#e0d2bd', { lw: i === sel ? 6 : 5, d: 5 }); ITEM[T0.k] && at(0, 0, () => ITEM[T0.k](), 0, Math.min(1.02, h / 92) * ({ ebiten: .8, obi: .55, chashu: .85, pocky: .72 }[T0.k] || 1)); }));
       if (drag) at(drag.x, drag.y - 14, () => { c.save(); c.translate(8, 20); shadow(0, 14, 30, 16, .25); c.restore(); ITEM[tools[sel].k](); }, 0, 1.15);
       else if (on && last && tools[sel].t === 'sauce') at(last.x + 26, last.y - 52, () => ITEM[tools[sel].k](), .45 + Math.PI * 0, 1.5);
       else if (on && last) at(last.x + 20, last.y - 84, () => ITEM[tools[sel].k](), 2.7 + Math.sin(t * 30) * .12, 1.3);
