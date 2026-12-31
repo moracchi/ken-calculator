@@ -1,6 +1,6 @@
 // つくえと かべの 小物たち（元の画像の位置・色・大きさに合わせる）
 import { THREE, scene, M, T, mat, rawMat, glow, box, cyl, ball, plane, tube, group, bake, keep, mesh, canvasTex, text, rr, sketch, V3, patch, U, rnd, FONT, save, lerp } from './core.js';
-import { C, WIN, blob, surf } from './room.js';
+import { C, WIN, blob, surf, wallShade } from './room.js';
 const TOP = C.top;
 export const add = (o, x, y, z, ry = 0) => { o.position.set(x, y, z); o.rotation.y = ry; scene.add(o); return o; };
 /* 金色の数字（7本の棒でできている） */
@@ -42,7 +42,7 @@ function board(id, x, y, a0, a1, title, rect) {
   const w = .612, h = .462, g = group(); const t = canvasTex(1024, 768, (q, W, H) => drawTable(q, W, H, a0, a1, title));
   for (const s of [1, -1]) g.add(box(w, .022, .024, M.trim, 0, s * (h / 2 - .011), .012, { r: .004 }), box(.022, h - .044, .024, M.trim, s * (w / 2 - .011), 0, .012, { r: .004, rot: true }));
   g.add(plane(w - .04, h - .04, mat(0xffffff, { map: t, roughness: .75 }), 0, 0, .012)); for (const a of [-1, 1])for (const b of [-1, 1]) { const s = ball(.0085, M.steel, a * (w / 2 - .037), b * (h / 2 - .037), .013, 10, 8); s.scale.z = .5; g.add(s); }
-  bake(g); g.add(sketch(w, h, rect, 0, 0, .027)); add(g, x, y, .002); return g;
+  bake(g); g.add(sketch(w, h, rect, 0, 0, .027), wallShade(w, h)); add(g, x, y, .002); return g;
 }
 export const kuku = board('kuku', -1.391, 1.998, 1, 9, '九九ひょう', [34, 116, 272, 342]);
 export const juhachi = board('ju', -1.389, 1.473, 10, 18, '十のだんから 十八のだん', [44, 393, 264, 582]);
@@ -51,7 +51,7 @@ export const clock = group(); export let clockTex;
 {
   const w = .572, h = .34; clock.add(box(w, h, .05, M.black, 0, 0, 0, { r: .018, seg: 3 }), box(w - .03, h - .03, .01, mat(0x050608, { roughness: .12 }), 0, 0, .022, { r: .004 }));
   const link = new THREE.TorusGeometry(.0135, .0036, 6, 12); for (const x of [-.132, .132]) { for (let i = 0; i < 9; i++) { const l = mesh(link, M.metal, x, h / 2 + .012 + i * .0265, 0); l.scale.y = 1.35; l.rotation.y = i % 2 ? Math.PI / 2 : 0; clock.add(l); } clock.add(box(.06, .012, .06, M.steel, x, .408, 0), cyl(.012, .016, .02, M.steel, x, .397, 0)); }
-  bake(clock); clockTex = canvasTex(640, 375); const s = keep(plane(w - .05, h - .05, glow(0xffffff, { map: clockTex, toneMapped: false }), 0, 0, .0285)); clock.add(s, sketch(w, h, [340, 136, 602, 312], 0, 0, .033)); clock.userData.screen = s; add(clock, -.688, 2.003, .1);
+  bake(clock); clockTex = canvasTex(640, 375); const s = keep(plane(w - .05, h - .05, glow(0xffffff, { map: clockTex, toneMapped: false }), 0, 0, .0285)); clock.add(s, sketch(w, h, [340, 136, 602, 312], 0, 0, .033)); clock.userData.screen = s; { const q = wallShade(w, h, .05); q.position.z = -.098; clock.add(q); } add(clock, -.688, 2.003, .1);
 }
 export function drawClock(g, W, H, t1, t2, blink, color = '#dfeaff', shade = '#6fa0ff', small) {
   g.fillStyle = '#030509'; g.fillRect(0, 0, W, H); g.fillStyle = 'rgba(120,160,255,.05)'; for (let y = 0; y < H; y += 6) g.fillRect(0, y, W, 2); g.shadowColor = shade; g.shadowBlur = H * .057; const [a, b] = t1.split(':'); const s = H * .5, y = H * .36;
@@ -63,7 +63,7 @@ export const sw = group(); export const lever = group();
   const w = .45, h = .358; const t = canvasTex(1024, 816, (g, W, H) => { g.fillStyle = '#dcc9a2'; g.fillRect(0, 0, W, H); for (let i = 0; i < 900; i++) { g.fillStyle = `rgba(${120 + rnd(60)},${80 + rnd(40)},40,${rnd(.10)})`; g.beginPath(); g.arc(rnd(W), rnd(H), rnd(2, 22), 0, 7); g.fill(); } const l = g.createRadialGradient(W / 2, H / 2, 200, W / 2, H / 2, 700); l.addColorStop(0, 'rgba(90,50,10,0)'); l.addColorStop(1, 'rgba(80,40,5,.55)'); g.fillStyle = l; g.fillRect(0, 0, W, H); text(g, 'OFF', 215, H * .6, 165, '#1c1712', { max: 330 }); text(g, 'ON', 835, H * .635, 165, '#c81e14'); });
   const b = box(w, h, .03, mat(0xa58d66, { roughness: .45, metalness: .35 }), 0, 0, .015, { r: .012, seg: 3 }); sw.add(b, plane(w - .022, h - .022, mat(0xffffff, { map: t, roughness: .5, metalness: .15 }), 0, 0, .0306));
   for (const a of [-1, 1])for (const c of [-1, 1]) { const s = cyl(.012, .012, .008, M.steel, a * (w / 2 - .032), c * (h / 2 - .032), .033); s.rotation.x = Math.PI / 2; sw.add(s, box(.018, .003, .002, M.black, a * (w / 2 - .032), c * (h / 2 - .032), .0375)); }
-  for (const [r, z] of [[.046, .036], [.036, .046], [.026, .056]]) sw.add(cyl(r, r, .012, r === .036 ? M.metal : M.steel, .026, -.03, z).rotateX(Math.PI / 2)); bake(sw); sw.add(sketch(w, h, [672, 240, 905, 388], 0, 0, .0345));
+  for (const [r, z] of [[.046, .036], [.036, .046], [.026, .056]]) sw.add(cyl(r, r, .012, r === .036 ? M.metal : M.steel, .026, -.03, z).rotateX(Math.PI / 2)); bake(sw); sw.add(sketch(w, h, [672, 240, 905, 388], 0, 0, .0345), wallShade(w, h, .025));
   lever.add(cyl(.0125, .0175, .31, mat(0x2a211c, { roughness: .35, metalness: .5 }), 0, .155, 0), cyl(.0205, .0185, .095, M.red, 0, .345, 0), ball(.0205, M.red, 0, .392, 0), cyl(.0215, .0215, .008, M.steel, 0, .297, 0), ball(.022, M.steel, 0, 0, 0)); bake(lever); keep(lever); lever.position.set(.026, -.03, .064); lever.rotation.set(.13, 0, -.47); sw.add(lever); add(sw, .067, 1.783, 0);
 }
 /* ===== パソコン「けんと」 ===== */
@@ -88,12 +88,12 @@ export function makeTNT(s = .145) {
 }
 export const tnt = group(makeTNT(), blob(.22, .22)); tnt.add(sketch(.145, .145, [226, 664, 298, 734], 0, .0725, .0765)); tnt.userData.fuse = V3(.029, .206, 0); add(tnt, -.962, TOP, .29, -.13);
 /* ===== マグカップ ===== */
-export const mug = group(); export const drinkM = mat(0x5a2c14, { roughness: .12 });
+export const mug = group(); export const drinkM = mat(0x5a2c14, { roughness: .12, dyn: 1 });
 {
   const r = .064, h = .152, L = [[0, .004], [r - .008, .004], [r - .002, .008], [r, .016], [r, h - .004], [r - .003, h], [r - .007, h - .003], [r - .009, .02], [0, .016]].map(p => new THREE.Vector2(...p));
   mug.add(mesh(new THREE.LatheGeometry(L, 40), M.white), (() => { const o = mesh(new THREE.TorusGeometry(.036, .0095, 10, 20, Math.PI * 1.12), M.white, r - .004, h * .52, 0); o.rotation.z = -Math.PI * .56; o.scale.y = 1.12; return o; })()); bake(mug);
   const ft = canvasTex(256, 256, (g, w, H) => { g.fillStyle = '#3fae4b'; rr(g, 0, 0, w, H, 40); g.fill(); g.translate(26, 30); drawFaceIn(g, 204); }); function drawFaceIn(g, s) { const c = document.createElement('canvas'); c.width = c.height = s; drawFace(c.getContext('2d'), s, s, 0); g.drawImage(c, 0, 0); }
-  const e = keep(mesh(new THREE.CylinderGeometry(r + .0006, r + .0006, .072, 12, 1, true, -.56, 1.12), mat(0xffffff, { map: ft, transparent: true, roughness: .35 }), 0, h * .5, 0)); e.castShadow = false; mug.add(e);
+  const e = keep(mesh(new THREE.CylinderGeometry(r + .0006, r + .0006, .072, 12, 1, true, -.56, 1.12), mat(0xffffff, { map: ft, transparent: true, roughness: .35 }), 0, h * .5, 0)); mug.add(e);
   const d = keep(mesh(new THREE.CircleGeometry(r - .0085, 28), drinkM, 0, h - .018, 0)); d.rotation.x = -Math.PI / 2; mug.add(d, blob(.2, .2)); mug.userData.liq = d; add(mug, -.03, TOP, .3, 0);
 }
 /* ===== 目ざまし時計 ===== */
@@ -104,13 +104,13 @@ export const alarm = group(); export const hands = {};
   for (const s of [-1, 1]) { const f = cyl(.0042, .0055, .058, M.metal, s * .063, .024, 0); f.rotation.z = s * .5; g.add(f, ball(.0065, M.metal, s * .077, .006, 0, 10, 8)); const b = mesh(new THREE.SphereGeometry(.038, 24, 12, 0, 7, 0, Math.PI * .5), M.cream, s * .057, cy + .083, 0); b.rotation.z = -s * .6; b.scale.y = .85; g.add(b); const st = cyl(.003, .003, .03, M.metal, s * .05, cy + .076, 0); st.rotation.z = -s * .6; g.add(st, ball(.0065, M.metal, s * .0765, cy + .1165, 0, 10, 8)); }
   g.add(tube([[-.074, cy + .113, 0], [-.062, cy + .14, 0], [-.03, cy + .15, 0], [.03, cy + .15, 0], [.062, cy + .14, 0], [.074, cy + .113, 0]], .0038, M.metal, 28)); bake(g);
   const ft = canvasTex(512, 512, (q, W) => { q.fillStyle = '#f7f0df'; q.fillRect(0, 0, W, W); q.translate(256, 256); for (let i = 0; i < 60; i++) { q.save(); q.rotate(i * Math.PI / 30); q.fillStyle = '#1d1a17'; q.fillRect(-(i % 5 ? 1.5 : 3), -240, i % 5 ? 3 : 6, i % 5 ? 10 : 18); q.restore(); } for (let i = 1; i <= 12; i++) text(q, i, Math.sin(i * Math.PI / 6) * 190, -Math.cos(i * Math.PI / 6) * 190, 58, '#1d1a17'); });
-  const face = mesh(new THREE.CircleGeometry(R - .005, 40), mat(0xffffff, { map: ft, roughness: .4 }), 0, cy, .0258); face.castShadow = false; g.add(keep(face));
+  const face = mesh(new THREE.CircleGeometry(R - .005, 40), mat(0xffffff, { map: ft, roughness: .4 }), 0, cy, .0258); g.add(keep(face));
   const hand = (n, l, w, m, z) => { const p = keep(group(box(w, l, .0014, m, 0, l * .42, 0, { r: 0 }))); p.position.set(0, cy, z); g.add(p); hands[n] = p; }; hand('al', .034, .0022, M.red, .0266); hand('h', .042, .0052, M.black, .0282); hand('m', .062, .0038, M.black, .0298); hand('s', .066, .0014, M.red, .0312); g.add(rot(cyl(.005, .005, .004, M.black, 0, cy, .032)));
-  const hm = keep(group(cyl(.0022, .0022, .036, M.metal, 0, .018, 0), cyl(.0085, .0085, .01, M.metal, 0, .037, 0))); hm.position.set(0, cy + .078, 0); g.add(hm); hands.hammer = hm; const gl = keep(mesh(new THREE.SphereGeometry(.16, 24, 8, 0, 7, 0, .51), new THREE.MeshStandardMaterial({ transparent: true, opacity: .1, roughness: .05, envMapIntensity: 2, depthWrite: false }), 0, cy, -.106)); gl.rotation.x = Math.PI / 2; gl.castShadow = false; gl.userData.noline = gl.userData.nohl = true; g.add(gl);
+  const hm = keep(group(cyl(.0022, .0022, .036, M.metal, 0, .018, 0), cyl(.0085, .0085, .01, M.metal, 0, .037, 0))); hm.position.set(0, cy + .078, 0); g.add(hm); hands.hammer = hm; 
   alarm.add(g, blob(.2, .1), sketch(.15, .15, [846, 582, 940, 690], 0, cy, .046)); alarm.userData.body = g; add(alarm, .262, TOP, .29, 0);
 }
 /* ===== みどりん（緑色のブロック） ===== */
-export const mido = group(); export const midoM = mat(0x45b84f, { roughness: .42, pbr: 1 }); export let faceTex;
+export const mido = group(); export const midoM = mat(0x45b84f, { roughness: .42, dyn: 1 }); export let faceTex;
 {
   const s = .14, b = group(); b.add(box(s, s, s, midoM, 0, s / 2, 0, { r: .022, seg: 4 })); const lf = mat(0x7bd84a, { roughness: .5 }), g2 = mat(0x2f8f3c); b.add(cyl(.0035, .0045, .034, g2, 0, s + .014, 0, 8)); for (const k of [-1, 1]) { const l = ball(.021, lf, k * .02, s + .036, 0, 14, 8); l.scale.set(1.15, .3, .62); l.rotation.z = k * .5; b.add(l); } for (const x of [-.036, .036]) b.add(box(.034, .014, .04, g2, x, .005, .012, { r: .006 })); bake(b);
   faceTex = canvasTex(256, 256, (g, w, h) => drawFace(g, w, h, 0)); const f = keep(plane(s * .86, s * .86, mat(0xffffff, { map: faceTex, transparent: true, roughness: .4 }), 0, s / 2 - .002, s / 2 + .0008)); b.add(f, sketch(s, s, [1026, 645, 1106, 716], 0, s / 2, s / 2 + .003)); mido.add(b, blob(.22, .22)); mido.userData.body = b; add(mido, .565, TOP, .3, -.12);

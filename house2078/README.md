@@ -11,6 +11,7 @@
 
 ## ファイル
 - `app.js` … `src/` をまとめたもの（直接は編集しない）
+- 描画の軽さ: 影・反射・three.js の照明は使わず、`core.js` の `LU`（6つの明かり）を頂点ごとに計算する。まどの外は `outside.js` の `drawWindow` が小さな絵に ときどき描いて貼る
 - `src/room.js` 部屋・照明、`items.js` つくえの小物、`furniture.js` 家具・トイレ、`outside.js` 夜景・天気・花火
 - `src/act.js` 歩く・持つ・置く、`game.js` しかけ全部、`ui.js` カード画面、`data.js` 図鑑の中身、`calc.js` 電卓、`audio.js` 音（すべて計算で合成）
 - `src/core.js` … 「お絵かき ⇄ 本物」を切りかえる材質（`uPaint`）

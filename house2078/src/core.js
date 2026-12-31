@@ -1,7 +1,8 @@
 // 共通の道具：材質、形づくり、テクスチャ、保存
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
-import { mergeGeometries, mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { TessellateModifier } from 'three/examples/jsm/modifiers/TessellateModifier.js';
 export { THREE };
 
 if (!CanvasRenderingContext2D.prototype.roundRect) CanvasRenderingContext2D.prototype.roundRect = function (x, y, w, h, r = 0) { r = Math.min(r, w / 2, h / 2); this.moveTo(x + r, y); this.arcTo(x + w, y, x + w, y + h, r); this.arcTo(x + w, y + h, x, y + h, r); this.arcTo(x, y + h, x, y, r); this.arcTo(x, y, x + w, y, r); this.closePath(); };   // 古いiPad用
@@ -61,21 +62,35 @@ const VERT = `
  vWP=(modelMatrix*vec4(transformed,1.)).xyz; vGN=normalize(mat3(modelMatrix)*normal);
 #endif
 `;
-export function patch(m, extra) {
+/* ---------- 軽い照明 ----------
+   本物の影や反射は計算しない。頂点ごとに 6つの灯りを足すだけなので、とても軽い。
+   灯りの数は変わらないので、途中でシェーダーを作り直して止まることもない。 */
+const NL = 6, z3 = () => new THREE.Vector3(), zc = () => new THREE.Color(0);
+export const LU = { uLp: { value: Array.from({ length: NL }, z3) }, uLc: { value: Array.from({ length: NL }, zc) }, uLd: { value: Array.from({ length: NL }, () => new THREE.Vector2(4, 1.7)) }, uHs: { value: zc() }, uHg: { value: zc() }, uSd: { value: new THREE.Vector3(0, -1, 0) }, uLamp: { value: 1 } };
+const VLIT = `uniform vec3 uLp[${NL}],uLc[${NL}]; uniform vec2 uLd[${NL}]; uniform vec3 uHs,uHg,uSd; varying vec3 vLit;
+vec3 litAt(vec3 p,vec3 n){ float wc=step(p.z,-.1); float in1=(p.y<.885&&p.z<.545&&p.z>-.09&&p.x<.82&&!(n.z>.5&&p.z>.5))?mix(.22,.75,smoothstep(0.,.5,p.z)):1.;
+ vec3 r=mix(uHg,uHs,.5*n.y+.5)*mix(.45,1.,smoothstep(.1,.7,in1));
+ for(int i=0;i<${NL};i++){ float on=i==${NL - 1}?wc:(1.-wc)*in1; vec3 v=uLp[i]-p; float d=max(length(v),.05); v/=d; float k=clamp(1.-pow(d/uLd[i].x,4.),0.,1.); float a=min(pow(d,-uLd[i].y),12.)*k*k*max((dot(n,v)+.12)/1.12,0.); if(i==0) a*=smoothstep(.287,.8,dot(-v,uSd)); r+=uLc[i]*a*on; }
+ return r; }
+`;
+const FLIT = {
+  d: 'outgoingLight=outgoingLight*vLit+uEm;', r: 'outgoingLight=outgoingLight*vLit+uEm;', u: '', ao: '',
+  g: `{ vec3 V=normalize(cameraPosition-vWP),N=normalize(vGN),R=reflect(-V,N); vec3 sp=vec3(0.); for(int i=0;i<3;i++) sp+=uLc[i]*pow(max(dot(R,normalize(uLp[i]-vWP)),0.),70.); float f=pow(1.-max(dot(N,V),0.),4.); outgoingLight=outgoingLight*vLit+uEm+(sp*.55+uHs*(.05+.3*f))*uGl*min(vLit.g*3.,1.); }`,
+  m: `{ vec3 V=normalize(cameraPosition-vWP),N=normalize(vGN),R=reflect(-V,N); vec3 sp=vec3(0.); for(int i=0;i<3;i++) sp+=uLc[i]*pow(max(dot(R,normalize(uLp[i]-vWP)),0.),26.); vec3 e=mix(vec3(.1,.05,.03),vec3(1.05,.84,.62),smoothstep(-.35,.95,R.y))*(uLamp*.72+.1)+uHs*.35; outgoingLight=outgoingLight*(e+vLit*.35+sp*1.5)+uEm; }`
+};
+/** k: d=つやなし g=つやあり m=金属 r=お絵かきにならない u=光らせっぱなし ao=影の絵 */
+export function patch(m, k = 'u', em, gl = 1) {
+  m.userData.k = k; const uEm = { value: em || new THREE.Color(0) }, uGl = { value: gl }, lit = k !== 'u' && k !== 'ao', f3 = k === 'g' || k === 'm'; m.customProgramCacheKey = () => 'h' + k;
   m.onBeforeCompile = s => {
-    s.uniforms.uPaint = U.uPaint; s.uniforms.uPO = U.uPO;
-    s.vertexShader = VERT_DECL + s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n' + VERT);
-    s.fragmentShader = GL_PAPER + s.fragmentShader.replace('#include <dithering_fragment>', `#include <dithering_fragment>
-      float pk=paintK(); if(pk>0.){ gl_FragColor.rgb=mix(gl_FragColor.rgb,crayon(diffuseColor.rgb),pk); }
-      if(uPaint<50.){ float rd=abs(distance(vWP,uPO)-uPaint); gl_FragColor.rgb+=vec3(1.,.75,.35)*smoothstep(.16,0.,rd)*.8*step(.05,uPaint); }`);
-    if (extra) extra(s);
+    s.uniforms.uPaint = U.uPaint; s.uniforms.uPO = U.uPO; if (lit) Object.assign(s.uniforms, LU, { uEm, uGl });
+    s.vertexShader = VERT_DECL + (lit ? VLIT : '') + s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n' + VERT + (lit ? ' vLit=litAt(vWP,vGN);\n' : ''));
+    s.fragmentShader = GL_PAPER + (lit ? `varying vec3 vLit; uniform vec3 uEm; ${f3 ? `uniform vec3 uLp[${NL}],uLc[${NL}],uHs; uniform float uGl,uLamp;` : ''}\n` : '') + s.fragmentShader.replace('#include <opaque_fragment>', FLIT[k] + '\n#include <opaque_fragment>').replace('#include <dithering_fragment>', '#include <dithering_fragment>\n' + (k === 'r' ? '' : k === 'ao' ? 'gl_FragColor.a*=1.-paintK();' : `if(uPaint<50.){ float pk=paintK(); if(pk>0.) gl_FragColor.rgb=mix(gl_FragColor.rgb,crayon(diffuseColor.rgb),pk); float rd=abs(distance(vWP,uPO)-uPaint); gl_FragColor.rgb+=vec3(1.,.75,.35)*smoothstep(.16,0.,rd)*.8*step(.05,uPaint); }`));
   };
   return m;
 }
-/** つやの いらない面(roughness .5以上)は 軽い計算の材質にする */
-export const mat = (color, o = {}) => { const q = { roughness: .6, ...o }; if (q.roughness >= .5 && !q.metalness && !q.roughnessMap && !o.pbr) { const { roughness, envMapIntensity, ...r } = q; return patch(new THREE.MeshLambertMaterial({ color, ...r })); } const { pbr, ...r } = q; return patch(new THREE.MeshStandardMaterial({ color, ...r })); };
-export const rawMat = (color, o = {}) => new THREE.MeshLambertMaterial({ color, ...o });
-export const glow = (color, o = {}) => patch(new THREE.MeshBasicMaterial({ color, ...o }));
+export const mat = (color, o = {}) => { const { roughness: ro = .6, metalness: me = 0, roughnessMap, envMapIntensity, emissive, emissiveIntensity = 1, dyn, kind, ...r } = o; const m = new THREE.MeshBasicMaterial({ color, ...r }), k = kind || (me >= .5 ? 'm' : ro < .5 ? 'g' : 'd'); patch(m, k, emissive ? new THREE.Color(emissive).multiplyScalar(emissiveIntensity) : null, Math.min(1, (1 - ro) * 1.25)); m.userData.dyn = !!(dyn || emissive || r.map || r.transparent || r.side); return m; };
+export const rawMat = (color, o = {}) => mat(color, { ...o, kind: 'r' });
+export const glow = (color, o = {}) => patch(new THREE.MeshBasicMaterial({ color, ...o }), 'u');
 
 /* ---------- テクスチャ ---------- */
 const tl = new THREE.TextureLoader(); export const loading = [];
@@ -97,16 +112,16 @@ export function text(g, s, x, y, size, color = '#222', o = {}) {
 }
 export function rr(g, x, y, w, h, r) { g.beginPath(); g.roundRect(x, y, w, h, r); }
 
-export const T = { wall: tex('img/wall.webp'), desk: tex('img/desk.webp'), door: tex('img/door.webp'), floor: tex('img/floor.webp'), rough: tex('img/rough.webp', true, false), draw: tex('img/drawing.webp', false) };
+export const T = { wall: tex('img/wall.webp'), desk: tex('img/desk.webp'), door: tex('img/door.webp'), floor: tex('img/floor.webp'), draw: tex('img/drawing.webp', false) };
 export const M = {
   wall: mat(0xffffff, { map: T.wall, roughness: .55 }),
-  trim: mat(0xc2b6aa, { map: T.desk, roughness: .42, roughnessMap: T.rough }),
-  desk: mat(0xe6ddd4, { map: T.desk, roughness: .5, roughnessMap: T.rough, envMapIntensity: 1.7 }),
+  trim: mat(0xc2b6aa, { map: T.desk }),
+  desk: mat(0xe6ddd4, { map: T.desk, roughness: .45 }),
   drawer: mat(0xd8cfc6, { map: T.desk, roughness: .5 }),
   post: mat(0xc9bdb2, { map: T.wall, roughness: .5 }),
   dark: mat(0x7a6a5e, { map: T.wall, roughness: .8 }),
   door: mat(0xffffff, { map: T.door, roughness: .5 }),
-  floor: mat(0xffffff, { map: T.floor, roughness: .8, roughnessMap: T.rough, envMapIntensity: 1.3 }),
+  floor: mat(0xffffff, { map: T.floor }),
   ceil: mat(0x8c7a6c, { map: T.floor, roughness: .8 }),
   metal: mat(0xd8d4cc, { metalness: 1, roughness: .28 }),
   steel: mat(0x8d8b88, { metalness: 1, roughness: .38 }),
@@ -130,7 +145,7 @@ export function boxUV(g, s = 1, rot = false, ox = rnd(1), oy = rnd(1)) {
   }
   g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); return g;
 }
-export function mesh(g, m, x = 0, y = 0, z = 0) { const o = new THREE.Mesh(g, m); o.position.set(x, y, z); o.castShadow = o.receiveShadow = true; return o; }
+export function mesh(g, m, x = 0, y = 0, z = 0) { const o = new THREE.Mesh(g, m); o.position.set(x, y, z); return o; }
 export function box(w, h, d, m, x = 0, y = 0, z = 0, o = {}) {
   const r = o.r === undefined ? Math.min(.004, w / 4, h / 4, d / 4) : o.r;
   const g = r ? new RoundedBoxGeometry(w, h, d, o.seg || 1, r) : new THREE.BoxGeometry(w, h, d);
@@ -139,17 +154,20 @@ export function box(w, h, d, m, x = 0, y = 0, z = 0, o = {}) {
 }
 export const cyl = (rt, rb, h, m, x = 0, y = 0, z = 0, seg = 24, open = false) => mesh(new THREE.CylinderGeometry(rt, rb, h, seg, 1, open), m, x, y, z);
 export const ball = (r, m, x = 0, y = 0, z = 0, a = 20, b = 14) => mesh(new THREE.SphereGeometry(r, a, b), m, x, y, z);
-export const plane = (w, h, m, x = 0, y = 0, z = 0) => { const o = mesh(new THREE.PlaneGeometry(w, h), m, x, y, z); o.castShadow = false; return o; };
+export const plane = (w, h, m, x = 0, y = 0, z = 0) => { const o = mesh(new THREE.PlaneGeometry(w, h), m, x, y, z); return o; };
 export const tube = (pts, r, m, seg = 24, rs = 8) => mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(p => V3(...p))), seg, r, rs), m);
 export const group = (...c) => { const g = new THREE.Group(); if (c.length) g.add(...c); return g; };
-/** 動かない部品を材質ごとに1つにまとめて軽くする */
-export function bake(g) {
-  g.updateMatrixWorld(true); const inv = g.matrixWorld.clone().invert(), by = new Map(), rm = [];
-  (function walk(o) { for (const c of [...o.children]) { if (c.userData.keep) continue; if (c.isMesh && !c.isInstancedMesh && !Array.isArray(c.material)) { const k = c.material; if (!by.has(k)) by.set(k, []); by.get(k).push(c); rm.push(c); } walk(c); } })(g);
+/** 色だけの部品は「頂点の色」にして、つやの種類ごとに 1つの材質へまとめる */
+const VC = {}; const vcMat = k => VC[k] || (VC[k] = Object.assign(mat(0xffffff, { kind: k, vertexColors: true, roughness: k === 'g' ? .35 : .6 }), {}));
+/** 大きな面を こまかく分ける（頂点ごとの照明が なめらかになる） */
+export function tess(g, e) { g.computeBoundingBox(); const b = g.boundingBox.getSize(new THREE.Vector3()); return Math.max(b.x, b.y, b.z) > e * 1.6 ? new TessellateModifier(e, 9).modify(g) : g; }
+/** 動かない部品を まとめて 描く回数をへらす */
+export function bake(g, edge = .42) {
+  g.updateMatrixWorld(true); const inv = g.matrixWorld.clone().invert(), by = new Map();
+  (function walk(o) { for (const c of [...o.children]) { if (c.userData.keep) continue; if (c.isMesh && !c.isInstancedMesh && !Array.isArray(c.material)) { const u = c.material.userData, k = u.k && 'dgm'.includes(u.k) && !u.dyn ? vcMat(u.k) : c.material; if (!by.has(k)) by.set(k, []); by.get(k).push(c); } walk(c); } })(g);
   for (const [m, l] of by) {
-    if (l.length < 2) continue;
-    const gs = l.map(c => { let q = c.geometry.index ? c.geometry.toNonIndexed() : c.geometry.clone(); for (const a of Object.keys(q.attributes)) if (!['position', 'normal', 'uv'].includes(a)) q.deleteAttribute(a); if (!q.attributes.uv) q.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(q.attributes.position.count * 2), 2)); q.applyMatrix4(inv.clone().multiply(c.matrixWorld)); q.morphAttributes = {}; q.clearGroups(); return q; });
-    const me = new THREE.Mesh(mergeGeometries(gs), m); me.castShadow = l.some(c => c.castShadow); me.receiveShadow = l.some(c => c.receiveShadow);
+    const vc = m.vertexColors, gs = l.map(c => { let q = c.geometry.index ? c.geometry.toNonIndexed() : c.geometry.clone(); for (const a of Object.keys(q.attributes)) if (!['position', 'normal', 'uv'].includes(a)) q.deleteAttribute(a); const n = q.attributes.position.count; if (vc) { q.deleteAttribute('uv'); const co = c.material.color, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) a.set([co.r, co.g, co.b], i * 3); q.setAttribute('color', new THREE.BufferAttribute(a, 3)); } else if (!q.attributes.uv) q.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(n * 2), 2)); q.applyMatrix4(inv.clone().multiply(c.matrixWorld)); q.morphAttributes = {}; q.clearGroups(); return q; });
+    const lit = 'dgmr'.includes(m.userData.k || '-'), me = new THREE.Mesh(mergeGeometries(lit ? gs.map(q => tess(q, m === M.trim || m === M.post || vc ? Math.max(edge * 2.4, .7) : edge)) : gs), m); if (lit) me.userData.eg = mergeGeometries(gs);
     l.forEach(c => c.parent.remove(c)); g.add(me);
   }
   return g;
@@ -162,8 +180,10 @@ export const lineMat = new THREE.ShaderMaterial({
   fragmentShader: GL_PAPER + 'void main(){ if(paintK()<.5||pn(vWP.xy*60.+vWP.z*50.)<.2) discard; gl_FragColor=vec4(vec3(.24)+.12*pn(vWP.xy*40.),1.); }'
 });
 export const lines = [];
+/** お絵かきモードの線。使わないときは 画面のデータから外しておく */
+export function setLines(on) { for (const l of lines) { if (on) { const p = l.userData.par; if (p && l.parent !== p) p.add(l); } else if (l.parent) { l.userData.par = l.parent; l.parent.remove(l); } } }
 export function addLines(root) {
-  root.traverse(o => { if (!o.isMesh || o.isInstancedMesh || o.userData.noline || !o.material.onBeforeCompile || o.material.isShaderMaterial || o.material.visible === false || o.geometry.attributes.position.count > 40000) return; const l = new THREE.LineSegments(new THREE.EdgesGeometry(o.geometry, 38), lineMat); l.userData.keep = true; l.layers.mask = o.layers.mask; l.raycast = () => { }; o.add(l); lines.push(l); });
+  root.traverse(o => { if (!o.isMesh || o.userData.ol || o.isInstancedMesh || o.userData.noline || !o.material.onBeforeCompile || o.material.isShaderMaterial || o.material.visible === false || false) return; const l = new THREE.LineSegments(new THREE.EdgesGeometry(o.userData.eg || o.geometry, 38), lineMat); delete o.userData.eg; l.userData.keep = true; l.layers.mask = o.layers.mask; l.raycast = () => { }; o.add(l); lines.push(l); });
 }
 /** けんちゃんの絵の一部を、お絵かきモードのときだけ はる  rect=[x0,y0,x1,y1] 絵のピクセル */
 const DW = 1536, DH = 1084;
@@ -175,7 +195,7 @@ export function sketch(w, h, rect, x = 0, y = 0, z = 0) {
 }
 
 /* ---------- 光る輪郭 ---------- */
-const olMat = new THREE.ShaderMaterial({ side: THREE.BackSide, uniforms: { uTime: U.uTime, w: { value: .0035 } }, vertexShader: 'attribute vec3 sn; uniform float w; void main(){ vec4 p=modelViewMatrix*vec4(position,1.); vec3 n=normalize(normalMatrix*sn); p.xyz+=n*w*(.6+-p.z*.9); gl_Position=projectionMatrix*p; }', fragmentShader: 'uniform float uTime; void main(){ gl_FragColor=vec4(mix(vec3(1.,.82,.25),vec3(1.,.97,.75),.5+.5*sin(uTime*5.)),1.); }' });
+export const olMat = new THREE.ShaderMaterial({ side: THREE.BackSide, uniforms: { uTime: U.uTime, w: { value: .0035 } }, vertexShader: 'attribute vec3 sn; uniform float w; void main(){ vec4 p=modelViewMatrix*vec4(position,1.); vec3 n=normalize(normalMatrix*sn); p.xyz+=n*w*(.6+-p.z*.9); gl_Position=projectionMatrix*p; }', fragmentShader: 'uniform float uTime; void main(){ gl_FragColor=vec4(mix(vec3(1.,.82,.25),vec3(1.,.97,.75),.5+.5*sin(uTime*5.)),1.); }' });
 let hl = null, hlM = [];
 function smoothN(g) {
   if (g.attributes.sn) return; const p = g.attributes.position, n = g.attributes.normal, m = new Map(), k = i => `${Math.round(p.getX(i) * 2e3)},${Math.round(p.getY(i) * 2e3)},${Math.round(p.getZ(i) * 2e3)}`;

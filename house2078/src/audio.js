@@ -14,9 +14,9 @@ const osc = () => { let p = 0; return f => { p += f / SR; p -= Math.floor(p); re
 const sq = p => p < .5 ? 1 : -1, tri = p => 4 * Math.abs(p - .5) - 1, sn = p => Math.sin(TAU * p);
 const def = (n, dur, mk, o = {}) => { D[n] = { dur, mk, ...o }; };
 function buf(n) {
-  if (B[n]) return B[n]; const d = D[n], N = Math.ceil(d.dur * SR), b = ctx.createBuffer(1, N, SR), a = b.getChannelData(0), f = d.mk(); let mx = 0;
+  if (B[n]) return B[n]; const d = D[n], N = Math.ceil(d.dur * SR), b = new AudioBuffer({ length: N, numberOfChannels: 1, sampleRate: SR }), a = b.getChannelData(0), f = d.mk(); let mx = 0;
   for (let i = 0; i < N; i++) { const v = f(i / SR, i) || 0; a[i] = v; if (Math.abs(v) > mx) mx = Math.abs(v); }
-  const g = (d.v || .6) / (mx || 1), fade = Math.min(N, SR * .02 | 0); for (let i = 0; i < N; i++) a[i] *= g; if (d.loop) { const x = Math.min(N >> 2, SR * .4 | 0); for (let i = 0; i < x; i++) { const k = i / x; a[i] = a[i] * Math.sqrt(k) + a[N - x + i] * Math.sqrt(1 - k); } const c = ctx.createBuffer(1, N - x, SR); c.getChannelData(0).set(a.subarray(0, N - x)); return B[n] = c; } for (let i = 0; i < fade; i++) a[N - 1 - i] *= i / fade; return B[n] = b;
+  const g = (d.v || .6) / (mx || 1), fade = Math.min(N, SR * .02 | 0); for (let i = 0; i < N; i++) a[i] *= g; if (d.loop) { const x = Math.min(N >> 2, SR * .4 | 0); for (let i = 0; i < x; i++) { const k = i / x; a[i] = a[i] * Math.sqrt(k) + a[N - x + i] * Math.sqrt(1 - k); } const c = new AudioBuffer({ length: N - x, numberOfChannels: 1, sampleRate: SR }); c.getChannelData(0).set(a.subarray(0, N - x)); return B[n] = c; } for (let i = 0; i < fade; i++) a[N - 1 - i] *= i / fade; return B[n] = b;
 }
 /* ---- 足音・木 ---- */
 const wood = (f, d = .05, k = 1) => { const m = modes([[f, d, 1], [f * 1.53, d * .7, .55], [f * 2.41, d * .45, .35], [f * 3.9, d * .25, .2]]), l = lp(1800); return t => (m(t) + l(nz()) * env(t, .001, .012) * 2.2 * k); };
@@ -89,9 +89,8 @@ export function note(b, semi, at, v, to = bus.bgm) { if (!ctx) return; const s =
 export function unlock() {
   if (ctx) { if (ctx.state !== 'running') ctx.resume(); return; }
   try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) { }
-  ctx = new (window.AudioContext || window.webkitAudioContext)(); SR = ctx.sampleRate; const cp = ctx.createDynamicsCompressor(); cp.threshold.value = -14; cp.ratio.value = 5; cp.connect(ctx.destination);
+  ctx = new (window.AudioContext || window.webkitAudioContext)(); const cp = ctx.createDynamicsCompressor(); cp.threshold.value = -14; cp.ratio.value = 5; cp.connect(ctx.destination);
   for (const b of ['sfx', 'bgm', 'voice', 'amb']) { bus[b] = ctx.createGain(); bus[b].connect(cp); } rev = ctx.createConvolver(); const L = SR * .75 | 0, ir = ctx.createBuffer(2, L, SR); for (let c = 0; c < 2; c++) { const a = ir.getChannelData(c), f = lp(4200); for (let i = 0; i < L; i++) a[i] = f(nz()) * Math.exp(-i / SR / .13) * (i < SR * .004 ? 0 : 1); } rev.buffer = ir; const rg = ctx.createGain(); rg.gain.value = .5; bus.sfx.connect(rev); rev.connect(rg).connect(cp); applyVol(); ctx.resume(); const s = ctx.createBufferSource(); s.buffer = ctx.createBuffer(1, 1, SR); s.connect(ctx.destination); s.start(); nextAt = ctx.currentTime + .3;
-  let i = 0; const pre = ['step0', 'step1', 'step2', 'step3', 'leverOff', 'leverOn', 'drawerO', 'drawerC', 'doorO', 'doorC', 'tick', 'tock', 'pick', 'put', 'key', 'mb', 'pn', 'boom', 'fuse', 'copy', 'flush', 'bell', 'city', 'room', 'boomL', 'boomS', 'fwPop', 'rewind', 'rain', 'thunder', 'snore']; const go = () => { if (i < pre.length) { buf(pre[i++]); setTimeout(go, 90); } }; setTimeout(go, 900);
 }
 export function applyVol() { if (!ctx) return; const s = save.set, t = ctx.currentTime; bus.sfx.gain.setTargetAtTime(s.sfx, t, .05); bus.bgm.gain.setTargetAtTime(s.bgm * .34, t, .05); bus.voice.gain.setTargetAtTime(s.voice, t, .05); bus.amb.gain.setTargetAtTime(s.amb, t, .05); }
 export const running = () => ctx && ctx.state === 'running';
@@ -129,3 +128,6 @@ export function tickAudio(dt) {
 export const chirp = (semi, v = .5, at = 0, b = 'mb') => ctx && note(b, semi, ctx.currentTime + at, v, bus.sfx);
 /** 効果音の点検用（音が割れていない・無音でない） */
 export function audit() { const r = {}; for (const n in D) { const a = buf(n).getChannelData(0); let m = 0, e = 0, bad = 0; for (const v of a) { m = Math.max(m, Math.abs(v)); e += v * v; if (!isFinite(v)) bad++; } r[n] = [m.toFixed(2), Math.sqrt(e / a.length).toFixed(3), bad]; } return r; }
+
+/** タイトル画面のあいだに 音を先に作っておく（遊んでいる途中で ひっかからないように） */
+export function prep() { const l = Object.keys(D).sort((a, b) => D[a].dur - D[b].dur); let i = 0; const go = () => { if (i < l.length) { try { buf(l[i++]); } catch (e) { } setTimeout(go, running() ? 140 : 4); } }; setTimeout(go, 50); }

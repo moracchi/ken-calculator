@@ -1,8 +1,8 @@
 // つぶつぶ：かけら・数字・火花
-import { THREE, scene, camera, U, rnd, pick, clamp, canvasTex, text, V3 } from './core.js';
+import { THREE, scene, camera, U, mat, rnd, pick, clamp, canvasTex, text, V3 } from './core.js';
 import { R, TO } from './room.js';
 const N = 520, dm = new THREE.Object3D(), col = new THREE.Color();
-const cubes = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({ roughness: .7 }), N); cubes.frustumCulled = false; cubes.raycast = () => { }; cubes.count = 0; cubes.castShadow = false; cubes.setColorAt(0, col); cubes.instanceColor.setUsage(THREE.DynamicDrawUsage); scene.add(cubes); const L = [];
+const cubes = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), mat(0xffffff), N); cubes.frustumCulled = false; cubes.raycast = () => { }; cubes.count = 0; cubes.setColorAt(0, col); cubes.instanceColor.setUsage(THREE.DynamicDrawUsage); scene.add(cubes); const L = [];
 export function burst(p, n, cols, sp = 3, o = {}) { for (let i = 0; i < n; i++) { if (L.length >= N) L.shift(); const a = rnd(6.28), b = Math.acos(rnd(-1, 1)), v = sp * rnd(.35, 1); L.push({ p: p.clone().add(V3(rnd(-.03, .03), rnd(-.03, .03), rnd(-.03, .03)).multiplyScalar(o.spread || 1)), v: V3(Math.sin(b) * Math.cos(a) * v, Math.abs(Math.cos(b)) * v * (o.up ?? 1.1), Math.sin(b) * Math.sin(a) * v), w: rnd(-12, 12), r: rnd(6), s: rnd(.5, 1.2) * (o.s || .035), c: new THREE.Color(pick(cols)), t: 0, L: (o.life || 2.4) * rnd(.6, 1), g: o.g ?? 7, f: o.f ?? .1, z: p.z < -.05, flat: o.flat }); } }
 const GN = 300, gl = new THREE.BufferGeometry(), gp = new Float32Array(GN * 3), gc = new Float32Array(GN * 3), ga = new Float32Array(GN * 3); gl.setAttribute('position', new THREE.BufferAttribute(gp, 3)); gl.setAttribute('col', new THREE.BufferAttribute(gc, 3)); gl.setAttribute('a', new THREE.BufferAttribute(ga, 3));
 const CH = '0123456789★♪♥πZ✦'; const at = canvasTex(512, 512, (g) => { g.clearRect(0, 0, 512, 512); [...CH].forEach((c, i) => text(g, c, (i % 4) * 128 + 64, (i >> 2) * 128 + 68, 104, '#fff')); });

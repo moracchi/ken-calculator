@@ -4,7 +4,7 @@ import { R, TO, DOOR, WIN, solids, surfs, doorSolid, C } from './room.js';
 import { sfx } from './audio.js';
 export const EYE = 1.2;
 export const P = { x: 0, y: 0, z: 2.42, yaw: 0, pitch: 0, vy: 0, eye: EYE, eyeT: EYE, size: 1, crouch: false, lock: false, ui: false, bob: 0, ground: true, tilt: 0, shake: 0, fov: 60, fovT: 60, walked: 0, seated: null };
-export const H = { focus: null, held: null, target: null, edit: false, onFocus() { }, onTap() { }, onNothing() { }, placed() { }, picked() { }, step() { } };
+export const H = { focus: null, held: null, target: null, edit: false, onFocus() { }, onTap() { }, onNothing() { }, moved() { }, cur: [0, 0], placed() { }, picked() { }, step() { } };
 /* ---------- さわれる物の とうろく ---------- */
 export const items = new Map(); const hits = []; const hidM = new THREE.MeshBasicMaterial({ visible: false });
 const bb = new THREE.Box3(), v1 = V3(0, 0, 0), v2 = V3(0, 0, 0), q1 = new THREE.Quaternion();
@@ -38,16 +38,20 @@ export function spot(x, y, it) {
 }
 const dn = new THREE.Raycaster(); function down(p) { dn.set(p.clone().add(V3(0, .02, 0)), V3(0, -1, 0)); dn.far = 4; const h = dn.intersectObjects(surfs, false).find(h => h.face.normal.y > .5); return h ? { p: h.point.clone(), n: V3(0, 1, 0), tag: h.object.userData.surf } : null; }
 /* ---------- 持つ・置く ---------- */
+/** 影の絵の出し入れ。up=置いた面の向き（1=ゆか・つくえ、0=持っている、壁なら小さい値） */
+const blobs = (o, up) => o.traverse(c => { if (c.userData.blob) c.visible = c.userData.stay ? up === 'w' || (up !== 0 && up <= .5) : up > .5; });
+/** 家具に のっている物も いっしょに動かす */
+let load = []; function pickLoad(f) { const v = V3(0, 0, 0); f.o.updateMatrixWorld(true); for (const it of items.values()) { if (it.furn || it.wallfix || !it.hold || it.o.parent !== scene || !visible(it.o)) continue; f.o.worldToLocal(v.copy(it.o.position)); if (v.y > .05 && Math.abs(v.x) < f.hx0 && Math.abs(v.z) < f.hz0) { f.o.attach(it.o); load.push(it); } } } function dropLoad() { for (const it of load) { scene.attach(it.o); if (!it.temp && !it.block) save.place[it.id] = { p: it.o.position.toArray().map(r3), r: [it.o.rotation.x, it.o.rotation.y, it.o.rotation.z].map(r3) }; H.moved(it); } load = []; store(); }
 export function hold(it, from) {
-  if (H.held || (H.guard && !H.guard(it))) return; it.parent0 = it.o.parent; const wp = it.o.getWorldPosition(V3(0, 0, 0)); if (it.o.parent !== scene) { scene.attach(it.o); } H.held = { it, t: 0, from: from || { p: it.o.position.clone(), r: it.o.rotation.clone() } }; it.o.traverse(c => { if (c.userData.blob) c.visible = false; }); setFocus(null); sfx('pick'); count('pick'); H.picked(it);
+  if (H.held || (H.guard && !H.guard(it))) return; it.parent0 = it.o.parent; const wp = it.o.getWorldPosition(V3(0, 0, 0)); if (it.o.parent !== scene) { scene.attach(it.o); } H.held = { it, t: 0, from: from || { p: it.o.position.clone(), r: it.o.rotation.clone() } }; blobs(it.o, 0); setFocus(null); if (it.furn) { it.furn.s.on = false; it.furn.hx0 = it.furn.hx + .03; it.furn.hz0 = it.furn.hz + .03; pickLoad(it.furn); } sfx('pick'); count('pick'); H.picked(it);
 }
 export function place(s, o = {}) {
   const h = H.held; if (!h || !s) return false; const { it } = h, ob = it.o; H.held = null; ringM.visible = false; const a = ob.position.clone(), ra = ob.quaternion.clone(); const yaw = it.block ? 0 : it.furn ? ob.rotation.y : it.flat ? 0 : o.yaw ?? P.yaw + (it.face || 0);
   if (Math.abs(s.n.y) < .5 && it.wall) { ob.rotation.set(0, Math.atan2(s.n.x, s.n.z), 0); } else if (it.wall && s.n.y < -.5) ob.rotation.set(Math.PI / 2, 0, P.yaw, 'YXZ'); else if (it.lay) { ob.rotation.set(-Math.PI / 2, 0, P.yaw, 'YXZ'); ob.rotation.reorder('XYZ'); s.p.y += .004; } else ob.rotation.set(0, yaw, 0); const rb = ob.quaternion.clone(); if (it.lay || (it.wall && s.n.y < -.5)) { ob.rotation.reorder('XYZ'); }
-  const er = ob.rotation.clone(); tween(.22, k => { ob.position.lerpVectors(a, s.p, k); ob.position.y += Math.sin(k * Math.PI) * .03; ob.quaternion.slerpQuaternions(ra, rb, k); }).then(() => { ob.rotation.copy(er); ob.position.copy(s.p); ob.traverse(c => { if (c.userData.blob) c.visible = s.n.y > .5; }); if (!it.temp && !it.block) { save.place[it.id] = { p: s.p.toArray().map(r3), r: [er.x, er.y, er.z].map(r3) }; store(); } sfx(it.putS || (it.wall ? 'paper' : 'put'), { pos: s.p }); H.placed(it, s); }); return true;
+  const er = ob.rotation.clone(); tween(.22, k => { ob.position.lerpVectors(a, s.p, k); ob.position.y += Math.sin(k * Math.PI) * .03; ob.quaternion.slerpQuaternions(ra, rb, k); }).then(() => { ob.rotation.copy(er); ob.position.copy(s.p); blobs(ob, s.n.y); if (!it.temp && !it.block) { save.place[it.id] = { p: s.p.toArray().map(r3), r: [er.x, er.y, er.z].map(r3) }; store(); } if (it.furn) { ob.updateMatrixWorld(true); it.furn.s.on = true; dropLoad(); } sfx(it.putS || (it.wall ? 'paper' : 'put'), { pos: s.p }); H.placed(it, s); }); return true;
 }
 const r3 = v => Math.round(v * 1e3) / 1e3;
-export function cancelHold() { const h = H.held; if (!h) return; H.held = null; ringM.visible = false; const o = h.it.o; const a = o.position.clone(); o.rotation.copy(h.from.r); tween(.3, k => o.position.lerpVectors(a, h.from.p, k)).then(() => { o.traverse(c => { if (c.userData.blob) c.visible = true; }); H.placed(h.it, null); }); }
+export function cancelHold() { const h = H.held; if (!h) return; H.held = null; ringM.visible = false; const o = h.it.o; const a = o.position.clone(); o.rotation.copy(h.from.r); tween(.3, k => o.position.lerpVectors(a, h.from.p, k)).then(() => { o.position.copy(h.from.p); if (h.it.furn) { o.updateMatrixWorld(true); h.it.furn.s.on = true; dropLoad(); } blobs(o, h.it.wall ? 'w' : 1); H.placed(h.it, null); }); }
 /* ---------- かんたんな物理（なげる・ふきとぶ） ---------- */
 export const bodies = new Set(); export const G = { g: 9.8 };
 export function launch(o, v, d = {}) { const b = { o, v, w: V3(rnd(-9, 9), rnd(-9, 9), rnd(-9, 9)), r: d.r || .05, rest: 0, end: d.end, toilet: o.position.z < -.05, base: d.base || 0, life: d.life || 9 }; bodies.add(b); return b; }
@@ -60,25 +64,32 @@ function phys(dt) {
     if (b.v.lengthSq() < .09 && Math.abs(b.v.y) < .25 && hit) b.rest += dt * 8; if (b.rest > .5 || b.life < 0) { bodies.delete(b); b.end && b.end(b); }
   }
 }
-export function toss() { const h = H.held; if (!h) return; const it = h.it, o = it.o; H.held = null; ringM.visible = false; const d = camera.getWorldDirection(V3(0, 0, 0)); launch(o, d.multiplyScalar(3.6).add(V3(0, 1.6, 0)), { r: .06, end: () => { const f = down(o.position.clone().add(V3(0, .1, 0))); const q = o.quaternion.clone(), er = new THREE.Euler(it.lay ? -Math.PI / 2 : 0, it.lay ? 0 : it.block ? 0 : o.rotation.y, 0); o.rotation.copy(er); const q2 = o.quaternion.clone(), a = o.position.clone(), y = f ? f.p.y + (it.block ? .05 : it.lay ? .004 : 0) : 0; tween(.25, k => { o.quaternion.slerpQuaternions(q, q2, k); o.position.y = lerp(a.y, y, k); }).then(() => { o.rotation.copy(er); o.traverse(c => { if (c.userData.blob) c.visible = true; }); if (!it.temp && !it.block) { save.place[it.id] = { p: o.position.toArray().map(r3), r: [o.rotation.x, o.rotation.y, 0].map(r3) }; store(); } H.placed(it, { p: o.position, n: V3(0, 1, 0), tag: f && f.tag, toss: true }); }); } }); sfx('whoosh'); count('toss'); }
+export function toss() { const h = H.held; if (!h) return; const it = h.it, o = it.o; H.held = null; ringM.visible = false; const d = camera.getWorldDirection(V3(0, 0, 0)); launch(o, d.multiplyScalar(3.6).add(V3(0, 1.6, 0)), { r: .06, end: () => { const f = down(o.position.clone().add(V3(0, .1, 0))); const q = o.quaternion.clone(), er = new THREE.Euler(it.lay ? -Math.PI / 2 : 0, it.lay ? 0 : it.block ? 0 : o.rotation.y, 0); o.rotation.copy(er); const q2 = o.quaternion.clone(), a = o.position.clone(), y = f ? f.p.y + (it.block ? .05 : it.lay ? .004 : 0) : 0; tween(.25, k => { o.quaternion.slerpQuaternions(q, q2, k); o.position.y = lerp(a.y, y, k); }).then(() => { o.rotation.copy(er); blobs(o, 1); if (!it.temp && !it.block) { save.place[it.id] = { p: o.position.toArray().map(r3), r: [o.rotation.x, o.rotation.y, 0].map(r3) }; store(); } H.placed(it, { p: o.position, n: V3(0, 1, 0), tag: f && f.tag, toss: true }); }); } }); sfx('whoosh'); count('toss'); }
 /* ---------- 歩く ---------- */
-export const inp = { k: {}, jx: 0, jy: 0, run: false }; let auto = null, stepD = 0, side = 0, lastTouch = 0;
+export const inp = { k: {}, jx: 0, jy: 0, run: false }; let stuck = 0, auto = null, stepD = 0, side = 0, lastTouch = 0;
 const rad = .2;
 export function standY(x, z, y) { let g = 0; for (const s of solids) if (s.on && x > s.x0 - .06 && x < s.x1 + .06 && z > s.z0 - .06 && z < s.z1 + .06 && y >= s.y1 - .1) g = Math.max(g, s.y1); return g; }
-function blocked(x, z) {
-  if (z > -.02 ? (x < R.x0 + rad || x > R.x1 - rad || z > R.z1 - rad || (z < R.z0 + rad && !(x > DOOR.x - DOOR.w / 2 + .14 && x < DOOR.x + DOOR.w / 2 - .14))) : (x < TO.x0 + rad || x > TO.x1 - rad || z < TO.z0 + rad || (z > -.32 && !(x > DOOR.x - DOOR.w / 2 + .14 && x < DOOR.x + DOOR.w / 2 - .14)))) return true;
-  for (const s of solids) if (s.on && P.y < s.y1 - .1 && x > s.x0 - rad && x < s.x1 + rad && z > s.z0 - rad && z < s.z1 + rad) { const dx = Math.max(s.x0 - x, 0, x - s.x1), dz = Math.max(s.z0 - z, 0, z - s.z1); if (dx * dx + dz * dz < rad * rad) return true; } return false;
+const D0 = DOOR.x - DOOR.w / 2 + .14, D1 = DOOR.x + DOOR.w / 2 - .14;
+/** どれだけ めりこんでいるか（0以下なら ぶつかっていない） */
+function pen(x, z) {
+  const out = Math.max(D0 - x, x - D1); let p; if (z > -.06) { p = Math.max(R.x0 + rad - x, x - R.x1 + rad, z - R.z1 + rad); if (z < rad) p = Math.max(p, Math.min(rad - z, out)); } else { p = Math.max(TO.x0 + rad - x, x - TO.x1 + rad, TO.z0 + rad - z); if (z > -.32) p = Math.max(p, Math.min(z + .32, out)); }
+  for (const s of solids) if (s.on && P.y < s.y1 - .1) { const dx = Math.max(s.x0 - x, 0, x - s.x1), dz = Math.max(s.z0 - z, 0, z - s.z1), d = Math.hypot(dx, dz); if (d > 0) p = Math.max(p, rad - d); else p = Math.max(p, rad + Math.min(x - s.x0, s.x1 - x, z - s.z0, s.z1 - z)); } return p;
 }
+const blocked = (x, z) => pen(x, z) > 1e-3;
+/** ぶつからない、または めりこみが へる方向なら 動ける（はさまって動けなくならない） */
+const canGo = (x, z) => { const q = pen(x, z); return q <= 1e-3 || q < pen(P.x, P.z) - 1e-5; };
 export function unstick() { if (!blocked(P.x, P.z)) return; for (let r = .1; r < 3; r += .1)for (let a = 0; a < 6.3; a += .4) { const x = P.x + Math.cos(a) * r, z = P.z + Math.sin(a) * r; if (!blocked(x, z)) { P.x = x; P.z = z; return; } } }
 /** 物の近くまで歩いていく */
 export function goTo(p, near, then) { auto = { p: p.clone(), near, then, t: 0, last: 9 }; }
-export const stopAuto = () => { auto = null; };
+export const stopAuto = () => { auto = null; }; export const freeLook = () => { if (auto) auto.look = 1; };
+/** 向きを変えずに、すっと下がる */
+export function slideTo(x, z) { const a = P.x, b = P.z; auto = null; tween(.35, k => { const nx = lerp(a, x, k), nz = lerp(b, z, k); if (canGo(nx, nz)) { P.x = nx; P.z = nz; } }); }
 export function jump() { if (P.lock || !P.ground) return; P.vy = 3.1; P.ground = false; sfx('hop', { v: .5, rate: .8 }); count('jump'); if (P.sleep) P.sleep(); }
 export function movePlayer(dt, t) {
   const c = Math.cos(P.yaw), s = Math.sin(P.yaw); let mx = 0, mz = 0; if (!P.lock && !P.ui) { const k = inp.k; mx = (k.KeyD || k.ArrowRight ? 1 : 0) - (k.KeyA || k.ArrowLeft ? 1 : 0) + inp.jx; mz = (k.KeyS || k.ArrowDown ? 1 : 0) - (k.KeyW || k.ArrowUp ? 1 : 0) + inp.jy; const l = Math.hypot(mx, mz); if (l > 1) { mx /= l; mz /= l; } if (l > .05) auto = null; if (k.KeyQ) P.yaw += dt * 2; }
   let vx = c * mx + s * mz, vz = -s * mx + c * mz; const run = (inp.k.ShiftLeft || inp.run) ? 1.6 : 1;
-  if (auto) { const dx = auto.p.x - P.x, dz = auto.p.z - P.z, d = Math.hypot(dx, dz); auto.t += dt; if (d < auto.near || auto.t > 3.5) { const f = auto.then; auto = null; f && f(); } else { vx = dx / d; vz = dz / d; const ty = Math.atan2(-dx, -dz); let e = ty - P.yaw; e = Math.atan2(Math.sin(e), Math.cos(e)); P.yaw += e * Math.min(1, dt * 5); if (auto.t > .5 && Math.abs(auto.last - d) < dt * .15) { const f = auto.then; auto = null; f && f(); } else auto.last = d; } }
-  const sp = 1.55 * run * (P.crouch ? .55 : 1) * (.6 + .4 * P.size); const nx = P.x + vx * sp * dt, nz = P.z + vz * sp * dt, ox = P.x, oz = P.z; if (!blocked(nx, nz)) { P.x = nx; P.z = nz; } else if (!blocked(nx, P.z)) P.x = nx; else if (!blocked(P.x, nz)) P.z = nz;
+  if (auto) { const dx = auto.p.x - P.x, dz = auto.p.z - P.z, d = Math.hypot(dx, dz); auto.t += dt; if (d < auto.near || auto.t > 3.5) { const f = auto.then; auto = null; f && f(); } else { vx = dx / d; vz = dz / d; const ty = Math.atan2(-dx, -dz); let e = ty - P.yaw; e = Math.atan2(Math.sin(e), Math.cos(e)); if (!auto.look) P.yaw += e * Math.min(1, dt * 5); if (auto.t > .5 && Math.abs(auto.last - d) < dt * .15) { const f = auto.then; auto = null; f && f(); } else auto.last = d; } }
+  const sp = 1.55 * run * (P.crouch ? .55 : 1) * (.6 + .4 * P.size); const nx = P.x + vx * sp * dt, nz = P.z + vz * sp * dt, ox = P.x, oz = P.z; if (canGo(nx, nz)) { P.x = nx; P.z = nz; } else if (Math.abs(vx) > .25 && canGo(nx, P.z)) P.x = nx; else if (Math.abs(vz) > .25 && canGo(P.x, nz)) P.z = nz; else if (vx || vz) { const q = sp * dt * .8; for (const [ax, az] of [[-vz, vx], [vz, -vx]]) if (canGo(P.x + ax * q + vx * q * .3, P.z + az * q + vz * q * .3)) { P.x += ax * q + vx * q * .3; P.z += az * q + vz * q * .3; break; } } if (P.ground && pen(P.x, P.z) > .03) { if ((stuck += dt) > .25) { stuck = 0; unstick(); } } else stuck = 0;
   const mv = Math.hypot(P.x - ox, P.z - oz); const gy = standY(P.x, P.z, P.y); if (P.y > gy + .001 || P.vy > 0) { P.vy -= 9.8 * dt; P.y += P.vy * dt; P.ground = false; if (P.y <= gy) { P.y = gy; if (P.vy < -1.4) { sfx('step1', { v: 1.6, rate: .8 }); P.tilt = .03; } P.vy = 0; P.ground = true; } } else { P.y = gy; P.ground = true; }
   if (P.ground && mv > 0) { stepD += mv; P.walked += mv; if (stepD > .52) { stepD = 0; side ^= 1; H.step(P); } } P.bob = lerp(P.bob, mv > dt * .3 ? 1 : 0, Math.min(1, dt * 8));
   const roof = P.z < -.05 ? TO.h : R.h, top = roof - P.y - .22; P.eyeT = Math.min((P.crouch ? .62 : EYE) * P.size, top); P.eye = lerp(P.eye, P.eyeT, Math.min(1, dt * 9)); P.tilt *= Math.pow(.02, dt); P.shake = Math.max(0, P.shake - dt * 1.3); P.fov = lerp(P.fov, P.fovT, Math.min(1, dt * 7));
@@ -92,9 +103,9 @@ export async function camTo(x, y, z, yaw, pitch, d = .9, fov = 60) { P.lock = tr
 /* ---------- 毎フレーム：注目と 手に持った物 ---------- */
 let ft = 0; const off = V3(0, 0, 0), qh = new THREE.Quaternion();
 export function updateAct(dt, t) {
-  phys(dt); const free = !P.lock && !P.ui; ft -= dt; if (free && ft <= 0) { ft = .08; if (H.held && !H.held.it.furn) { setFocus(null); } else if (!H.held) { const a = aim(0, 0); setFocus(a && a.d < 3.1 * Math.max(1, P.size) ? a.it : null); } } else if (!free) setFocus(null);
+  phys(dt); const free = !P.lock && !P.ui; ft -= dt; if (free && ft <= 0) { ft = .08; if (H.held && !H.held.it.furn) { setFocus(null); } else if (!H.held) { const a = aim(H.cur[0], H.cur[1]); setFocus(a && a.d < 3.1 * Math.max(1, P.size) ? a.it : null); } } else if (!free) setFocus(null);
   const h = H.held; if (h) {
-    const o = h.it.o; h.t = Math.min(1, h.t + dt * 4); if (free) { H.target = spot(0, 0, h.it); if (H.target && !h.it.furn && H.target.p.distanceTo(camera.position) > 3.4) H.target = null; } const g = H.target; ringM.visible = !!g && free && !h.it.furn;
+    const o = h.it.o; h.t = Math.min(1, h.t + dt * 4); if (free) { H.target = spot(H.cur[0], H.cur[1], h.it); if (H.target && !h.it.furn && H.target.p.distanceTo(camera.position) > 3.4) H.target = null; } const g = H.target; ringM.visible = !!g && free && !h.it.furn;
     if (g) { ringM.position.copy(g.p).addScaledVector(g.n, .006); const s = h.it.block ? .12 : clamp(Math.max(h.it.size.x, h.it.size.z) * 1.5, .1, .5); ringM.scale.setScalar(s * (1 + Math.sin(t * 6) * .05)); ringM.quaternion.setFromUnitVectors(V3(0, 0, 1), g.n); }
     if (h.it.furn) { if (g) { o.position.lerp(g.p, Math.min(1, dt * 12)); o.position.y = .05 + Math.sin(t * 5) * .012; } } else if (h.it.block && g) { o.position.lerp(g.p, Math.min(1, dt * 20)); o.rotation.set(0, 0, 0); }
     else { const asp = innerWidth / innerHeight, k = Math.min(1, .62 / Math.max(h.it.size.x, h.it.size.y, .3)); off.set(Math.min(.25, .17 * asp), -.25 - h.it.mid.y * .9 + (h.it.lift || 0) + Math.sin(t * 2) * .004, -.56).multiplyScalar(1); const w = off.applyQuaternion(camera.quaternion).add(camera.position); o.position.lerp(w, h.t < 1 ? Math.min(1, dt * 16) : 1); qh.setFromEuler(new THREE.Euler(h.it.tiltX ?? .12, (h.it.face || 0) - .3, 0)); o.quaternion.slerp(qh.premultiply(camera.quaternion), h.t < 1 ? Math.min(1, dt * 16) : 1); if (h.wob) { o.rotation.z += Math.sin(t * 30) * .02; } }

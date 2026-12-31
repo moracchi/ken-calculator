@@ -1,12 +1,12 @@
 // 窓の外：空・街・スカイツリー・天気・花火・ふしぎな のりもの
 import { THREE, scene, camera, U, rnd, pick, clamp, lerp, canvasTex, group, box, ball, cyl, tween, ease, later, V3, text, rr } from './core.js';
 import { WIN } from './room.js';
-export const out = group(); scene.add(out); out.position.set(0, 0, 0);
+export const oscene = new THREE.Scene(); export const out = group(); oscene.add(out);
 const C = h => new THREE.Color(h);
 const u = { uTop: { value: C(0) }, uHor: { value: C(0) }, uSun: { value: V3(0, 1, 0) }, uSunC: { value: C(0) }, uMoon: { value: V3(0, 1, -1) }, uStar: { value: 1 }, uCloud: { value: .15 }, uMilky: { value: 0 }, uFlash: { value: 0 }, uNight: { value: 1 }, uAmb: { value: C(0) }, uLit: { value: .5 }, uFog: { value: 0 }, uT: U.uTime };
 const NO = `float h1(vec2 p){return fract(sin(dot(p,vec2(41.3,289.1)))*43758.5);} float ns(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+vec2(1,1)),f.x),f.y);} float fbm(vec2 p){return ns(p)*.5+ns(p*2.1+3.)*.27+ns(p*4.3+7.)*.15+ns(p*9.)*.08;}`;
 const END = '\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n';
-const add = m => { m.frustumCulled = false; m.raycast = () => { }; m.userData.noline = true; m.castShadow = m.receiveShadow = false; out.add(m); return m; };
+const add = m => { m.frustumCulled = false; m.raycast = () => { }; m.userData.noline = true; out.add(m); return m; };
 /* 空 */
 const sky = add(new THREE.Mesh(new THREE.SphereGeometry(800, 32, 24), new THREE.ShaderMaterial({
   side: THREE.BackSide, depthWrite: false, uniforms: u, vertexShader: 'varying vec3 d; void main(){ d=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
@@ -74,9 +74,9 @@ setTower('miyabi');
 export let weather = 'clear'; let wK = { rain: 0, snow: 0, cloud: .15, fog: 0 }, wT = { ...wK };
 export const WEATHER = [['clear', '☀️', 'はれ'], ['cloud', '☁️', 'くもり'], ['rain', '🌧️', 'あめ'], ['thunder', '⛈️', 'かみなり'], ['snow', '❄️', 'ゆき']];
 export function setWeather(w) { weather = w; wT = { clear: { rain: 0, snow: 0, cloud: .15, fog: 0 }, cloud: { rain: 0, snow: 0, cloud: .8, fog: .15 }, rain: { rain: 1, snow: 0, cloud: .95, fog: .5 }, thunder: { rain: 1.3, snow: 0, cloud: 1, fog: .6 }, snow: { rain: 0, snow: 1, cloud: .9, fog: .6 } }[w]; }
-const rainM = (() => { const n = 520, g = new THREE.BufferGeometry(), p = new Float32Array(n * 6), e = new Float32Array(n * 2); for (let i = 0; i < n; i++) { const x = rnd(-5, 4), y = rnd(8), z = -(rnd() ** 1.6) * 9 - .5; p.set([x, y, z, x, y, z], i * 6); e[i * 2 + 1] = 1; } g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('e', new THREE.BufferAttribute(e, 1)); const m = add(new THREE.LineSegments(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { ...u, k: { value: 0 } }, vertexShader: 'attribute float e; uniform float uT; varying float o; void main(){ vec3 p=position; p.y=mod(p.y-uT*9.,8.)-3.; p.y+=e*(.22+.03*-p.z); p.x+=e*.02; o=.2+.8*e; gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.); }', fragmentShader: 'uniform float k; uniform vec3 uHor; varying float o; void main(){ gl_FragColor=vec4(uHor*.8+vec3(.42,.47,.55),.55*k*o); }' }))); return m; })();
+const rainM = (() => { const n = 520, g = new THREE.BufferGeometry(), p = new Float32Array(n * 6), e = new Float32Array(n * 2); for (let i = 0; i < n; i++) { const x = rnd(-6, .6), y = rnd(8), z = -(rnd() ** 1.6) * 9 - .5; p.set([x, y, z, x, y, z], i * 6); e[i * 2 + 1] = 1; } g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('e', new THREE.BufferAttribute(e, 1)); const m = add(new THREE.LineSegments(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { ...u, k: { value: 0 } }, vertexShader: 'attribute float e; uniform float uT; varying float o; void main(){ vec3 p=position; p.y=mod(p.y-uT*9.,8.)-3.; p.y+=e*(.22+.03*-p.z); p.x+=e*.02; o=.2+.8*e; gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.); }', fragmentShader: 'uniform float k; uniform vec3 uHor; varying float o; void main(){ gl_FragColor=vec4(uHor*.8+vec3(.42,.47,.55),.55*k*o); }' }))); return m; })();
 const snowM = points(700, 'attribute float a; attribute vec3 col; uniform float uT,k; uniform float uPx; varying vec3 c; varying float o; void main(){ vec3 p=position; p.y=mod(p.y-uT*(.35+a*.4),8.)-3.; p.x+=sin(uT*.8+a*30.)*.18; c=vec3(.9,.94,1.); o=k*.85; vec4 q=modelViewMatrix*vec4(p,1.); gl_Position=projectionMatrix*q; gl_PointSize=uPx*clamp(34./-q.z*(.5+a*.6),3.,26.); }', { k: { value: 0 } });
-{ const p = snowM.geometry.attributes.position, a = snowM.geometry.attributes.a; for (let i = 0; i < 700; i++) { p.setXYZ(i, rnd(-6, 5), rnd(8), -(rnd() ** 1.5) * 11 - .4); a.setX(i, rnd()); } }
+{ const p = snowM.geometry.attributes.position, a = snowM.geometry.attributes.a; for (let i = 0; i < 700; i++) { p.setXYZ(i, rnd(-7, .6), rnd(8), -(rnd() ** 1.5) * 11 - .4); a.setX(i, rnd()); } }
 /* 花火 */
 const FN = 2400, fw = points(FN, 'attribute vec3 col; attribute float a; attribute vec3 vel; attribute float t0; uniform float uT,uPx; varying vec3 c; varying float o; void main(){ float t=uT-t0; float L=1.5+a*1.1; if(t<0.||t>L){ gl_Position=vec4(9.,9.,9.,1.); gl_PointSize=0.; o=0.; c=vec3(0.); return; } float k=(1.-exp(-t*2.4))/2.4; vec3 p=position+vel*k; p.y-=t*t*2.2; c=mix(vec3(1.),col,smoothstep(0.,.18,t)); o=pow(1.-t/L,.7)*(t>L*.55?(.45+.55*step(.5,fract(sin(a*99.+floor(uT*14.))*43.))):1.); gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.); gl_PointSize=uPx*(5.5+a*3.); }');
 fw.geometry.setAttribute('vel', new THREE.BufferAttribute(new Float32Array(FN * 3), 3)); fw.geometry.setAttribute('t0', new THREE.BufferAttribute(new Float32Array(FN).fill(-99), 1)); let fi = 0;
@@ -101,7 +101,7 @@ const makers = {
 };
 function mk(g, m, x, y, z) { const o = new THREE.Mesh(g, m); o.position.set(x, y, z); return o; }
 const fly = {};
-export function getFly(id) { if (!fly[id]) { const g = fly[id] = makers[id](); g.traverse(o => { o.userData.noline = true; o.raycast = () => { }; o.castShadow = o.receiveShadow = false; }); g.visible = false; out.add(g); } return fly[id]; }
+export function getFly(id) { if (!fly[id]) { const g = fly[id] = makers[id](); g.traverse(o => { o.userData.noline = true; o.raycast = () => { }; }); g.visible = false; (id === 'cat' ? scene : out).add(g); } return fly[id]; }
 export function pass(id, sec, y = 22, z = -140) { const g = getFly(id); g.visible = true; return tween(sec, k => { g.position.set(lerp(-125, 85, k), y + Math.sin(k * 14) * (id === 'ufo' ? 4 : 1.2) + (id === 'ufo' ? Math.sin(k * 40) * .6 : 0), z); if (id === 'ufo') g.rotation.y = k * 40; }, ease.lin).then(() => { g.visible = false; }); }
 /* 時刻 → 空の色 */
 const P = { night: [0x050a1c, 0x14203f], dawn: [0x24356e, 0xf08a5a], day: [0x1f74dc, 0xa9d8fa], dusk: [0x3a2f6e, 0xff7a3c] }; for (const k in P) P[k] = P[k].map(C);
@@ -123,7 +123,7 @@ export const flashNow = () => u.uFlash.value;
 export function updateOut(dt, px, t) {
   for (const k in wK) wK[k] += (wT[k] - wK[k]) * Math.min(1, dt * .9); u.uCloud.value = wK.cloud; u.uFog.value = wK.fog;
   rainM.visible = wK.rain > .02; rainM.material.uniforms.k.value = wK.rain; snowM.visible = wK.snow > .02; snowM.material.uniforms.k.value = wK.snow;
-  fw.visible = U.uTime.value - fwLast < 4; for (const p of [lp, bc, cars, snowM, fw]) p.material.uniforms.uPx.value = px;
+  fw.visible = U.uTime.value - fwLast < 4; 
   const cp = cars.geometry.attributes.position; cd.forEach((c, i) => { c.x += c.v * dt; if (c.x > 260) c.x = -300; if (c.x < -300) c.x = 260; cp.setXYZ(i, c.x, c.y, c.z); }); cp.needsUpdate = true;
   tower.userData.halo.material.opacity = .42 * u.uNight.value * (1 - wK.fog * .3); 
   if (show > 0) { show -= dt; showT -= dt; if (showT <= 0) { showT = rnd(.25, .9); firework(); if (Math.random() < .3) firework(); } }
@@ -131,3 +131,15 @@ export function updateOut(dt, px, t) {
   fl = Math.max(0, fl - dt * 1.9); u.uFlash.value = fl > 0 ? (fl > .85 || (fl > .5 && fl < .65) ? .9 : fl * .22) : 0;
   if (fly.koi && fly.koi.visible) fly.koi.traverse(o => { if (o.userData.koi) { const p = o.geometry.attributes.position; for (let i = 0; i < p.count; i++) p.setZ(i, Math.sin(p.getX(i) * .9 - t * 4) * .5 * (p.getX(i) + 5) / 6); p.needsUpdate = true; } });
 }
+
+/* ---------- 窓の外を 小さな絵にして貼る ----------
+   外の景色は 1秒に数回だけ 描き直し、部屋からは その絵を見る。見る向きから計算するので、歩いても ずれない。 */
+const RT = new THREE.WebGLRenderTarget(512, 512, { type: THREE.HalfFloatType }); const ocam = new THREE.PerspectiveCamera(60, 1, .4, 900); const rect = { value: new THREE.Vector4(-1, -1, 1, 1) };
+export const pane = new THREE.Mesh(new THREE.PlaneGeometry(2.7, 1.9), new THREE.ShaderMaterial({ uniforms: { map: { value: RT.texture }, rect }, vertexShader: 'varying vec3 w; void main(){ w=(modelMatrix*vec4(position,1.)).xyz; gl_Position=projectionMatrix*viewMatrix*vec4(w,1.); }', fragmentShader: `uniform sampler2D map; uniform vec4 rect; varying vec3 w; void main(){ vec3 d=w-cameraPosition; vec2 t=d.xy/max(.001,-d.z); vec2 u=(t-rect.xy)/(rect.zw-rect.xy); gl_FragColor=vec4(texture2D(map,clamp(u,.002,.998)).rgb,1.); ${END} }` })); pane.position.set(-.525, 1.35, -.3); pane.raycast = () => { }; pane.userData.noline = pane.userData.keep = true; pane.renderOrder = 3; scene.add(pane);
+let nextW = 0; const wb = new THREE.Box3(V3(WIN.x - WIN.w / 2, WIN.y - WIN.h / 2, -.1), V3(WIN.x + WIN.w / 2, WIN.y + WIN.h / 2, .05)), fr = new THREE.Frustum(), pm = new THREE.Matrix4();
+export function drawWindow(rd, t, setPx) {
+  const p = camera.position; if (p.z < .12) return; fr.setFromProjectionMatrix(pm.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)); if (!fr.intersectsBox(wb)) return;
+  const c = v => clamp(v, -2.4, 2.4), a = [c((wb.min.x - p.x) / p.z), c((wb.min.y - p.y) / p.z), c((wb.max.x - p.x) / p.z), c((wb.max.y - p.y) / p.z)], r = rect.value; const inside = a[0] >= r.x && a[1] >= r.y && a[2] <= r.z && a[3] <= r.w && (r.z - r.x) < (a[2] - a[0]) * 2.4; if (t < nextW && inside) return;
+  nextW = t + (show > 0 || wK.rain > .1 || wK.snow > .1 || fl > 0 || U.uTime.value - fwLast < 4 ? .066 : .16); const mx = (a[2] - a[0]) * .22, my = (a[3] - a[1]) * .22; r.set(a[0] - mx, a[1] - my, a[2] + mx, a[3] + my); const n = ocam.near; ocam.projectionMatrix.makePerspective(r.x * n, r.z * n, r.w * n, r.y * n, n, ocam.far); ocam.projectionMatrixInverse.copy(ocam.projectionMatrix).invert(); ocam.position.set(WIN.x, 1.25, .05); setPx(512 / (r.w - r.y) * 1.155 / 760); rd.setRenderTarget(RT); rd.render(oscene, ocam); rd.setRenderTarget(null);
+}
+export function setPx(px) { for (const p of [lp, bc, cars, snowM, fw]) p.material.uniforms.uPx.value = px; }

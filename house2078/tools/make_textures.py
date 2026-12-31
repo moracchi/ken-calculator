@@ -42,7 +42,6 @@ for i in range(n):
     row*= (.32+.68*d)[...,None]; fl[i*h:(i+1)*h]=row; ro[i*h:(i+1)*h]=.38+.22*np.clip(1-g4,0,1)+(1-d)*.4
 save(fl,'floor.webp')
 # つやのむら(緑チャンネルを使う)
-r=np.clip(.52-(g2.T-.5)*.7+p2.T*.12+noise(4,3)*.03,0,1)*255; save(np.stack([r]*3,-1),'rough.webp',70)
 # けんちゃんの絵：紙の影を消して白くする
 im=ImageOps.exif_transpose(Image.open(sys.argv[1])).convert('RGB'); a=np.asarray(im,float)
 small=im.resize((192,144)).filter(ImageFilter.MaxFilter(13)).filter(ImageFilter.GaussianBlur(9)).resize(im.size,Image.BICUBIC)
