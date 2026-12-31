@@ -2194,7 +2194,7 @@ body.ctl #parade.on {
   <div class="row"><button class="btn big" id="bStart">はじめる</button><button class="btn sub" id="bRank">🏆 ランキング</button></div>
   <button id="tLine" aria-label="けんちゃん てつどう　でんしゃを えらぶ"></button>
   <div class="row"><button class="btn sub" id="bCard">スタンプカード</button><button class="btn sub" id="bBook">シールちょう</button><button class="btn sub" id="bHow">あそびかた</button><button class="btn sub" id="bLog">こうしん りれき</button></div>
-  <div class="row"><button class="btn tg" id="bVoice">こえ：オン</button><button class="btn tg" id="bSfx">おと：オン</button><button class="btn tg" id="bZundaTitle">🫛 ずんだもん</button></div>
+  <div class="row"><button class="btn tg" id="bVoice">こえ：オン</button><button class="btn tg" id="bSfx">おと：オン</button><button class="btn tg" id="bBgm">おんがく：オン</button><button class="btn tg" id="bZundaTitle">🫛 ずんだもん</button></div>
   <div id="zundaMsg" hidden></div>
   <div class="stats" id="tStats"></div>
   <div class="badge50" id="tBadge">🏅 ほんものの けんちゃんと おなじ！</div>
@@ -2216,7 +2216,7 @@ body.ctl #parade.on {
   <p><b>ポスト</b>：ちかくで「あける」。てがみは ときどき はいってるよ。あったら 2ねん1くみまで とどけよう！ ポストを あけると、まどの そとは ゆうやけに なるよ。</p>
   <p><b>ランキング</b>：まえの きろくを えらんで ちょうせん！「はじめる」なら さいきんの きろくから えらぶよ。おなじ てんの ときは あと 1てん！</p>
   <p><b>けんちゃん てつどう</b>：ゴール、きろく クリア、🎫 の へやの クリアで きっぷが 1まいずつ もらえるよ。でんしゃを えらぶと 7くみに とうじょう！</p>
-  <p><b>まどの そと＆ろうか</b>：まどの そとを でんしゃが はしったり、にじや ききゅうが でる ことも！「あいさつ」してみよう。ゆかの ピアノや はとどけい、ひみつの たからばこ、きゅうしょく ワゴン、けんけんぱ、しゃぼんだまも たのしいよ。</p>
+  <p><b>まどの そと＆ろうか</b>：まどの そとを でんしゃが はしったり、にじや ききゅうが でる ことも！「あいさつ」してみよう。ゆかの ピアノや はとどけい、ひみつの たからばこ、きゅうしょく ワゴン、けんけんぱ、しゃぼんだま、さらに トランポリンや くすだま、かわいい こねこ、にこにこ ガチャも たのしいよ。</p>
   <p><b>ずんだもん＆えだまめ</b>：ろうかに ずんだもんが あそびに きてるよ！ おちている えだまめを 3こ あつめて ずんだもんに「あいさつ」すると、できたて ずんだもちで「ずんだパワー」が はつどう！ あるいても はやくて せんせいに おこられないよ。きらきら ずんだの まと には「あいさつ」で ずんだアロー！</p>
   <p class="note">パソコン：WASDで あるく／マウスを おしたまま うごかして みる／Space ジャンプ／Shift いそぐ／H あいさつ／E はいる・ろうかへ・あける</p>
   <div class="row"><button class="btn" data-close>わかった！</button></div>
@@ -2284,7 +2284,7 @@ body.ctl #parade.on {
   <h2>ちょっと ひとやすみ</h2>
   <p id="pausedGoal"></p>
   <div class="row"><button class="btn big" id="bResume">つづける</button></div>
-  <div class="row"><button class="btn tg" id="bVoice2">こえ：オン</button><button class="btn tg" id="bSfx2">おと：オン</button></div>
+  <div class="row"><button class="btn tg" id="bVoice2">こえ：オン</button><button class="btn tg" id="bSfx2">おと：オン</button><button class="btn tg" id="bBgm2">おんがく：オン</button></div>
   <div class="row"><button class="btn sub" id="bRetry">はじめから</button><button class="btn sub" id="bQuit">タイトルに もどる</button></div>
 </div></div>
 
@@ -2387,6 +2387,7 @@ body.ctl #parade.on {
     title50: false,
     voice: true,
     sfx: true,
+    bgm: true,
     homeHint: false,
     rank: [],
     tickets: 0,
@@ -2416,6 +2417,19 @@ body.ctl #parade.on {
   /* ============ データ ============ */
   /* こうしん りれき（あたらしい じゅん） */
   const VERSIONS = [
+    {
+      v: '2.4',
+      d: '2027/01/01',
+      n: [
+        'こうちょうしつの「きいろの わ」の よみあげを「おうしょく」から「きいろ」に なおしたよ（VOICEVOX おんせいも 再生成！ ほかにも「はいれるよ」「きんいろ」「よけよう」を きれいに）',
+        'やさしい がっこう BGM（おんがく オン／オフ）を ついか！ こえが ながれる ときは じどうで しずかに なるよ',
+        'ジャンプで たかく とべる トランポリンマット（+4）と たかい ほしを ついか！',
+        'パッカーンと われる おいわい くすだま（+10）を ついか！',
+        'ひなたぼっこ する かわいい こねこ（あいさつで なでなで +6）を ついか！',
+        'くるっと まわせる にこにこ ガチャマシン（+7）を ついか！',
+        'たからばこの おたから・7くみ でんしゃの きてき＆しゅっぱつ しんこう・コンボの おうえんなど、VOICEVOX の こえと おとを 60こ いじょう ふやしたよ'
+      ]
+    },
     {
       v: '2.3',
       d: '2026/12/31',
@@ -2646,13 +2660,18 @@ body.ctl #parade.on {
     chest: 'きらきら たからばこを みつけた！「あいさつ」で あけよう！',
     edamame: 'ぷりぷり えだまめだ！ 3こ あつめて ずんだもんに わたそう！',
     zundamon: 'ずんだもんが いるよ！ えだまめを 3こ あつめて「あいさつ」しよう！',
-    zundaArrow: 'きらきら ずんだの まと だ！ ちかくで「あいさつ」すると ずんだアローが とぶよ！'
+    zundaArrow: 'きらきら ずんだの まと だ！ ちかくで「あいさつ」すると ずんだアローが とぶよ！',
+    trampoline: 'トランポリンマットだ！ うえに のると びよーんと たかく とべるよ',
+    kusudama: 'てんじょうに くすだまが あるよ！ したで ジャンプか「あいさつ」で わろう',
+    cat: 'ひなたに かわいい こねこが いるよ！「あいさつ」で なでてあげよう',
+    gacha: 'にこにこ ガチャマシンだ！「あいさつ」で まわしてみよう！'
   };
 
   /* ============ おと（WebAudio） ============ */
   let AC = null,
     MG = null,
     VG = null,
+    BGM_G = null,
     NB = null;
   function audioOn() {
     try {
@@ -2669,15 +2688,67 @@ body.ctl #parade.on {
         VG = AC.createGain();
         VG.gain.value = 1.15;
         VG.connect(AC.destination);
+        BGM_G = AC.createGain();
+        BGM_G.gain.value = 0.1;
+        BGM_G.connect(MG);
         const b = AC.createBuffer(1, 1, 22050),
           s = AC.createBufferSource();
         s.buffer = b;
         s.connect(MG);
         s.start(0);
-        preloadVoices(['zunda_core', 'zunda_gimmick']);
+        preloadVoices(['zunda_core', 'zunda_gimmick', 'zunda_v24']);
       }
       if (AC.state === 'suspended') AC.resume();
     } catch (e) {}
+  }
+  function bgmNote(f, d, type, v) {
+    if (!AC || !BGM_G || !SV.bgm || !f) return;
+    try {
+      const t = AC.currentTime,
+        o = AC.createOscillator(),
+        g = AC.createGain();
+      o.type = type || 'sine';
+      o.frequency.setValueAtTime(f, t);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(v || 0.18, t + 0.018);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+      o.connect(g);
+      g.connect(BGM_G);
+      o.start(t);
+      o.stop(t + d + 0.04);
+    } catch (e) {}
+  }
+  const BGM_GO_M = [523.25, 0, 659.25, 783.99, 880, 0, 783.99, 0, 659.25, 783.99, 659.25, 587.33, 523.25, 0, 0, 0, 587.33, 0, 659.25, 783.99, 880, 0, 1046.5, 0, 880, 783.99, 659.25, 587.33, 523.25, 0, 0, 0];
+  const BGM_GO_B = [261.63, 0, 392, 0, 349.23, 0, 261.63, 0, 392, 0, 293.66, 0, 261.63, 0, 392, 0, 349.23, 0, 392, 0, 440, 0, 349.23, 0, 392, 0, 196, 0, 261.63, 0, 0, 0];
+  const BGM_RET_M = [783.99, 659.25, 783.99, 880, 1046.5, 0, 880, 783.99, 659.25, 783.99, 880, 783.99, 659.25, 587.33, 523.25, 0, 698.46, 659.25, 587.33, 698.46, 880, 0, 783.99, 659.25, 587.33, 659.25, 783.99, 880, 1046.5, 0, 0, 0];
+  const BGM_RET_B = [261.63, 392, 261.63, 392, 349.23, 523.25, 349.23, 392, 261.63, 392, 349.23, 392, 293.66, 392, 261.63, 0, 349.23, 440, 293.66, 349.23, 440, 523.25, 392, 329.63, 293.66, 392, 349.23, 392, 261.63, 392, 261.63, 0];
+  let bgmT = 0,
+    bgmStep = 0,
+    bgmVol = 0.1;
+  function updBgm(dt) {
+    if (!AC || !BGM_G) return;
+    const active = SV.bgm && state === 'play' && !paused && R && (R.phase === 'go' || R.phase === 'return') && !P.lock;
+    const speaking = !!voiceNow || (HAS_TTS && speechSynthesis.speaking);
+    const target = !active ? 0 : speaking || DLG.on || CHO.on ? 0.032 : 0.105;
+    bgmVol = damp(bgmVol, target, 8, dt);
+    try {
+      BGM_G.gain.setValueAtTime(bgmVol, AC.currentTime);
+    } catch (e) {}
+    if (!active) return;
+    const ret = R.phase === 'return',
+      stepDur = ret ? 0.238 : 0.268;
+    bgmT -= dt;
+    if (bgmT <= 0) {
+      bgmT = stepDur;
+      const i = bgmStep++ % 32;
+      const m = (ret ? BGM_RET_M : BGM_GO_M)[i],
+        b = (ret ? BGM_RET_B : BGM_GO_B)[i];
+      if (m) {
+        bgmNote(m, stepDur * 1.25, 'triangle', 0.22);
+        bgmNote(m * 2, stepDur * 0.75, 'sine', 0.055);
+      }
+      if (b) bgmNote(b, stepDur * 1.4, 'sine', 0.17);
+    }
   }
   function tone(f, d, type, v, w, f2) {
     if (!AC || !SV.sfx) return;
@@ -2934,6 +3005,37 @@ body.ctl #parade.on {
         tone(f, 0.18, 'triangle', 0.11, i * 0.065);
         tone(f * 2, 0.12, 'sine', 0.045, i * 0.065);
       });
+    },
+    boing() {
+      tone(175, 0.34, 'sine', 0.18, 0, 640);
+      tone(310, 0.26, 'triangle', 0.09, 0.04, 820);
+    },
+    kusudama() {
+      noise(0.12, 0.22, 1900, 0, 'bandpass');
+      tone(260, 0.14, 'sine', 0.18, 0, 120);
+      [523, 659, 784, 1046, 1318, 1568, 2093].forEach((f, i) => tone(f, 0.22, 'triangle', 0.09, 0.08 + i * 0.055));
+    },
+    meow() {
+      tone(540, 0.14, 'triangle', 0.11, 0, 880);
+      tone(880, 0.22, 'sine', 0.1, 0.13, 610);
+      tone(1080, 0.14, 'sine', 0.035, 0.04, 1320);
+    },
+    gachaTurn() {
+      tone(420, 0.05, 'square', 0.05, 0, 340);
+      tone(460, 0.05, 'square', 0.05, 0.12, 380);
+      tone(300, 0.09, 'triangle', 0.11, 0.26, 180);
+      tone(880, 0.16, 'sine', 0.11, 0.36, 1320);
+    },
+    comboUp() {
+      [784, 988, 1175, 1568].forEach((f, i) => tone(f, 0.16, 'triangle', 0.09, i * 0.06));
+    },
+    flowerGrow(k) {
+      const f = 523 * Math.pow(2, clamp(k, 0, 1));
+      tone(f, 0.14, 'sine', 0.065);
+      tone(f * 2, 0.09, 'sine', 0.025, 0.03);
+    },
+    depart() {
+      [659, 784, 1046, 988, 1046, 1318].forEach((f, i) => tone(f, 0.19, 'triangle', 0.09, i * 0.12));
     }
   };
 
@@ -3016,7 +3118,14 @@ body.ctl #parade.on {
         b = VOICE_MAP['zunda|' + m[2]];
       if (a && b) return [a, b];
     }
-    // 電車かけ声（7くみクリア：「〇〇、しゅっぱつ！」）
+    // 電車かけ声（7くみクリア：「しゅっぱつ しんこう！ 〇〇、しゅっぱつ！」／「〇〇、しゅっぱつ！」）
+    if ((m = key.match(/^しゅっぱつ しんこう！ (.+)、しゅっぱつ！$/))) {
+      const p0 = VOICE_MAP['zunda|#car_shuppatsu'],
+        a = VOICE_MAP['zunda|#car_' + m[1]],
+        b = VOICE_MAP['zunda|#car_go'];
+      if (p0 && a && b) return [p0, a, b];
+      if (a && b) return [a, b];
+    }
     if ((m = key.match(/^(.+)、しゅっぱつ！$/))) {
       const a = VOICE_MAP['zunda|#car_' + m[1]],
         b = VOICE_MAP['zunda|#car_go'];
@@ -3256,8 +3365,8 @@ body.ctl #parade.on {
   const YOMI = [
     // 長いフレーズ・誤区切りしやすい組み合わせを先に置換
     ['2〜3ぽ てまえで', 'に、さんぽ手前で、'],
-    ['ジャンプか よこに よけよう', 'ジャンプか、横に避けよう'],
-    ['とびこえるか よけよう', '跳び越えるか、避けよう'],
+    ['ジャンプか よこに よけよう', 'ジャンプか、よこに、よけよう'],
+    ['とびこえるか よけよう', 'とびこえるか、よけよう'],
     ['おしてる あいだ はやく すすめるよ', '押してるあいだ、早く進めるよ'],
     ['ひくい かべや へやの なかを さがして', '低い壁や、部屋のなかを探して、'],
     ['ひだりがわで あるく', '左側で歩く'],
@@ -3271,9 +3380,9 @@ body.ctl #parade.on {
     ['すずのまの おと', 'スズノマの、音'],
     ['どこに よりみちする', 'どこに、寄り道する'],
     ['いっしょに よりみちしよう', '一緒に、寄り道しよう'],
-    ['きいろの わで', '黄色の輪で、'],
-    ['わの なかで', '輪のなかで、'],
-    ['こたえの わへ', '答えの輪へ'],
+    ['きいろの わで', 'きいろの、わで、'],
+    ['わの なかで', 'わの、なかで、'],
+    ['こたえの わへ', 'こたえの、わへ'],
     ['はこの まえへ', '箱の前へ'],
     ['かみを ひろって とばそう', '紙を拾って、飛ばそう'],
     ['まえに たつと けせるよ', '前に立つと、消せるよ'],
@@ -3290,7 +3399,7 @@ body.ctl #parade.on {
     ['たべられない パン', '食べられないパン'],
     ['せんせいの あいず', '先生の合図'],
     ['ドアの まえまで', 'ドアの前まで'],
-    ['ドアの まえで「はいる」', 'ドアの前で、「入る」'],
+    ['ドアの まえで「はいる」', 'ドアの前で、「はいる」'],
     ['ろうかの まどから にじが', '廊下の窓から、虹が'],
     ['まどの そと', '窓のそと'],
     ['ときどき みてみよう', '、ときどき見てみよう'],
@@ -3310,8 +3419,36 @@ body.ctl #parade.on {
     ['ドアの そばに きんの ほしが でたよ', 'ドアのそばに、金の星が出たよ'],
     ['きんの ほし', '金の星'],
     ['きんの てがみ', '金の手紙'],
-    ['きんいろの てがみ', '金色の手紙'],
-    ['にじいろの てがみ', '虹色の手紙'],
+    ['きんいろの てがみ', 'きんいろの、手紙'],
+    ['にじいろの てがみ', 'にじいろの、手紙'],
+    ['きんの おうかん', '金の王冠'],
+    ['きらきら ダイヤ', 'きらきらダイヤ'],
+    ['みに でんしゃ', 'ミニ電車'],
+    ['にじの ほし', '虹の星'],
+    ['きれいな おはなが さいたよ', 'きれいな、お花が咲いたよ'],
+    ['じょうずに ひけたよ', '上手に弾けたよ'],
+    ['すずが ぜんぶ なったよ', '鈴が全部、鳴ったよ'],
+    ['こくばん ぴかぴか', '黒板ぴかぴか'],
+    ['かくれスタンプ、ぜんぶ みつけたよ', 'かくれスタンプ、全部見つけたよ'],
+    ['きろくを こえたよ', '記録を超えたよ'],
+    ['びよーんと とんだ', 'びよーんと、飛んだ'],
+    ['しゅっぱつ しんこう', '出発進行'],
+    ['だいせいこう', '大成功'],
+    ['こねこが いるよ', '子猫がいるよ'],
+    ['かわいい ねこだね', 'かわいい、猫だね'],
+    ['かわいい ねこだ', 'かわいい、猫だ'],
+    ['にこにこ ガチャ', 'にこにこガチャ'],
+    ['てがみを もったよ', '手紙を持ったよ'],
+    ['とどけに いくぞ', '届けに行くぞ'],
+    ['いいちょうし', 'いい調子'],
+    ['おちちゃった', '落ちちゃった'],
+    ['ひろえたよ', '拾えたよ'],
+    ['からっぽかあ', '空っぽかあ'],
+    ['がんばるぞ', '頑張るぞ'],
+    ['みつけたよ', '見つけたよ'],
+    ['1こめ', 'いっこめ'],
+    ['2こめ', 'にこめ'],
+    ['3こめ', 'さんこめ'],
     ['えきの とけいの はり', '駅の時計の針'],
     ['はしっても はしっても', '走っても走っても'],
     ['えきを でない', '駅を出ない'],
@@ -3388,8 +3525,8 @@ body.ctl #parade.on {
     ['みてる ときは', '見てるときは、'],
     ['よそみ してる ときだけ', 'よそ見してるときだけ、'],
     ['おしえて あげよう', '教えてあげよう'],
-    ['なかにも はいれるよ', 'なかにも、入れるよ'],
-    ['にも はいれるよ', 'にも、入れるよ'],
+    ['なかにも はいれるよ', 'なかにも、はいれるよ'],
+    ['にも はいれるよ', 'にも、はいれるよ'],
     ['ともだちが きた', '友達が来た'],
     ['しりょうが おちた', '資料が落ちた'],
     ['ごみが おちてる', 'ゴミが落ちてる'],
@@ -3478,8 +3615,8 @@ body.ctl #parade.on {
     ['らくがき', '落書き'],
     ['コピーき', 'コピー機'],
     ['しりょう', '資料'],
-    ['にじいろ', '虹色'],
-    ['きんいろ', '金色'],
+    ['にじいろ', 'にじいろ'],
+    ['きんいろ', 'きんいろ'],
     ['りっぱな', '立派な'],
     ['ぬれてる', '濡れてる'],
     ['ともだち', '友達'],
@@ -3551,6 +3688,8 @@ body.ctl #parade.on {
         ja.find(v => /kyoko|o-ren/i.test(v.name) && /enhanced|premium/i.test(v.name)) ||
         ja.find(v => /kyoko|o-ren/i.test(v.name)) ||
         ja.find(v => /hattori|siri/i.test(v.name)) ||
+        ja.find(v => /nanami|google/i.test(v.name)) ||
+        ja.find(v => /haruka|ayumi|sayaka/i.test(v.name)) ||
         ja[0] ||
         null;
     } catch (e) {}
@@ -3594,6 +3733,7 @@ body.ctl #parade.on {
       .replace(/(\d+)\s*びょう/g, '$1秒')
       .replace(/(\d+)\s*ばん/g, '$1番')
       .replace(/(\d+)\s*かい/g, '$1回')
+      .replace(/(\d+)\s*つう/g, '$1通')
       .replace(/(\d+)\s*こ(?=\s|[、。！？]|$)/g, '$1個')
       .replace(/(\d+)\s*い(?=[！!、。\s]|$)/g, '$1位')
       .replace(/(\d+回)\s*(いった|挨拶)/g, '$1、$2');
@@ -4431,6 +4571,7 @@ body.ctl #parade.on {
         addScore('esa', 5, who.g.position.clone(), 'えさやり');
         SFX.bubble();
         kenSay('えさを あげたよ！');
+        speak('おさかなさん、えさを あげたよ！', { pitch: 1.35, cut: false });
         bubble(who, 'ぱくぱく♪', 1.6);
         for (let i = 0; i < 14; i++) {
           const m = new THREE.Mesh(fg, MAT);
@@ -4794,7 +4935,7 @@ body.ctl #parade.on {
     junbi: [0x63aee9, 'ひこうき こうぼう', 'そらまで とどけ！'],
     suzu: [0xaf8ae1, 'ジャンプ すず', 'すずの コンサート！'],
     souko: [0xdf8856, 'はこの たからさがし', 'おたから はっけん！'],
-    kocho: [0x60aa78, 'ふしぎな はちうえ', 'おはなが さいた！'],
+    kocho: [0x60aa78, 'ふしぎな はちうえ', 'わあ！ きれいな おはなが さいたよ！'],
     jimu: [0x508dc7, 'てがみの しわけ', 'しわけ めいじん！']
   };
   function clubAt(x, z) {
@@ -5087,7 +5228,7 @@ body.ctl #parade.on {
         q.done = true;
         q.targets = [];
         R.cleared++;
-        const msg = id === 'k7' ? CARS[R.goal.car][0] + '、しゅっぱつ！' : CLUB_INFO[id][2];
+        const msg = id === 'k7' ? 'しゅっぱつ しんこう！ ' + CARS[R.goal.car][0] + '、しゅっぱつ！' : CLUB_INFO[id][2];
         addScore('club_' + id, 8, null, 'クリア！');
         SFX.good();
         kenSay(msg);
@@ -5180,7 +5321,11 @@ body.ctl #parade.on {
               SFX.pick();
               confetti(b.m.position, 14);
               if (++q.n === 3) win();
-              else kenSay(q.n + 'こ キャッチ！');
+              else {
+                SFX.note(q.n + 2);
+                kenSay(q.n + 'こ キャッチ！');
+                speak(q.n + 'こめ キャッチ！', { pitch: 1.35, cut: false });
+              }
             }
           }
           q.targets = balls.filter(b => b.m.visible);
@@ -5223,7 +5368,10 @@ body.ctl #parade.on {
             if (rail) {
               const dir = Math.cos(P.yaw) > 0 ? -1 : 1;
               train.rotation.y = dir > 0 ? Math.PI : 0;
-              SFX.turn();
+              SFX.whistle();
+              SFX.depart();
+              after(0.45, () => SFX.train());
+              after(1.0, () => SFX.train());
               tween(3.6, k => {
                 train.position.z = z + dir * 7.6 * k;
               });
@@ -5305,9 +5453,20 @@ body.ctl #parade.on {
           ring = floorRing(g, -6.5, z, 2);
         flower.scale.setScalar(0.18);
         aim(-6.5, z);
+        q.step = 0;
         q.update = dt => {
           const ok = near(-6.5, z, 0.92) && P.ground && P.hs < 0.32;
-          q.n = ok ? Math.min(2, q.n + dt) : 0;
+          if (ok) {
+            q.n = Math.min(2, q.n + dt);
+            const st = Math.floor(q.n * 2.5);
+            if (st > q.step && q.n < 2) {
+              q.step = st;
+              SFX.flowerGrow(q.n / 2);
+            }
+          } else {
+            q.n = 0;
+            q.step = 0;
+          }
           q.tip = q.n ? 'しーっ… ' + Math.ceil(2 - q.n) + 'びょう' : 'きいろの わで 2びょう とまろう';
           flower.scale.setScalar(0.18 + 0.42 * q.n);
           if (q.n >= 2) {
@@ -5354,6 +5513,7 @@ body.ctl #parade.on {
             else {
               mail.visible = desk.visible = true;
               kenSay('あと 1つう！');
+              speak('あと 1つう！', { pitch: 1.3, cut: false });
             }
           }
         };
@@ -5568,6 +5728,7 @@ body.ctl #parade.on {
                     addScore('kokubanAll', 5, null, 'ぴかぴか！');
                     bigText('こくばん ぴかぴか！', 'gold', 1.4);
                     SFX.good();
+                    speak('こくばん ぴかぴか！ きれいになったね！', { pitch: 1.35, cut: false });
                     goldGift(-3.1, CLASS_DOOR);
                   });
               }
@@ -6386,6 +6547,109 @@ body.ctl #parade.on {
     [-0.34, 0.34].forEach(x => g.box(x, 0.1, 0.25, 0.07, 0.2, 0.54, 0xffcf40, 0));
     return g.geo();
   })();
+  const TRAMP_GEO = (() => {
+    const g = new GB();
+    g.box(0, 0.14, 0, 1.34, 0.14, 1.34, 0x3b82f6);
+    [[-0.58, -0.58], [0.58, -0.58], [-0.58, 0.58], [0.58, 0.58]].forEach(([x, z]) => g.box(x, 0.05, z, 0.12, 0.1, 0.12, 0x1d4ed8, 0));
+    g.box(0, 0.19, 0, 1.08, 0.07, 1.08, 0xffd93d, 0);
+    g.box(0, 0.232, 0, 0.64, 0.02, 0.64, 0xff6b6b, 0);
+    g.box(0, 0.246, 0, 0.28, 0.015, 0.28, 0xfffdf5, 0);
+    return g.geo();
+  })();
+  const KUSU_L_GEO = (() => {
+    const g = new GB();
+    g.box(-0.16, -0.02, 0, 0.32, 0.56, 0.52, 0xffcf40);
+    g.box(-0.22, -0.02, 0, 0.18, 0.42, 0.42, 0xffb703);
+    g.box(-0.16, -0.02, 0, 0.34, 0.1, 0.54, 0xe2483d, 0);
+    return g.geo();
+  })();
+  const KUSU_R_GEO = (() => {
+    const g = new GB();
+    g.box(0.16, -0.02, 0, 0.32, 0.56, 0.52, 0xffcf40);
+    g.box(0.22, -0.02, 0, 0.18, 0.42, 0.42, 0xffb703);
+    g.box(0.16, -0.02, 0, 0.34, 0.1, 0.54, 0xe2483d, 0);
+    return g.geo();
+  })();
+  const KUSU_CORD_GEO = (() => {
+    const g = new GB();
+    g.box(0, -0.32, 0, 0.025, 0.64, 0.025, 0xffffff, 0);
+    g.box(0, -0.66, 0, 0.09, 0.12, 0.09, 0xe2483d, 0);
+    g.box(0, -0.74, 0, 0.07, 0.08, 0.07, 0xffd93d, 0);
+    return g.geo();
+  })();
+  const KUSU_ROD_GEO = (() => {
+    const g = new GB();
+    g.box(0, -0.23, 0, 0.035, 0.46, 0.035, 0xc0392b, 0);
+    return g.geo();
+  })();
+  const KUSU_BANNERS = ['おめでとう！', 'だいせいこう！', 'きょうも げんき！', 'ラッキー！', 'すごいぞ！'];
+  function kusuBannerTex(text) {
+    return texCanvas(128, 384, (g, w, h) => {
+      g.fillStyle = '#fffdf4';
+      g.fillRect(0, 0, w, h);
+      g.strokeStyle = '#e2483d';
+      g.lineWidth = 10;
+      g.strokeRect(5, 5, w - 10, h - 10);
+      g.fillStyle = '#d9362b';
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      const chars = [...text];
+      const step = (h - 46) / Math.max(1, chars.length);
+      g.font = `900 ${Math.min(44, Math.floor(step * 0.85))}px ${FONT}`;
+      chars.forEach((ch, i) => g.fillText(ch, w / 2, 28 + step * (i + 0.5)));
+    });
+  }
+  const CAT_STYLES = [
+    { name: 'ミケねこ', body: 0xfffaf0, spot1: 0xf4a261, spot2: 0x3b2a1a, tail: 0xf4a261 },
+    { name: 'チャトラねこ', body: 0xf4a261, spot1: 0xe76f51, spot2: 0xffdfb0, tail: 0xe76f51 },
+    { name: 'くろしろねこ', body: 0x2b2d38, spot1: 0xfffaf0, spot2: 0xfffaf0, tail: 0x2b2d38 }
+  ];
+  function catGeo(st) {
+    const g = new GB();
+    g.box(0, 0.16, 0, 0.24, 0.18, 0.38, st.body);
+    g.box(0.08, 0.2, 0.04, 0.1, 0.12, 0.16, st.spot1, 0);
+    g.box(-0.07, 0.19, -0.06, 0.1, 0.11, 0.15, st.spot2, 0);
+    [[-0.08, 0.12], [0.08, 0.12], [-0.08, -0.12], [0.08, -0.12]].forEach(([x, z]) => g.box(x, 0.05, z, 0.06, 0.1, 0.06, st.body));
+    g.box(0, 0.33, 0.17, 0.22, 0.2, 0.2, st.body);
+    g.box(-0.07, 0.46, 0.16, 0.07, 0.08, 0.05, st.spot1);
+    g.box(0.07, 0.46, 0.16, 0.07, 0.08, 0.05, st.spot2);
+    g.box(-0.055, 0.35, 0.275, 0.035, 0.045, 0.01, 0x1a1a1a, 0);
+    g.box(0.055, 0.35, 0.275, 0.035, 0.045, 0.01, 0x1a1a1a, 0);
+    g.box(0, 0.31, 0.275, 0.035, 0.025, 0.01, 0xff8fab, 0);
+    g.box(0, 0.24, 0.13, 0.2, 0.04, 0.16, 0xe2483d, 0);
+    g.box(0, 0.22, 0.22, 0.05, 0.05, 0.03, 0xffd93d, 0);
+    return g.geo();
+  }
+  const GACHA_GEO = (() => {
+    const g = new GB();
+    g.box(0, 0.34, 0, 0.58, 0.68, 0.48, 0xe2483d);
+    g.box(0, 0.2, 0.245, 0.24, 0.2, 0.02, 0x2a1a1a, 0);
+    g.box(0, 0.68, 0, 0.62, 0.06, 0.52, 0xffd93d, 0);
+    g.box(0, 1.22, 0, 0.62, 0.08, 0.52, 0xe2483d);
+    g.box(0, 1.29, 0, 0.44, 0.06, 0.36, 0xffd93d, 0);
+    const cc = [0xff6b6b, 0xffd93d, 0x6bcb77, 0x4d96ff, 0xff8fab, 0xc39bff, 0xff9f43, 0x66d9e8];
+    for (let i = 0; i < 8; i++) {
+      const cx = (i % 2 ? -0.11 : 0.11) + ((i % 3) - 1) * 0.03,
+        cy = 0.79 + Math.floor(i / 4) * 0.16 + (i % 2) * 0.04,
+        cz = Math.floor(i / 2) % 2 ? -0.1 : 0.1;
+      g.box(cx, cy, cz, 0.13, 0.13, 0.13, cc[i], 0);
+      g.box(cx, cy + 0.03, cz, 0.135, 0.06, 0.135, 0xffffff, 0);
+    }
+    return g.geo();
+  })();
+  const GACHA_HANDLE_GEO = (() => {
+    const g = new GB();
+    g.box(0, 0, 0, 0.16, 0.16, 0.04, 0xfffdf5, 0);
+    g.box(0, 0, 0.04, 0.16, 0.04, 0.06, 0xffd93d, 0);
+    return g.geo();
+  })();
+  const GACHA_PRIZES = ['みに でんしゃ', 'きんの てがみバッジ', 'にじいろ クレヨン', 'ほしの キーホルダー', 'ちいさな トロフィー', 'きゅうしょく アイス'];
+  const CHEST_PRIZES = [
+    { n: 'きんの おうかん', c: 0xffd23f },
+    { n: 'きらきら ダイヤ', c: 0x74d8ff },
+    { n: 'みに でんしゃ', c: 0xffc928 },
+    { n: 'にじの ほし', c: 0xff8fab }
+  ];
 
   /* かみふぶき */
   const CONF_N = 170,
@@ -6847,7 +7111,18 @@ body.ctl #parade.on {
     edamame: 1,
     zundamochi: 1,
     zundaArrow: 1,
-    zundaLunch: 1
+    zundaLunch: 1,
+    trampoline: 1,
+    kusudama: 1,
+    cat: 1,
+    gacha: 1
+  };
+  const COMBO_MS = {
+    5: '5コンボ！ いいちょうし！',
+    10: '10コンボ！ すごすぎるー！',
+    15: '15コンボ！ けんちゃん さいこう！',
+    20: '20コンボ！ てがみがかり マスターだ！',
+    30: '30コンボ！ むてきだー！'
   };
   function addScore(cat, p, pos, label) {
     const c = R.cat[cat] || (R.cat[cat] = { n: 0, p: 0 });
@@ -6859,6 +7134,11 @@ body.ctl #parade.on {
       R.combo++;
       if (R.combo > R.maxCombo) R.maxCombo = R.combo;
       if (R.combo >= 2) SFX.combo(R.combo);
+      if (COMBO_MS[R.combo] && !DLG.on && !CHO.on && R.phase !== 'post' && R.phase !== 'arrive') {
+        SFX.comboUp();
+        bigText(R.combo + 'コンボ！', 'kr', 1.2);
+        speak(COMBO_MS[R.combo], { pitch: 1.35, cut: false });
+      }
     }
   }
   function bonus(cat, p) {
@@ -6912,11 +7192,15 @@ body.ctl #parade.on {
     if (state !== 'play' || paused || P.lock) return;
     audioOn();
     SFX.greet();
-    kenSay('こんにちは！');
     const f = findGreet();
     if (f) {
+      kenSay('こんにちは！');
       if (!f.g.repeat) f.g.ok = () => false;
       f.g.on(f.d);
+    } else {
+      const g = pick(['こんにちは！', 'やっほー！', 'げんきー？']);
+      kenSay(g);
+      speak(g, { pitch: 1.38 });
     }
   }
   function jump() {
@@ -8425,6 +8709,7 @@ body.ctl #parade.on {
                   addScore('bellAll', 5, null, 'ぜんぶ なった！');
                   bigText('すず ぜんぶ なった！', 'gold', 1.4);
                   SFX.good();
+                  speak('すずが ぜんぶ なったよ！', { pitch: 1.35, cut: false });
                 });
               }
             }
@@ -8486,6 +8771,7 @@ body.ctl #parade.on {
             if (miss('slip', 1.2, 'すべった〜！')) {
               P.slip = 0.8;
               SFX.slip();
+              speak('うわっ、すべったー！', { pitch: 1.32 });
             }
           } else if (P.hs > 0.8 && sq <= 0) {
             sq = 0.35;
@@ -8604,6 +8890,7 @@ body.ctl #parade.on {
         st = 1;
         greetPts(d, g.position.clone().setY(1.2));
         bubble(b, 'ちゅんちゅん♪', 1.6);
+        speak('ちゅんちゅん！ ことりさん こんにちは！', { pitch: 1.38, cut: false });
         tone(3200, 0.06, 'sine', 0.06);
         tone(3600, 0.06, 'sine', 0.06, 0.09);
         tone(3300, 0.08, 'sine', 0.06, 0.18);
@@ -8671,6 +8958,7 @@ body.ctl #parade.on {
           R.lost = it;
           SFX.pick();
           kenSay(it.n + '！');
+          speak(it.n + 'を みつけたよ！', { pitch: 1.32, cut: false });
           return false;
         }
         return true;
@@ -8696,6 +8984,7 @@ body.ctl #parade.on {
     g.position.set(fx, 0.05, fz);
     scene.add(g);
     kenSay('あっ！ てがみが！');
+    speak('あっ！ てがみが おちちゃった！', { pitch: 1.28 });
     SFX.drop();
     hint('drop');
     let t = 0;
@@ -8709,6 +8998,7 @@ body.ctl #parade.on {
           hand.visible = true;
           SFX.pick();
           kenSay('よかった〜！');
+          speak('よかったー！ ひろえたよ！', { pitch: 1.35 });
           return false;
         }
         return R.phase === 'return';
@@ -8767,6 +9057,7 @@ body.ctl #parade.on {
                   addScore('kenkenpaAll', 8, new V3(P.x, 1.1, P.z), 'けんけんぱ！');
                   bigText('けんけんぱ クリア！', 'gold', 1.4);
                   SFX.good();
+                  speak('やったー！ けんけんぱ クリア！', { pitch: 1.36, cut: false });
                   confetti(new V3(P.x, 1.1, P.z), 45);
                 });
               }
@@ -8823,6 +9114,7 @@ body.ctl #parade.on {
                 addScore('shabonAll', 5, null, 'ぜんぶ わった！');
                 bigText('しゃぼんだま ぜんぶ わった！', 'kr', 1.4);
                 SFX.kira();
+                speak('しゃぼんだま、ぜんぶ わったよ！', { pitch: 1.36, cut: false });
                 confetti(new V3(P.x, 1.3, P.z), 50);
               });
             }
@@ -8891,6 +9183,7 @@ body.ctl #parade.on {
                   addScore('pianoAll', 8, new V3(P.x, 1.1, P.z), 'ピアノ めいじん！');
                   bigText('ピアノ めいじん！', 'gold', 1.4);
                   SFX.chest();
+                  speak('やったー！ じょうずに ひけたよ！', { pitch: 1.36, cut: false });
                   confetti(new V3(P.x, 1.1, P.z), 50);
                 });
               }
@@ -9250,6 +9543,7 @@ body.ctl #parade.on {
         addScore('clock', 6, wp, 'はとどけい！');
         confetti(wp, 28);
         kenSay('ポッポー！ とりが でたよ！');
+        speak('ポッポー！ はとどけいの とりが でたよ！', { pitch: 1.35, cut: false });
       }
     };
     addGreet({ who, keep: true, repeat: true, ok: () => popT <= 0 && areaOf(P.x, P.z) === 'c', on: () => trigger() });
@@ -9304,7 +9598,9 @@ body.ctl #parade.on {
     scene.add(who.g);
     let opened = false,
       hinted = false,
-      t = 0;
+      t = 0,
+      gem = null,
+      gemMat = null;
     addGreet({
       who,
       keep: true,
@@ -9316,12 +9612,21 @@ body.ctl #parade.on {
         tween(0.55, k => {
           lid.rotation.x = -1.65 * k;
         });
-        const wp = new V3(sp.x, 0.95, sp.z);
-        addScore('chest', 12, wp, 'おたから はっけん！');
-        confetti(wp, 65);
-        bigText('おたから はっけん！', 'gold', 1.5);
-        kenSay('たからばこ オープン！');
-        speak('たからばこ オープン！', { pitch: 1.3 });
+        const pr = pick(CHEST_PRIZES),
+          wp = new V3(sp.x, 0.95, sp.z);
+        gemMat = new THREE.MeshLambertMaterial({ color: pr.c, emissive: pr.c, emissiveIntensity: 0.35 });
+        gem = new THREE.Mesh(STAR_GEO, gemMat);
+        gem.position.set(0, 0.42, 0);
+        gem.scale.setScalar(1.35);
+        grp.add(gem);
+        tween(0.8, k => {
+          if (gem) gem.position.y = 0.42 + k * 0.68;
+        });
+        addScore('chest', 12, wp, pr.n + '！');
+        confetti(wp, 70);
+        bigText('おたから はっけん！\n' + pr.n, 'gold', 1.7);
+        kenSay('たからばこに ' + pr.n + '！');
+        speak('たからばこ オープン！ ' + pr.n + ' を みつけたよ！', { pitch: 1.35 });
       }
     });
     RENTS.push({
@@ -9330,6 +9635,9 @@ body.ctl #parade.on {
         if (!opened) {
           const sc = 0.95 + Math.sin(t * 4) * 0.14;
           ring.scale.set(sc, 1, sc);
+        } else if (gem) {
+          gem.rotation.y += dt * 3.2;
+          gem.position.y = Math.max(gem.position.y, 1.04) + Math.sin(t * 4) * 0.004;
         }
         if (!R || state !== 'play' || opened || areaOf(P.x, P.z) !== sp.a) return;
         if (!hinted && Math.hypot(P.x - sp.x, P.z - sp.z) < 4.5) {
@@ -9338,8 +9646,361 @@ body.ctl #parade.on {
         }
       },
       dispose() {
+        if (gemMat) gemMat.dispose();
         scene.remove(grp);
         scene.remove(who.g);
+      }
+    });
+  }
+  function placeTrampoline(z) {
+    const x = rand(-0.55, 0.55),
+      m = new THREE.Mesh(TRAMP_GEO, MAT);
+    m.position.set(x, 0, z);
+    scene.add(m);
+    const spawnStars = () => {
+      addStar(x, 2.05, z + R.dir * -0.95, false, false);
+      addStar(x, 2.34, z, false, Math.random() < 0.5);
+      addStar(x, 2.05, z + R.dir * 0.95, false, false);
+    };
+    spawnStars();
+    let scored = false,
+      cd = 0,
+      sq = 0,
+      hinted = false;
+    addEnt({
+      keep: true,
+      onReturn() {
+        scored = false;
+        spawnStars();
+      },
+      update(dt) {
+        cd = Math.max(0, cd - dt);
+        if (sq > 0) {
+          sq = Math.max(0, sq - dt * 4);
+          const k = Math.sin(sq * Math.PI);
+          m.scale.set(1 + k * 0.18, 1 - k * 0.32, 1 + k * 0.18);
+        } else m.scale.set(1, 1, 1);
+        const ahead = (z - P.z) * R.dir;
+        if (!hinted && ahead < 11 && ahead > -2) {
+          hinted = true;
+          hint('trampoline');
+        }
+        if (cd <= 0 && Math.hypot(P.x - x, P.z - z) < 0.72 && P.y < 0.3 && !P.lock && P.stun <= 0) {
+          cd = 0.75;
+          sq = 1;
+          P.vy = 6.2;
+          P.ground = false;
+          SFX.boing();
+          const wp = new V3(x, 0.5, z);
+          confetti(wp, 22);
+          if (!scored) {
+            scored = true;
+            addScore('trampoline', 4, wp, 'びよーん！');
+            kenSay('びよーんと とんだー！');
+            speak('びよーんと とんだー！', { pitch: 1.38, cut: false });
+          } else kenSay('びよーん！');
+        }
+        return true;
+      },
+      dispose() {
+        scene.remove(m);
+      }
+    });
+  }
+  function placeKusudama(z) {
+    const x = rand(-0.55, 0.55),
+      grp = new THREE.Group();
+    grp.position.set(x, H, z);
+    scene.add(grp);
+    const rod = new THREE.Mesh(KUSU_ROD_GEO, MAT);
+    grp.add(rod);
+    const pivot = new THREE.Group();
+    pivot.position.set(0, -0.62, 0);
+    grp.add(pivot);
+    const lh = new THREE.Mesh(KUSU_L_GEO, MAT),
+      rh = new THREE.Mesh(KUSU_R_GEO, MAT);
+    pivot.add(lh, rh);
+    const cord = new THREE.Mesh(KUSU_CORD_GEO, MAT);
+    cord.position.set(0, -0.26, 0);
+    pivot.add(cord);
+    let msg = pick(KUSU_BANNERS),
+      bTex = kusuBannerTex(msg);
+    const bMat = new THREE.MeshBasicMaterial({ map: bTex, side: THREE.DoubleSide });
+    const banner = new THREE.Mesh(new THREE.PlaneGeometry(0.36, 1.15), bMat);
+    banner.position.set(0, -0.58, 0);
+    banner.scale.y = 0.01;
+    banner.visible = false;
+    pivot.add(banner);
+    const ring = new THREE.Mesh(SHADOW_GEO, RING_MAT);
+    ring.position.set(x, 0.018, z);
+    scene.add(ring);
+    const who = { g: new THREE.Group(), h: 0.6 };
+    who.g.position.set(x, 1.65, z);
+    scene.add(who.g);
+    let opened = false,
+      hinted = false,
+      t = 0;
+    const pop = () => {
+      if (opened) return;
+      opened = true;
+      ring.visible = false;
+      cord.visible = false;
+      banner.visible = true;
+      SFX.kusudama();
+      tween(0.55, k => {
+        lh.rotation.z = -1.18 * k;
+        rh.rotation.z = 1.18 * k;
+        lh.position.x = -0.12 * k;
+        rh.position.x = 0.12 * k;
+        banner.scale.y = Math.max(0.02, k);
+        banner.position.y = -0.1 - 0.48 * k;
+      });
+      const wp = new V3(x, 2.15, z);
+      confetti(wp, 90);
+      addStar(x - 0.55, 0.85, z, false, false);
+      addStar(x + 0.55, 0.85, z, false, false);
+      addStar(x, 0.85, z + R.dir * 0.6, false, false);
+      addScore('kusudama', 10, wp, 'くすだま！');
+      bigText('くすだま パッカーン！\n' + msg, 'kr', 1.6);
+      kenSay('パッカーン！ ' + msg);
+      speak('パッカーン！ ' + msg, { pitch: 1.38 });
+      if (R.senpai)
+        after(1.3, () => {
+          if (R && R.senpai && !DLG.on && !CHO.on) R.senpai.say('わあ！ くすだま きれい！', 1.8);
+        });
+    };
+    addGreet({ who, keep: true, repeat: true, ok: () => !opened && areaOf(P.x, P.z) === 'c', on: () => pop() });
+    addEnt({
+      keep: true,
+      onReturn() {
+        opened = false;
+        ring.visible = true;
+        cord.visible = true;
+        banner.visible = false;
+        banner.scale.y = 0.01;
+        lh.rotation.z = rh.rotation.z = 0;
+        lh.position.x = rh.position.x = 0;
+        msg = pick(KUSU_BANNERS);
+        bTex.dispose();
+        bTex = kusuBannerTex(msg);
+        bMat.map = bTex;
+        bMat.needsUpdate = true;
+      },
+      update(dt) {
+        t += dt;
+        const ahead = (z - P.z) * R.dir;
+        if (!hinted && ahead < 12 && ahead > -2) {
+          hinted = true;
+          hint('kusudama');
+        }
+        if (!opened) {
+          const sc = 0.95 + Math.sin(t * 4) * 0.12;
+          ring.scale.set(sc, 1, sc);
+          pivot.rotation.z = Math.sin(t * 2.2) * 0.05;
+          if (Math.hypot(P.x - x, P.z - z) < 1.02 && P.y > 0.28) pop();
+        } else {
+          banner.rotation.y = Math.sin(t * 2.4) * 0.25;
+        }
+        return true;
+      },
+      dispose() {
+        bTex.dispose();
+        bMat.dispose();
+        banner.geometry.dispose();
+        scene.remove(grp);
+        scene.remove(ring);
+        scene.remove(who.g);
+      }
+    });
+  }
+  const CAT_SPOTS = [-24.5, -51.5, -73.5, -106, -127];
+  function setupSchoolCat() {
+    const z = pick(CAT_SPOTS),
+      x = HW - 0.58,
+      st = pick(CAT_STYLES);
+    const grp = new THREE.Group();
+    grp.position.set(x, 0, z);
+    grp.rotation.y = -Math.PI / 2;
+    scene.add(grp);
+    const bodyGeo = catGeo(st),
+      tailGeo = (() => {
+        const g = new GB();
+        g.box(0, 0.12, -0.02, 0.045, 0.26, 0.045, st.tail);
+        return g.geo();
+      })();
+    const body = new THREE.Mesh(bodyGeo, MAT);
+    grp.add(body);
+    const tail = new THREE.Mesh(tailGeo, MAT);
+    tail.position.set(0, 0.22, -0.18);
+    grp.add(tail);
+    const sh = new THREE.Mesh(SHADOW_GEO, SHADOW_MAT);
+    sh.scale.set(0.52, 1, 0.52);
+    sh.position.y = 0.013;
+    grp.add(sh);
+    const sunMat = new THREE.MeshBasicMaterial({ color: 0xfff3b0, transparent: true, opacity: 0.32, depthWrite: false });
+    const sunPatch = new THREE.Mesh(new THREE.CircleGeometry(0.52, 20).rotateX(-Math.PI / 2), sunMat);
+    sunPatch.position.set(x, 0.011, z);
+    scene.add(sunPatch);
+    const who = { g: grp, h: 0.62 };
+    let petted = false,
+      hopT = 0,
+      scareCd = 0,
+      hinted = false,
+      t = 0;
+    addGreet({
+      who,
+      keep: true,
+      repeat: true,
+      ok: () => areaOf(P.x, P.z) === 'c',
+      on: () => {
+        hopT = 0.9;
+        SFX.meow();
+        const wp = new V3(x, 0.65, z);
+        confetti(wp, petted ? 14 : 32);
+        if (!petted) {
+          petted = true;
+          SFX.good();
+          addScore('cat', 6, wp, st.name + '！');
+          bubble(who, 'にゃ〜ん♪\nなでてくれて ありがとう', 2.2);
+          kenSay('かわいい ねこだー！');
+          speak('にゃーん！ かわいい ねこだね！', { pitch: 1.38 });
+        } else {
+          bubble(who, 'ごろごろ♪', 1.5);
+          kenSay('よしよし♪');
+        }
+      }
+    });
+    RENTS.push({
+      update(dt) {
+        t += dt;
+        scareCd = Math.max(0, scareCd - dt);
+        tail.rotation.z = Math.sin(t * (hopT > 0 ? 18 : 4.5)) * 0.38;
+        tail.rotation.x = -0.35;
+        if (hopT > 0) {
+          hopT = Math.max(0, hopT - dt);
+          grp.position.y = Math.abs(Math.sin(hopT * Math.PI * 2.2)) * 0.28;
+        } else grp.position.y = 0;
+        if (!R || state !== 'play' || areaOf(P.x, P.z) !== 'c') return;
+        const d = Math.hypot(P.x - x, P.z - z);
+        if (d < 4.5) {
+          const a = Math.atan2(P.x - x, P.z - z);
+          grp.rotation.y = angDamp(grp.rotation.y, a, 6, dt);
+        }
+        if (!hinted && d < 8.5) {
+          hinted = true;
+          hint('cat');
+        }
+        if (P.running && d < 1.5 && scareCd <= 0) {
+          scareCd = 3;
+          hopT = 0.6;
+          SFX.meow();
+          bubble(who, 'にゃっ！', 1.2);
+        }
+      },
+      dispose() {
+        bodyGeo.dispose();
+        tailGeo.dispose();
+        sunPatch.geometry.dispose();
+        sunMat.dispose();
+        scene.remove(grp);
+        scene.remove(sunPatch);
+      }
+    });
+  }
+  const GACHA_SPOTS = [-19.5, -46, -78, -110, -141];
+  function setupGachaMachine() {
+    const z = pick(GACHA_SPOTS),
+      x = HW - 0.48;
+    const grp = new THREE.Group();
+    grp.position.set(x, 0, z);
+    grp.rotation.y = -Math.PI / 2;
+    scene.add(grp);
+    grp.add(new THREE.Mesh(GACHA_GEO, MAT));
+    const domeGeo = new THREE.BoxGeometry(0.54, 0.48, 0.44),
+      domeMat = new THREE.MeshBasicMaterial({ color: 0xd8f3ff, transparent: true, opacity: 0.26, depthWrite: false });
+    const dome = new THREE.Mesh(domeGeo, domeMat);
+    dome.position.set(0, 0.95, 0);
+    grp.add(dome);
+    const handle = new THREE.Mesh(GACHA_HANDLE_GEO, MAT);
+    handle.position.set(0, 0.46, 0.245);
+    grp.add(handle);
+    const ring = new THREE.Mesh(SHADOW_GEO, RING_MAT);
+    ring.position.set(0, 0.018, 0.55);
+    grp.add(ring);
+    const sol = { x, z, r: 0.34, h: 1.3, keep: true };
+    SOLIDS.push(sol);
+    const who = { g: new THREE.Group(), h: 1.3 };
+    who.g.position.set(x, 0, z);
+    scene.add(who.g);
+    let used = false,
+      hinted = false,
+      t = 0,
+      cap = null,
+      capMat = null;
+    addGreet({
+      who,
+      keep: true,
+      ok: () => !used && areaOf(P.x, P.z) === 'c',
+      on: () => {
+        used = true;
+        ring.visible = false;
+        SFX.gachaTurn();
+        tween(0.55, k => {
+          handle.rotation.z = -Math.PI * 2 * k;
+        });
+        const pr = pick(GACHA_PRIZES),
+          wp = new V3(x - 0.55, 0.85, z);
+        after(0.42, () => {
+          if (!R) return;
+          capMat = new THREE.MeshLambertMaterial({ color: pick([0xff6b6b, 0xffd93d, 0x6bcb77, 0x4d96ff, 0xff8fab]), emissive: 0x332200 });
+          cap = new THREE.Mesh(BALL_GEO, capMat);
+          cap.scale.setScalar(0.58);
+          cap.position.set(x - 0.3, 0.22, z);
+          scene.add(cap);
+          tween(
+            0.5,
+            k => {
+              if (cap) cap.position.set(lerp(x - 0.3, x - 0.78, k), 0.22 + Math.sin(k * Math.PI) * 0.42, z);
+            },
+            () => {
+              if (!R) return;
+              SFX.sticker();
+              confetti(wp, 52);
+              addScore('gacha', 7, wp, pr + '！');
+              bigText('ガチャ ポン！\n' + pr, 'gold', 1.6);
+              kenSay('やったー！ ' + pr + ' だ！');
+              speak('ガチャガチャ、ポン！ ' + pr + ' が でたよ！', { pitch: 1.36 });
+            }
+          );
+        });
+      }
+    });
+    RENTS.push({
+      update(dt) {
+        t += dt;
+        if (!used) {
+          const sc = 0.9 + Math.sin(t * 4) * 0.14;
+          ring.scale.set(sc, 1, sc);
+        }
+        if (cap) {
+          cap.rotation.y += dt * 3;
+          cap.position.y = 0.22 + Math.abs(Math.sin(t * 4)) * 0.06;
+        }
+        if (!R || state !== 'play' || used || areaOf(P.x, P.z) !== 'c') return;
+        if (!hinted && Math.hypot(P.x - x, P.z - z) < 7) {
+          hinted = true;
+          hint('gacha');
+        }
+      },
+      dispose() {
+        domeGeo.dispose();
+        domeMat.dispose();
+        if (cap) scene.remove(cap);
+        if (capMat) capMat.dispose();
+        scene.remove(grp);
+        scene.remove(who.g);
+        const i = SOLIDS.indexOf(sol);
+        if (i >= 0) SOLIDS.splice(i, 1);
       }
     });
   }
@@ -9367,7 +10028,7 @@ body.ctl #parade.on {
     const L = [-12.5, -36, -62, -88.5, -115.5, -139].map(z => ({ x: -HW + 0.025, y: 0.68, z, ry: Math.PI / 2, a: 'c' }));
     const Rt = PILLAR_Z.filter(z => z < -8 && z > -150).map(z => ({ x: HW - 0.107, y: 0.68, z, ry: -Math.PI / 2, a: 'c' }));
     const Rm = [
-      { x: -9.6, y: 0.68, z: SP.z0 - 0.012, ry: Math.PI, a: 'side' },
+      { x: -8.6, y: 0.68, z: SP.z0 - 0.012, ry: Math.PI, a: 'side' },
       { x: -3.1, y: 1.45, z: CR.z0 + 0.012, ry: 0, a: 'room' },
       { x: CR.x0 + 0.012, y: 0.6, z: -5.2, ry: Math.PI / 2, a: 'room' },
       { x: SR.x0 + 0.012, y: 1, z: ZEND - 6.2, ry: Math.PI / 2, a: 'staff' },
@@ -9410,6 +10071,7 @@ body.ctl #parade.on {
                 addScore('stampAll', 10, null, 'コンプリート！');
                 bigText('スタンプ コンプリート！', 'gold', 1.6);
                 SFX.fanfare('n');
+                speak('かくれスタンプ、ぜんぶ みつけたよ！', { pitch: 1.35, cut: false });
               });
           }
         }
@@ -9747,6 +10409,8 @@ body.ctl #parade.on {
     put(4.2, placeKenkenpa);
     put(4.2, placePiano);
     put(3.2, placeZundaArrow);
+    put(4.2, placeTrampoline);
+    put(3.6, placeKusudama);
   }
   // ひろったり さわったり すると なくなる もの（いき・かえりで おきなおす）
   function setupPickups(n, go, put) {
@@ -9816,7 +10480,7 @@ body.ctl #parade.on {
   /* ============ 1かいの ながれ ============ */
   function startRun(target) {
     audioOn();
-    preloadVoices(['zunda_core', 'zunda_gimmick', 'zunda_hints', 'zunda_rooms', 'zunda_nums', 'senpai', 'teacher', 'school']);
+    preloadVoices(['zunda_core', 'zunda_gimmick', 'zunda_hints', 'zunda_rooms', 'zunda_nums', 'zunda_v24', 'senpai', 'teacher', 'school']);
     clearRun();
     R = newRun();
     paused = false;
@@ -9848,6 +10512,8 @@ body.ctl #parade.on {
     setupWindowBalloon();
     setupClock();
     setupSecretChest();
+    setupSchoolCat();
+    setupGachaMachine();
     if (SV.plays + 1 >= 3 && Math.random() < 0.4) setupMission();
     if (SV.plays + 1 >= 2 && Math.random() < 0.5) setupStamps();
     state = 'play';
@@ -9856,8 +10522,9 @@ body.ctl #parade.on {
     document.querySelectorAll('.ov').forEach(o => o.classList.remove('on'));
     $('pDot').classList.remove('ret');
     const n = SV.plays + 1;
-    kenSay('いってきます！');
-    speak('いってきます！', { pitch: 1.35 });
+    const greetStart = n === 1 ? 'いってきます！' : pick(['いってきます！', 'きょうも てがみがかり、がんばるぞ！', 'ポストに てがみ あるかなあ？']);
+    kenSay(greetStart);
+    speak(greetStart, { pitch: 1.35 });
     bigText(n + 'かいめの\nてがみがかり', '', 1.6);
     if (n % 50 === 0)
       after(4.2, () => {
@@ -9947,7 +10614,9 @@ body.ctl #parade.on {
       SFX.kira();
       kenSay(k === 'r' ? 'にじいろに ひかってる！？' : 'きんいろに ひかってる！？');
     }
-    bigText(['あるかな…？', 'どきどき…！', 'せーの！'][n - 1], '', 0.9);
+    const tapTxt = ['あるかな…？', 'どきどき…！', 'せーの！'][n - 1];
+    bigText(tapTxt, '', 0.9);
+    speak(tapTxt, { pitch: 1.22 + n * 0.05 });
     if (n >= 3) {
       R.tapStage = 2;
       $('bTap').classList.remove('on');
@@ -10075,6 +10744,7 @@ body.ctl #parade.on {
         flashC('rainbow');
         confetti(wp, 70);
         bigText('うそ！？ にじいろ！？', 'kr', 1.3);
+        speak('うそ！？ にじいろ！？', { pitch: 1.38, who: 'zunda_ama' });
       }
       if (i < total) {
         if (i === 3) {
@@ -10168,11 +10838,13 @@ body.ctl #parade.on {
     P.lock = false;
     setControls(true);
     kenSay('とどけに いくぞ！');
+    speak('てがみを もったよ！ 2ねん1くみへ とどけに いくぞ！', { pitch: 1.35 });
     hint('letter');
   }
   function emptyFound() {
     SFX.empty();
     bigText('からっぽ…', 'soft', 1.6);
+    speak('からっぽかあ！', { pitch: 1.15 });
     R.sticker = rollSticker();
     R.stkNew = R.sticker ? !SV.stk[R.sticker] : false;
     after(1, () =>
@@ -10505,6 +11177,7 @@ body.ctl #parade.on {
             SFX.sticker();
             confetti(pos, 26);
             addScore('gold', 10, pos, 'ゴールドスター！');
+            speak('わあ！ ゴールドスターだ！', { pitch: 1.38, cut: false });
           } else {
             SFX.star();
             addScore('star', 1, pos);
@@ -10664,6 +11337,10 @@ body.ctl #parade.on {
     ['pianoAll', 'ピアノ めいじん'],
     ['clock', 'はとどけい'],
     ['chest', 'ひみつの たからばこ'],
+    ['trampoline', 'トランポリン'],
+    ['kusudama', 'おいわい くすだま'],
+    ['cat', 'がっこうの こねこ'],
+    ['gacha', 'にこにこ ガチャ'],
     ['edamame', 'ぷりぷり えだまめ'],
     ['zundamochi', 'できたて ずんだもち'],
     ['zundaArrow', 'ずんだアロー'],
@@ -10964,6 +11641,7 @@ body.ctl #parade.on {
       a.hit = true;
       if (!P.lock) {
         SFX.sticker();
+        speak('やったー！ きろくを こえたよ！', { pitch: 1.35, cut: false });
         const el = $('parade');
         el.innerHTML = trainIcon(a.car) + '<b>きろく クリア！</b>';
         el.classList.add('on');
@@ -11250,6 +11928,10 @@ body.ctl #parade.on {
     ['bSfx', 'bSfx2'].forEach(id => {
       $(id).textContent = 'おと：' + (SV.sfx ? 'オン' : 'オフ');
       $(id).classList.toggle('off', !SV.sfx);
+    });
+    ['bBgm', 'bBgm2'].forEach(id => {
+      $(id).textContent = 'おんがく：' + (SV.bgm ? 'オン' : 'オフ');
+      $(id).classList.toggle('off', !SV.bgm);
     });
   }
   let cardPage = 0,
@@ -11593,10 +12275,19 @@ body.ctl #parade.on {
     refreshTitle();
     SFX.tick();
   };
+  const tgB = () => {
+    SV.bgm = !SV.bgm;
+    persist();
+    refreshTitle();
+    SFX.tick();
+    if (SV.bgm) speak('おんがく、オンなのだ！', { pitch: 1.2, who: 'zunda' });
+  };
   click('bVoice', tgV);
   click('bVoice2', tgV);
   click('bSfx', tgS);
   click('bSfx2', tgS);
+  click('bBgm', tgB);
+  click('bBgm2', tgB);
   document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', () => b.closest('.ov').classList.remove('on')));
 
   /* ============ がめんの おおきさ ============ */
@@ -11697,10 +12388,12 @@ body.ctl #parade.on {
       }
       if (a === 'reset') {
         const v = SV.voice,
-          s = SV.sfx;
+          s = SV.sfx,
+          b = SV.bgm;
         SV = blank();
         SV.voice = v;
         SV.sfx = s;
+        SV.bgm = b;
         persist();
         refreshTitle();
       }
@@ -11744,6 +12437,7 @@ body.ctl #parade.on {
     updConfetti(dt);
     updBubbles(dt);
     updUI(dt);
+    updBgm(dt);
     renderer.render(scene, camera);
     fpsAcc += dt;
     fpsN++;
