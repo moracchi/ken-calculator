@@ -81,7 +81,7 @@ for (const [x, z] of [[-1.08, .42], [.35, .42], [.1, 2.2], [.1, 3.6]]) { st.add(
   const sp = lights.main = new THREE.SpotLight(0xffe8d0, 15, 8, 1.28, .5, 1.6); sp.position.set(.15, 2.36, 2.3); sp.target.position.set(.05, 0, 1.35); sp.castShadow = true; sp.shadow.mapSize.set(1024, 1024); sp.shadow.bias = -.0006; sp.shadow.normalBias = .012; sp.shadow.radius = 4; sp.shadow.camera.near = .15; sp.shadow.camera.far = 6; scene.add(sp, sp.target);
   const p = (c, i, d, x, y, z) => { const l = new THREE.PointLight(c, i, d, 1.7); l.position.set(x, y, z); scene.add(l); return l; };
   lights.a = p(0xffd2a4, 1.3, 3.4, -1.08, 2.22, .42); lights.b = p(0xffd2a4, 1.4, 3.4, .35, 2.22, .46); lights.back = p(0xffe0bf, 2.4, 4.5, .1, 2.1, 3.7);
-  lights.clock = p(0xa9c8ff, .1, 1.7, -.69, 1.98, .3); lights.toilet = p(0xfff2dd, 0, 3.4, 1.48, 2.0, -1.0); lights.fx = p(0xffaa44, 0, 6, 0, 1.2, 1.2);
+  lights.toilet = p(0xfff2dd, 0, 3.4, 1.48, 2.0, -1.0);
   const s = lights.sun = new THREE.DirectionalLight(0xffe2b8, 0); s.castShadow = true; s.shadow.mapSize.set(1024, 1024); s.shadow.bias = -.0006; s.shadow.normalBias = .01; const c = s.shadow.camera; c.left = c.bottom = -3; c.right = c.top = 3; c.near = .5; c.far = 14; s.target.position.set(WIN.x + .3, .4, 1.6); scene.add(s, s.target);
 }
 /* ドア（右がわに ちょうつがい） */
@@ -126,7 +126,7 @@ function ao(w, h, x, y, z, rx, ry, rz) { const m = plane(w, h, aoM, x, y, z); m.
 const blT = canvasTex(64, 64, (g) => { const l = g.createRadialGradient(32, 32, 4, 32, 32, 32); l.addColorStop(0, 'rgba(15,5,0,.6)'); l.addColorStop(.55, 'rgba(15,5,0,.32)'); l.addColorStop(1, 'rgba(15,5,0,0)'); g.fillStyle = l; g.fillRect(0, 0, 64, 64); });
 export const blobM = aoM.clone(); blobM.map = blT; blobM.onBeforeCompile = aoM.onBeforeCompile; blobM.polygonOffset = true; blobM.polygonOffsetFactor = -2;
 export function blob(w, d) { const m = plane(w, d, blobM, 0, .0015, 0); m.rotation.x = -Math.PI / 2; m.userData = { keep: true, noline: true, nohl: true, blob: true }; m.receiveShadow = false; m.raycast = () => { }; return m; }
-bake(st); room.add(st);
+bake(st); st.traverse(o => { if (o.isMesh) o.renderOrder = 1; }); room.add(st);        // 部屋の箱は、小物の あとに描く（重ね塗りをへらす）
 /* うつりこみ用の小さな部屋 */
 export function makeEnv(renderer) {
   const s = new THREE.Scene(), b = (w, h, d, c, x, y, z, e) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(e || 1), side: THREE.DoubleSide })); m.position.set(x, y, z); s.add(m); };

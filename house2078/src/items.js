@@ -51,11 +51,11 @@ export const clock = group(); export let clockTex;
 {
   const w = .572, h = .34; clock.add(box(w, h, .05, M.black, 0, 0, 0, { r: .018, seg: 3 }), box(w - .03, h - .03, .01, mat(0x050608, { roughness: .12 }), 0, 0, .022, { r: .004 }));
   const link = new THREE.TorusGeometry(.0135, .0036, 6, 12); for (const x of [-.132, .132]) { for (let i = 0; i < 9; i++) { const l = mesh(link, M.metal, x, h / 2 + .012 + i * .0265, 0); l.scale.y = 1.35; l.rotation.y = i % 2 ? Math.PI / 2 : 0; clock.add(l); } clock.add(box(.06, .012, .06, M.steel, x, .408, 0), cyl(.012, .016, .02, M.steel, x, .397, 0)); }
-  bake(clock); clockTex = canvasTex(1024, 600); const s = keep(plane(w - .05, h - .05, glow(0xffffff, { map: clockTex, toneMapped: false }), 0, 0, .0285)); clock.add(s, sketch(w, h, [340, 136, 602, 312], 0, 0, .033)); clock.userData.screen = s; add(clock, -.688, 2.003, .1);
+  bake(clock); clockTex = canvasTex(640, 375); const s = keep(plane(w - .05, h - .05, glow(0xffffff, { map: clockTex, toneMapped: false }), 0, 0, .0285)); clock.add(s, sketch(w, h, [340, 136, 602, 312], 0, 0, .033)); clock.userData.screen = s; add(clock, -.688, 2.003, .1);
 }
 export function drawClock(g, W, H, t1, t2, blink, color = '#dfeaff', shade = '#6fa0ff', small) {
-  g.fillStyle = '#030509'; g.fillRect(0, 0, W, H); g.fillStyle = 'rgba(120,160,255,.05)'; for (let y = 0; y < H; y += 6) g.fillRect(0, y, W, 2); g.shadowColor = shade; g.shadowBlur = 34; const [a, b] = t1.split(':'); const s = H * .5, y = H * .36;
-  text(g, a, W * .47, y, s, color, { a: 'right', w: 800 }); text(g, b, W * .53, y, s, color, { a: 'left', w: 800 }); if (blink) text(g, ':', W * .5, y - s * .06, s, color); g.shadowBlur = 20; text(g, t2, W / 2, H * .77, H * .165, color, { max: W * .92 }); if (small) text(g, small, W - 20, 34, 34, '#8fb2ff', { a: 'right' });
+  g.fillStyle = '#030509'; g.fillRect(0, 0, W, H); g.fillStyle = 'rgba(120,160,255,.05)'; for (let y = 0; y < H; y += 6) g.fillRect(0, y, W, 2); g.shadowColor = shade; g.shadowBlur = H * .057; const [a, b] = t1.split(':'); const s = H * .5, y = H * .36;
+  text(g, a, W * .47, y, s, color, { a: 'right', w: 800 }); text(g, b, W * .53, y, s, color, { a: 'left', w: 800 }); if (blink) text(g, ':', W * .5, y - s * .06, s, color); g.shadowBlur = H * .033; text(g, t2, W / 2, H * .77, H * .165, color, { max: W * .92 }); if (small) text(g, small, W - H * .04, H * .06, H * .06, '#8fb2ff', { a: 'right' });
 }
 /* ===== 電気のレバー ===== */
 export const sw = group(); export const lever = group();

@@ -18,7 +18,7 @@ const sky = add(new THREE.Mesh(new THREE.SphereGeometry(800, 32, 24), new THREE.
    float md=dot(r,uMoon); c+=vec3(1.,.95,.8)*(smoothstep(.99955,.9997,md)*(.8+.35*fbm(r.xy*160.))+pow(max(md,0.),500.)*.25)*uNight;
    vec2 cp=r.xz/(r.y+.13)*.9+vec2(uT*.006,0.); float cl=smoothstep(.75-uCloud*.5,1.05-uCloud*.42,fbm(cp*1.4)*1.25)*smoothstep(.0,.12,r.y); vec3 cc=mix(uHor*1.05+uSunC*.25,vec3(1.),(1.-uNight)*.42*(1.-uCloud*.6)); c=mix(c,cc,cl*.85); c+=uFlash*vec3(.7,.75,1.);
    gl_FragColor=vec4(c,1.); ${END} }` })));
-sky.renderOrder = -10;
+sky.renderOrder = 7;                      // いちばん最後に描く＝窓から見える所だけ計算すればよい
 /* ビル */
 const N = 430, bl = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1).translate(0, .5, 0), new THREE.ShaderMaterial({
   uniforms: u, vertexShader: 'attribute float sd; varying vec3 lp; varying vec3 n; varying float vs; varying float dst; void main(){ vec3 s=vec3(length(instanceMatrix[0].xyz),length(instanceMatrix[1].xyz),length(instanceMatrix[2].xyz)); lp=position*s; n=normal; vs=sd; vec4 w=instanceMatrix*vec4(position,1.); dst=-w.z; gl_Position=projectionMatrix*modelViewMatrix*w; }',
@@ -26,7 +26,7 @@ const N = 430, bl = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1).trans
   void main(){ vec2 p=abs(n.x)>.5?lp.zy:lp.xy; vec2 cs=vec2(1.7,1.55); vec2 g=floor(p/cs+vs*50.),f=fract(p/cs+vs*50.); float win=step(.2,f.x)*step(f.x,.82)*step(.28,f.y)*step(f.y,.78)*step(abs(n.y),.5);
    float r=h1(g+vs*91.); float lit=step(1.-uLit*(.45+vs*.75),r)*uNight; vec3 wall=(vs>.8?vec3(.62,.36,.26):vs>.6?vec3(.34,.42,.52):mix(vec3(.34,.33,.33),vec3(.74,.71,.66),fract(vs*7.3)))*(abs(n.x)>.5?.55:n.y>.5?1.15:.95); vec3 c=wall*uAmb; c=mix(c,uHor*.55*uAmb+uHor*.18,win*(1.-uNight)*.75); c=mix(c,vec3(.012,.016,.028),win*uNight*.6);
    vec3 lc=mix(vec3(1.,.72,.36),vec3(.85,.93,1.),step(.72,h1(g.yx+vs*13.))); c+=win*lit*lc*(.5+.9*h1(g+5.)); c+=uFlash*.35*wall; float fg=1.-exp(-dst*(mix(.0007,.0011,uNight)+uFog*.008)); c=mix(c,uHor*(.8+.15*(1.-uNight)),fg*(uNight>.5?.55+uFog*.4:.9)); gl_FragColor=vec4(c,1.); ${END} }` }), N);
-add(bl); const beacons = [];
+add(bl); bl.renderOrder = 5; const beacons = [];
 {
   const m = new THREE.Matrix4(), sd = new Float32Array(N); let s = 2078; const r = () => (s = (s * 16807) % 2147483647) / 2147483647; let i = 0; const GY = -62;
   const put = (x, z, w, d, top, v) => { m.makeScale(w, top - GY, d); m.setPosition(x, GY, z); bl.setMatrixAt(i, m); sd[i++] = v; if (top > 2) for (const [a, b] of [[-1, 0], [1, 0]]) beacons.push([x + a * w * .46, top + .5, z + d / 2 + b]); };
@@ -40,6 +40,7 @@ add(bl); const beacons = [];
   bl.geometry.setAttribute('sd', new THREE.InstancedBufferAttribute(sd, 1));
 }
 const ground = add(new THREE.Mesh(new THREE.PlaneGeometry(2400, 1400).rotateX(-Math.PI / 2).translate(0, -62, -650), new THREE.ShaderMaterial({ uniforms: u, vertexShader: 'varying vec3 w; void main(){ w=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: `uniform vec3 uHor,uAmb; uniform float uNight,uFog; varying vec3 w; void main(){ vec3 c=mix(vec3(.3,.33,.3)*uAmb,vec3(.02,.025,.04),uNight); float f=1.-exp(w.z*(.002+uFog*.006)); gl_FragColor=vec4(mix(c,uHor*.85,f*(uNight>.5?.6:1.)),1.); ${END} }` })));
+ground.renderOrder = 6;
 /* 光の点（街あかり・赤いランプ・空とぶ車） */
 function points(n, frag, extra = {}) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3)); g.setAttribute('col', new THREE.BufferAttribute(new Float32Array(n * 3), 3)); g.setAttribute('a', new THREE.BufferAttribute(new Float32Array(n), 1)); return add(new THREE.Points(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { ...u, uPx: { value: 1 }, ...extra }, vertexShader: frag, fragmentShader: 'varying vec3 c; varying float o; void main(){ float d=length(gl_PointCoord-.5); gl_FragColor=vec4(c,1.)*smoothstep(.5,.05,d)*o; }' }))); }
 export const pxU = [];
@@ -58,7 +59,7 @@ const tU = { ...u, uC1: { value: C(0xffffff) }, uC2: { value: C(0x9a7bff) }, uRa
   const tm = (solid) => new THREE.ShaderMaterial({ side: THREE.DoubleSide, transparent: !solid, uniforms: { ...tU, map: { value: lat }, so: { value: solid ? 1 : 0 } }, vertexShader: 'varying vec2 v; varying vec3 p; varying vec3 n; void main(){ v=uv; p=position; n=normal; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: `uniform sampler2D map; uniform float so,uNight,uRain,uT,uOn,uFog,uFlash; uniform vec3 uC1,uC2,uAmb,uHor; varying vec2 v; varying vec3 p; varying vec3 n; vec3 hsv(float h){ return clamp(abs(mod(h*6.+vec3(0.,4.,2.),6.)-3.)-1.,0.,1.); }
    void main(){ float a=so>.5?1.:max(texture2D(map,v).a,.3); if(a<.05) discard; float y=p.y/82.; vec3 lc=mix(uC2,uC1,smoothstep(.12,.72,y)); if(uRain>.5) lc=mix(hsv(fract(y*1.3-uT*.25)),vec3(1.),.18); float s=.62+.38*n.x+.15*sin(p.y*3.); vec3 day=vec3(.78,.83,.9)*uAmb*(.6+.4*n.x); vec3 ng=lc*s*(so>.5?1.25:.95)*uOn+vec3(.03,.035,.05); vec3 c=mix(day,ng,uNight)+uFlash*.4; c=mix(c,uHor,(.08+uFog*.45)*(1.-uNight*.7)); gl_FragColor=vec4(c,a); ${END} }` });
   const cylG = (r0, r1, y0, y1, rep, vr) => { const g = new THREE.CylinderGeometry(r1, r0, y1 - y0, 16, 6, true).translate(0, (y0 + y1) / 2, 0); const a = g.attributes.uv; for (let i = 0; i < a.count; i++) a.setXY(i, a.getX(i) * rep, a.getY(i) * vr); return g; };
-  const L = tm(false), S = tm(true), A = (g, m) => { const o = new THREE.Mesh(g, m); o.raycast = () => { }; o.userData.noline = true; tower.add(o); };
+  const L = tm(false), S = tm(true), A = (g, m) => { const o = new THREE.Mesh(g, m); o.raycast = () => { }; o.renderOrder = m === L ? 8 : 4; o.userData.noline = true; tower.add(o); };
   A(cylG(5.2, 3.1, 0, 26, 2, 3), L); A(cylG(3.1, 2.1, 26, 45, 2, 3), L); A(cylG(1.5, 1.2, 0, 45, 1, 1), S); A(cylG(2.1, 1.75, 49, 57, 1, 1), L); A(cylG(1.1, 1.0, 45, 60, 1, 1), S);
   A(cylG(2.2, 4.1, 43.5, 45.4, 1, 1), S); A(cylG(4.1, 3.8, 45.4, 48, 1, 1), S); A(cylG(3.8, 2, 48, 49, 1, 1), S); A(cylG(1.7, 2.9, 56.6, 57.6, 1, 1), S); A(cylG(2.9, 2.5, 57.6, 59.6, 1, 1), S); A(cylG(2.5, 1, 59.6, 60.4, 1, 1), S);
   A(cylG(.95, .8, 60, 71, 1, 2), S); A(cylG(1.15, 1.15, 63, 64, 1, 1), S); A(cylG(1.05, 1.05, 67, 68, 1, 1), S); A(cylG(.5, .25, 71, H, 1, 1), S);
