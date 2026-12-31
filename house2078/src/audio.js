@@ -86,11 +86,12 @@ const JING = { get: 'E5 G5 C6', num: 'C5 E5 G5 B5 C6', rare: 'C5 E5 G5 C6 E6 G6 
 export function jingle(n, o = {}) { if (!ctx) return; const s = JING[n].split(' '), d = o.d || ({ fan: .13, secret: .11, magic: .055, rare: .075 }[n] || .085); s.forEach((x, i) => { note(n === 'bad' ? 'pn' : 'mb', nt(x), ctx.currentTime + i * d, .55 * (o.v || 1), bus.sfx); if (n === 'fan') note('pn', nt(x) + 12, ctx.currentTime + i * d, .35, bus.sfx); }); }
 export function note(b, semi, at, v, to = bus.bgm) { if (!ctx) return; const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = buf(b); s.playbackRate.value = 2 ** ((semi + (b === 'pn' ? 12 : b === 'bs' ? 36 : 0)) / 12); g.gain.value = v; s.connect(g).connect(to); s.start(at); }
 /* ---- 出力 ---- */
-export function unlock() {
+let dead = 0; export function unlock() { if (dead) return; try { unlock0(); } catch (e) { dead = 1; ctx = null; console.error(e); } }
+function unlock0() {
   if (ctx) { if (ctx.state !== 'running') ctx.resume(); return; }
   try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) { }
   ctx = new (window.AudioContext || window.webkitAudioContext)(); const cp = ctx.createDynamicsCompressor(); cp.threshold.value = -14; cp.ratio.value = 5; cp.connect(ctx.destination);
-  for (const b of ['sfx', 'bgm', 'voice', 'amb']) { bus[b] = ctx.createGain(); bus[b].connect(cp); } rev = ctx.createConvolver(); const L = SR * .75 | 0, ir = ctx.createBuffer(2, L, SR); for (let c = 0; c < 2; c++) { const a = ir.getChannelData(c), f = lp(4200); for (let i = 0; i < L; i++) a[i] = f(nz()) * Math.exp(-i / SR / .13) * (i < SR * .004 ? 0 : 1); } rev.buffer = ir; const rg = ctx.createGain(); rg.gain.value = .5; bus.sfx.connect(rev); rev.connect(rg).connect(cp); applyVol(); ctx.resume(); const s = ctx.createBufferSource(); s.buffer = ctx.createBuffer(1, 1, SR); s.connect(ctx.destination); s.start(); nextAt = ctx.currentTime + .3;
+  for (const b of ['sfx', 'bgm', 'voice', 'amb']) { bus[b] = ctx.createGain(); bus[b].connect(cp); } rev = ctx.createConvolver(); const R = ctx.sampleRate, L = R * .75 | 0, ir = ctx.createBuffer(2, L, R); for (let c = 0; c < 2; c++) { const a = ir.getChannelData(c), f = lp(4200); for (let i = 0; i < L; i++) a[i] = f(nz()) * Math.exp(-i / R / .13) * (i < R * .004 ? 0 : 1); } try { rev.buffer = ir; } catch (e) { } const rg = ctx.createGain(); rg.gain.value = .5; bus.sfx.connect(rev); rev.connect(rg).connect(cp); applyVol(); ctx.resume(); const s = ctx.createBufferSource(); s.buffer = ctx.createBuffer(1, 1, SR); s.connect(ctx.destination); s.start(); nextAt = ctx.currentTime + .3;
 }
 export function applyVol() { if (!ctx) return; const s = save.set, t = ctx.currentTime; bus.sfx.gain.setTargetAtTime(s.sfx, t, .05); bus.bgm.gain.setTargetAtTime(s.bgm * .34, t, .05); bus.voice.gain.setTargetAtTime(s.voice, t, .05); bus.amb.gain.setTargetAtTime(s.amb, t, .05); }
 export const running = () => ctx && ctx.state === 'running';
