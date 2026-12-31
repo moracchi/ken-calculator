@@ -1,0 +1,67 @@
+// はじまり：描画・操作・まいフレーム
+import { THREE, scene, camera, U, loading, runJobs, save, store, count, clamp, lerp, rnd, tween, ease, wait, later, addLines, lines, V3, highlight } from './core.js';
+import * as RM from './room.js'; import * as O from './outside.js'; import * as I from './items.js'; import * as F from './furniture.js'; import * as A from './act.js'; import * as GM from './game.js'; import * as UI from './ui.js'; import * as SND from './audio.js';
+import { Reflector } from 'three/examples/jsm/objects/Reflector.js'; import { updateFx } from './fxs.js';
+const { P, H, inp, items } = A, { $, api, toast } = UI, { S } = GM;
+/* ---------- 描画 ---------- */
+const cv = $('#c'); const rd = new THREE.WebGLRenderer({ canvas: cv, antialias: true, powerPreference: 'high-performance' });
+rd.shadowMap.enabled = true; rd.shadowMap.type = THREE.PCFShadowMap; rd.shadowMap.autoUpdate = false; rd.toneMapping = THREE.ACESFilmicToneMapping; rd.toneMappingExposure = 1.06; rd.info.autoReset = false;
+let dpr = 1, maxD = 1.5; const devD = window.devicePixelRatio || 1; const mirrors = [];
+function size() { rd.setPixelRatio(dpr); rd.setSize(innerWidth, innerHeight, false); }
+api.quality = () => { const q = save.set.q; maxD = q === '0' ? Math.min(devD, 1) : q === '1' ? Math.min(devD, 1.4) : q === '2' ? Math.min(devD, 2) : Math.min(devD, 1.75); dpr = q === 'auto' ? Math.min(devD, 1.35) : q === '0' ? Math.min(devD, .85) : maxD; const sm = q === '2' ? 2048 : 1024; for (const l of [RM.lights.main, RM.lights.sun]) if (l.shadow.mapSize.x !== sm) { l.shadow.mapSize.set(sm, sm); l.shadow.map && l.shadow.map.dispose(); l.shadow.map = null; } mirrors.forEach(m => m.visible = q !== '0'); S.dirty = 5; size(); };
+addEventListener('resize', size); let fa = 16, fn = 0; function adapt(ms) { if (save.set.q !== 'auto' || ms > 200) return; fa = lerp(fa, ms, .05); if (++fn < 50) return; fn = 0; if (fa > 23 && dpr > .7) { dpr = Math.max(.7, dpr * .87); size(); } else if (fa < 17.6 && dpr < maxD) { dpr = Math.min(maxD, dpr * 1.07); size(); } }
+/* ---------- かがみ ---------- */
+function mkMirror(w, h, x, y, z, ry, par, px) { const m = new Reflector(new THREE.PlaneGeometry(w, h), { textureWidth: px, textureHeight: Math.round(px * h / w), clipBias: .003, color: 0x9a9a9a, multisample: 2 }); m.position.set(x, y, z); m.rotation.y = ry; m.getReflectionCamera(camera).layers.enable(1); m.raycast = () => { }; m.userData.noline = m.userData.keep = m.userData.nohl = true; const f = m.onBeforeRender; m.onBeforeRender = (r, s, c) => { if (c !== camera || camera.position.distanceTo(m.getWorldPosition(V3(0, 0, 0))) > 3.8) return; const a = rd.shadowMap.needsUpdate; f.call(m, r, s, c); rd.shadowMap.needsUpdate = a; }; par.add(m); mirrors.push(m); return m; }
+/* ---------- ボタン ---------- */
+const B = [$('#a1'), $('#a2'), $('#a3')]; let sig = '';
+function acts() {
+  const h = H.held; if (h) { const it = h.it, pl = { l: 'おく', f: () => { if (!A.place(H.target)) { toast('🤚', 'ここには おけないよ', 'つくえや ゆかを 見てね', { ms: 1200 }); } } }; const no = { l: 'やめる', f: A.cancelHold }; if (it.furn) return [pl, { l: 'まわす', f: () => { it.o.rotation.y += Math.PI / 2; SND.sfx('put'); } }, no]; if (it.block) return [pl, { l: 'いろ', f: GM.blockUI }, { l: 'しまう', f: it.use3 }]; if (it.wallfix) return [pl, null, no]; return [pl, it.heldUse ? { l: it.heldL, f: it.heldUse } : null, it.use3 ? { l: it.use3L, f: it.use3 } : { l: 'なげる', f: A.toss }]; }
+  const it = H.focus; if (!it) return []; if (H.edit) return [{ l: 'うごかす', f: () => A.hold(it) }]; const hd = it.hold && !it.furn && !it.wallfix ? { l: it.holdL || 'もつ', f: () => A.hold(it) } : null; if (!it.use) return [hd]; return [{ l: it.useL || 'さわる', f: () => it.use() }, it.use2 && it.can2() ? { l: it.use2L, f: it.use2 } : hd];
+}
+let lkv = null; function drawActs() { if (lkv !== P.lock) { lkv = P.lock; document.body.classList.toggle('lock', !!lkv); } const a = P.lock || P.ui ? [] : acts(), s = a.map(x => x ? x.l : '').join('|'); if (s === sig) return; sig = s; B.forEach((b, i) => { b.classList.toggle('on', !!a[i]); if (a[i]) { b.textContent = a[i].l; b.style.fontSize = a[i].l.length > 5 ? '17px' : ''; } }); const kb = ['クリック / E', '右クリック / F', 'G']; $('#keys').innerHTML = a.some(Boolean) ? a.map((x, i) => x ? `<kbd>${kb[i]}</kbd>${x.l}` : '').filter(Boolean).join('<br>') : '<kbd>W A S D</kbd>あるく　<kbd>マウス</kbd>見る　<kbd>Space</kbd>ぴょん　<kbd>C</kbd>しゃがむ'; }
+const press = i => { if (P.lock || P.ui) return; const a = acts()[i]; if (a) { a.f(); sig = '?'; } }; B.forEach((b, i) => b.addEventListener('click', () => press(i)));
+H.onFocus = it => { const t = $('#tag'); t.classList.toggle('on', !!it); $('#ret').classList.toggle('on', !!it); if (it) t.textContent = it.name; };
+function primary(it) { A.setFocus(it); sig = '?'; const h = H.held; if (h) { if (it.use) it.use(); return; } if (H.edit) return A.hold(it); if (it.use) it.use(); else if (it.hold) A.hold(it); }
+function tap(cx, cy) {
+  if (P.lock || P.ui) return; const x = cx / innerWidth * 2 - 1, y = 1 - cy / innerHeight * 2, a = A.aim(x, y); const h = H.held;
+  if (h) { if (a && a.it.use && !a.it.hold && !h.it.furn && a.d < 2.8) return a.it.use(); const s = A.spot(x, y, h.it); if (s) { if (s.p.distanceTo(camera.position) > 3.6 && !h.it.furn) return A.goTo(s.p, 1.3, () => A.place(s)); A.place(s); } else SND.jingle('bad', { v: .5 }); return; }
+  if (!a) return false; const r = (H.edit ? 6 : a.it.reach || 3.15) * Math.max(.7, P.size); if (a.d > r) { SND.sfx('pick', { v: .6 }); A.goTo(a.p, 1.25, () => { if (!P.ui && !P.lock) primary(a.it); }); } else primary(a.it); return true;
+}
+/* ---------- タッチとマウス ---------- */
+const lk = $('#look'), stick = $('#stick'), nub = $('#stick i'); const pt = new Map(); let mouse = matchMedia('(hover:hover) and (pointer:fine)').matches; document.body.classList.toggle('pc', mouse); let sx = 0, sy = 0;
+const turn = (dx, dy, k) => { P.yaw -= dx * k * save.set.look; P.pitch = clamp(P.pitch - dy * k * save.set.look, -1.35, 1.35); }; const locked = () => document.pointerLockElement === lk;
+lk.addEventListener('pointerdown', e => {
+  e.preventDefault(); SND.unlock(); const ms = e.pointerType === 'mouse'; if (ms !== mouse) { mouse = ms; document.body.classList.toggle('pc', ms); } if (ms && locked()) { press(e.button === 2 ? 1 : 0); return; } if (ms && e.button === 2) { press(1); return; } try { lk.setPointerCapture(e.pointerId); } catch (x) { }
+  const p = { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, t: performance.now(), mv: 0, ms }; const r = stick.getBoundingClientRect(), near = Math.hypot(e.clientX - r.left - r.width / 2, e.clientY - r.top - r.height / 2) < r.width * .95; if (!ms && near && ![...pt.values()].some(q => q.j) && !P.lock) { p.j = 1; sx = r.left + r.width / 2; sy = r.top + r.height / 2; joy(p); } pt.set(e.pointerId, p);
+});
+function joy(p) { const R = stick.offsetWidth * .42; let dx = p.x - sx, dy = p.y - sy; const d = Math.hypot(dx, dy); if (d > R) { dx *= R / d; dy *= R / d; } nub.style.transform = `translate(${dx}px,${dy}px)`; const m = Math.max(0, d / R - .15) / .85, k = d ? Math.min(1, m) / Math.max(d, 1e-3) : 0; inp.jx = (p.x - sx) * k; inp.jy = (p.y - sy) * k; inp.run = d > R * 1.75; }
+lk.addEventListener('pointermove', e => { if (locked()) return; const p = pt.get(e.pointerId); if (!p) return; const dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY; p.mv = Math.max(p.mv, Math.hypot(p.x - p.x0, p.y - p.y0)); if (p.j) return joy(p); if (P.lock && !S.view || P.ui) return; if (S.view) { S.look.y = clamp(S.look.y + dx * .0016, -.62, .62); S.look.p = clamp(S.look.p + dy * .0016, -.35, .55); return; } if (p.mv > 5) turn(dx, dy, .0052); });
+const up = e => { const p = pt.get(e.pointerId); if (!p) return; pt.delete(e.pointerId); if (p.j) { inp.jx = inp.jy = 0; inp.run = false; nub.style.transform = ''; } if (e.type !== 'pointercancel' && p.mv < 11 && performance.now() - p.t < 420) { const r = tap(p.x, p.y); if (r === false && p.ms && !P.ui && !P.lock) { try { const q = lk.requestPointerLock(); q && q.catch && q.catch(() => { }); } catch (x) { } } } }; lk.addEventListener('pointerup', up); lk.addEventListener('pointercancel', up);
+document.addEventListener('mousemove', e => { if (locked() && !P.lock && !P.ui) turn(clamp(e.movementX, -160, 160), clamp(e.movementY, -160, 160), .0024); }); addEventListener('contextmenu', e => { if (e.target.tagName !== 'INPUT') e.preventDefault(); });
+addEventListener('keydown', e => { if (P.ui || e.target.tagName === 'INPUT' || !playing) return; if (e.code === 'Space' || e.code.startsWith('Arrow')) e.preventDefault(); if (e.repeat) return; SND.unlock(); inp.k[e.code] = 1; if (e.code === 'KeyE') press(0); if (e.code === 'KeyF') press(1); if (e.code === 'KeyG') press(2); if (e.code === 'KeyR' && H.held && H.held.it.furn) press(1); if (e.code === 'Space') A.jump(); if (e.code === 'KeyC') crouch(); }); addEventListener('keyup', e => { delete inp.k[e.code]; }); addEventListener('blur', () => { inp.k = {}; });
+for (const ev of ['gesturestart', 'gesturechange', 'dblclick']) document.addEventListener(ev, e => e.preventDefault(), { passive: false }); document.addEventListener('touchmove', e => { if (!e.target.closest('.body,.tabs,.lcd,.sec,input')) e.preventDefault(); }, { passive: false });
+const crouch = () => { P.crouch = !P.crouch; $('#mC').classList.toggle('on', P.crouch); $('#mC').textContent = P.crouch ? 'たつ' : 'しゃがむ'; }; $('#mJ').onclick = () => A.jump(); $('#mC').onclick = crouch;
+$('#bBook').onclick = () => { if (!P.lock) { SND.sfx('page'); UI.book(); } }; $('#bSet').onclick = () => { if (!P.lock) UI.settings(); }; $('#bEdit').onclick = () => { if (P.lock) return; if (H.held) A.cancelHold(); H.edit = !H.edit; $('#bEdit').classList.toggle('on', H.edit); A.setFocus(null); SND.jingle(H.edit ? 'good' : 'down', { v: .7 }); toast('🛋️', H.edit ? 'もようがえ スタート' : 'もようがえ おしまい', H.edit ? '家具を タップして、うごかしてね' : ''); };
+/* ---------- まいフレーム ---------- */
+let playing = false, T0 = performance.now(), t = 0, still = 0; export function frame(now) {
+  requestAnimationFrame(frame); const ms = now - T0; T0 = now; if (document.hidden) return; const dt = Math.min(.05, Math.max(.001, ms / 1000)); step(dt); if (playing) adapt(ms);
+}
+export function step(dt) {
+  t += dt; U.uTime.value = t; runJobs(dt); A.movePlayer(dt, t); A.applyCam(t); if (S.view && S.look) { camera.rotation.y += S.look.y; camera.rotation.x += S.look.p; camera.updateMatrixWorld(); } if (playing) { A.updateAct(dt, t); GM.tick(dt, t); drawActs(); } else GM.applyLight(dt, t); const px = rd.domElement.height / 760; updateFx(dt, rd.domElement.height * .9); O.updateOut(dt, px, t);
+  RM.toilet.visible = camera.position.z < -.02 || (RM.door.rotation.y > .01 && !S.view);
+  // 窓が見えない向きのときは 外を描かない
+  const f = camera.getWorldDirection(tv); O.out.visible = camera.position.z > -.05 && f.z < .45 || S.view; if (A.bodies.size || H.held || U.uPaint.value < 50) S.dirty = Math.max(S.dirty, 2); still += dt; if (S.dirty > 0 || still > .7) { rd.shadowMap.needsUpdate = true; still = 0; S.dirty--; } rd.info.reset(); rd.render(scene, camera); SND.tickAudio(dt);
+}
+const tv = V3(0, 0, 0);
+/* ---------- はじまり ---------- */
+async function boot() {
+  await Promise.all(loading); scene.environment = RM.makeEnv(rd); api.quality(); mkMirror(F.mirrorHole.w, F.mirrorHole.h, 0, F.mirrorHole.y, .001, 0, F.mirror, 360); const [mx, my, mz, mw, mh] = F.wc.mhole; mkMirror(mw, mh, mx, my, mz, Math.PI / 2, RM.toilet, 300); mirrors.forEach(m => m.visible = save.set.q !== '0');
+  GM.setup(); scene.updateMatrixWorld(true); addLines(scene); U.uPaint.value = -1; U.uPO.value.set(0, 1.2, 0); lines.forEach(l => l.visible = true); step(.016); GM.skyNow(); step(.016); const go = $('#go'); go.disabled = false; go.textContent = '絵の 中に はいる'; requestAnimationFrame(frame); go.onclick = enter; window.__H = { step, A, GM, UI, O, I, F, RM, SND, U, save, rd, camera, scene, THREE };
+}
+async function enter() {
+  $('#go').onclick = null; SND.unlock(); SND.loadVoice(); save.visits++; store(); const ti = $('#title'), sh = $('#sheet'), r = sh.getBoundingClientRect(); ti.style.setProperty('--zs', Math.max(innerWidth / r.width, innerHeight / r.height) * 1.12); ti.classList.add('in'); SND.sfx('page'); SND.sfx('whoosh', { at: .5 }); await wait(1.55); ti.style.transition = 'opacity .5s'; ti.style.opacity = 0; SND.sfx('crayon'); await wait(.7); ti.remove(); SND.say(save.visits > 1 ? 'back' : 'welcome', 2); await wait(.5); SND.jingle('magic'); SND.sfx('crayon', { at: .3, rate: .8 }); await tween(3.4, k => { U.uPaint.value = -.3 + k * 7.7; }, k => k * k * .6 + k * .4); U.uPaint.value = 99; lines.forEach(l => l.visible = false); playing = true; $('#hud').classList.remove('off'); sig = '?'; SND.sfx('leverOn', { v: .4, pos: V3(0, 1.8, 0) });
+  const d = new Date(); if (d.getMonth() === 0 && d.getDate() < 4) { later(2.5, () => { SND.say('newyear', 2); toast('🎍', 'あけまして おめでとう！', `${d.getFullYear()}年も いっぱい あそぼう`, { gold: 1 }); UI.confetti(90); }); }
+  if (save.visits < 3) { const L = mouse ? [['🖱️', 'クリックすると マウスで 見まわせる', 'W A S D で あるく'], ['✨', '光った 物に さわってみよう']] : [['🕹️', '左の まるで あるく', '右がわを なぞると 見まわせる'], ['👆', 'さわりたい 物を タップ！', '光ったら さわれる しるし']]; L.forEach(([a, b, c], i) => later(1.2 + i * 4.4, () => toast(a, b, c, { ms: 4200 }))); }
+}
+cv.addEventListener('webglcontextlost', e => { e.preventDefault(); toast('🔄', 'もういちど ひらきなおすね'); setTimeout(() => location.reload(), 1500); });
+boot().catch(e => { console.error(e); $('#go').textContent = 'うまく ひらけませんでした（' + e.message + '）'; });
