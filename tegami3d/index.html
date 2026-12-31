@@ -254,6 +254,21 @@ body.play #hud {
 #hMis.on {
   display: block;
 }
+#hZunda {
+  background: #b7f08c;
+  color: #1f4412;
+  display: none;
+  font-size: 16px;
+}
+#hZunda.on {
+  display: block;
+}
+#hZunda.pow {
+  background: linear-gradient(90deg, #9be564, #ffe066);
+  box-shadow:
+    0 3px 0 rgba(0, 0, 0, 0.14),
+    0 0 14px rgba(155, 229, 100, 0.85);
+}
 #prog {
   position: absolute;
   left: 50%;
@@ -584,6 +599,18 @@ body.ctl #bOpen.show {
   transition: opacity 0.6s;
 }
 #vig.on {
+  opacity: 1;
+}
+#zundaGlow {
+  position: fixed;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+  background: radial-gradient(ellipse at center, rgba(155, 229, 100, 0) 56%, rgba(114, 212, 66, 0.36) 100%);
+  opacity: 0;
+  transition: opacity 0.4s;
+}
+#zundaGlow.on {
   opacity: 1;
 }
 #flash {
@@ -946,6 +973,29 @@ body.ctl #bOpen.show {
   background: #ddd;
   box-shadow: 0 5px 0 #aaa;
   color: #777;
+}
+#bZundaTitle {
+  background: #b7f08c;
+  box-shadow: 0 5px 0 #66a642;
+  color: #1f4412;
+}
+#zundaMsg {
+  margin: 10px auto 0;
+  width: fit-content;
+  max-width: min(92%, 520px);
+  background: #eefbe0;
+  color: #1f4412;
+  border: 3px solid #66a642;
+  border-radius: 16px;
+  padding: 7px 14px;
+  font-weight: 800;
+  font-size: 16px;
+  line-height: 1.4;
+}
+.credit {
+  font-size: 12px !important;
+  opacity: 0.78;
+  line-height: 1.45;
 }
 .row {
   display: flex;
@@ -2113,6 +2163,7 @@ body.ctl #parade.on {
     <div class="pill" id="hCombo">コンボ <b id="hCb">0</b></div>
     <div class="pill" id="hCarry"></div>
     <div class="pill" id="hMis"></div>
+    <div class="pill" id="hZunda"></div>
   </div>
   <div id="prog"><span class="pl">🏫</span><div class="track"><div id="pDot"></div></div><span class="pl">📮</span><div id="goalHud" hidden><span id="goalText"></span><span id="goalRoom"></span><div id="goalBar"></div></div></div>
   <button id="bPause" aria-label="ひとやすみ">ひとやすみ</button>
@@ -2129,7 +2180,7 @@ body.ctl #parade.on {
 <button class="cb" id="bJump"><span class="ic">⬆️</span>ジャンプ</button>
 <button class="cb" id="bOpen"><span class="ic">📮</span>あける</button>
 
-<div id="vig"></div><div id="gacha"></div><div id="flash"></div>
+<div id="vig"></div><div id="zundaGlow"></div><div id="gacha"></div><div id="flash"></div>
 <button id="bTap">👆 タップして あける！<span id="tapDots">○○○</span></button>
 
 <div id="cho"><div class="dbox"><div class="dname" id="choName"></div><div class="dtext" id="choText"></div><div class="cbtns" id="choBtns"></div></div></div>
@@ -2143,12 +2194,14 @@ body.ctl #parade.on {
   <div class="row"><button class="btn big" id="bStart">はじめる</button><button class="btn sub" id="bRank">🏆 ランキング</button></div>
   <button id="tLine" aria-label="けんちゃん てつどう　でんしゃを えらぶ"></button>
   <div class="row"><button class="btn sub" id="bCard">スタンプカード</button><button class="btn sub" id="bBook">シールちょう</button><button class="btn sub" id="bHow">あそびかた</button><button class="btn sub" id="bLog">こうしん りれき</button></div>
-  <div class="row"><button class="btn tg" id="bVoice">こえ：オン</button><button class="btn tg" id="bSfx">おと：オン</button></div>
+  <div class="row"><button class="btn tg" id="bVoice">こえ：オン</button><button class="btn tg" id="bSfx">おと：オン</button><button class="btn tg" id="bZundaTitle">🫛 ずんだもん</button></div>
+  <div id="zundaMsg" hidden></div>
   <div class="stats" id="tStats"></div>
   <div class="badge50" id="tBadge">🏅 ほんものの けんちゃんと おなじ！</div>
   <p class="note">ほんものの けんちゃんは 50かい いって、てがみが あったのは 1かいだけ。それでも まんぞく！</p>
   <p class="adult" id="homeHint">（おとなの方へ）Safariの共有ボタン →「ホーム画面に追加」から開くと、全画面で遊べて、スタンプなどの記録も消えにくくなります。<button id="bHomeX">とじる</button></p>
   <p class="note"><a class="lnk" href="../tegami/">2Dばんで あそぶ</a>　<span id="tVer"></span></p>
+  <p class="note credit">こえ：VOICEVOX:ずんだもん / 四国めたん / 春日部つむぎ / 白上虎太郎 / ちび式じい / 玄野武宏</p>
 </div></div>
 
 <div class="ov" id="how"><div class="board how">
@@ -2164,6 +2217,7 @@ body.ctl #parade.on {
   <p><b>ランキング</b>：まえの きろくを えらんで ちょうせん！「はじめる」なら さいきんの きろくから えらぶよ。おなじ てんの ときは あと 1てん！</p>
   <p><b>けんちゃん てつどう</b>：ゴール、きろく クリア、🎫 の へやの クリアで きっぷが 1まいずつ もらえるよ。でんしゃを えらぶと 7くみに とうじょう！</p>
   <p><b>まどの そと＆ろうか</b>：まどの そとを でんしゃが はしったり、にじや ききゅうが でる ことも！「あいさつ」してみよう。ゆかの ピアノや はとどけい、ひみつの たからばこ、きゅうしょく ワゴン、けんけんぱ、しゃぼんだまも たのしいよ。</p>
+  <p><b>ずんだもん＆えだまめ</b>：ろうかに ずんだもんが あそびに きてるよ！ おちている えだまめを 3こ あつめて ずんだもんに「あいさつ」すると、できたて ずんだもちで「ずんだパワー」が はつどう！ あるいても はやくて せんせいに おこられないよ。きらきら ずんだの まと には「あいさつ」で ずんだアロー！</p>
   <p class="note">パソコン：WASDで あるく／マウスを おしたまま うごかして みる／Space ジャンプ／Shift いそぐ／H あいさつ／E はいる・ろうかへ・あける</p>
   <div class="row"><button class="btn" data-close>わかった！</button></div>
 </div></div>
@@ -2242,6 +2296,7 @@ body.ctl #parade.on {
 <div id="dbg"></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="voice/manifest.js"></script>
 <script>
 (function () {
   'use strict';
@@ -2337,7 +2392,8 @@ body.ctl #parade.on {
     tickets: 0,
     visits: 0,
     wins: 0,
-    car: -1
+    car: -1,
+    zunda: 0
   });
   let SV = blank();
   try {
@@ -2360,6 +2416,16 @@ body.ctl #parade.on {
   /* ============ データ ============ */
   /* こうしん りれき（あたらしい じゅん） */
   const VERSIONS = [
+    {
+      v: '2.3',
+      d: '2026/12/31',
+      n: [
+        'こえが VOICEVOX に パワーアップ！ メインは ずんだもん、せんぱい・せんせい・ともだちも それぞれの こえで しゃべるよ',
+        'ろうかに ずんだもんが とうじょう！ えだまめを 3こ あつめて わたすと「ずんだもち」が かんせい（+15）＆ あるいても はやい「ずんだパワー」はつどう！',
+        'きらきら「ずんだの まと」に「あいさつ」すると ずんだアローが とぶよ（+10）',
+        'きゅうしょくに「ずんだもち」「ずんだシェイク」、ずんだもんの なぞなぞ・シール・でんしゃ「ずんだごう」も ついか！'
+      ]
+    },
     {
       v: '2.2',
       d: '2026/12/30',
@@ -2491,7 +2557,9 @@ body.ctl #parade.on {
     { id: 'kame', e: '🐢', n: 'かめ' },
     { id: 'hoshi', e: '⭐', n: 'きらきら ほし', k: 1 },
     { id: 'niji', e: '🌈', n: 'きらきら にじ', k: 1 },
-    { id: 'kan', e: '👑', n: 'きらきら おうかん', k: 1 }
+    { id: 'kan', e: '👑', n: 'きらきら おうかん', k: 1 },
+    { id: 'zundamochi', e: '🍡', n: 'ずんだもち', k: 1 },
+    { id: 'zundamon', e: '🫛', n: 'ずんだもん', k: 1 }
   ];
   const STK_BY = Object.fromEntries(STK.map(s => [s.id, s]));
   const LET = { n: { name: 'てがみ', pts: 30 }, g: { name: 'きんの てがみ', pts: 60 }, r: { name: 'にじいろの てがみ', pts: 120 } };
@@ -2575,27 +2643,38 @@ body.ctl #parade.on {
     balloon: 'そらに ききゅうが とんでるよ！「あいさつ」で てを ふろう！',
     piano: 'ゆかに ピアノの けんばんが あるよ！ ふんで おとを ならそう',
     clock: 'かべに はとどけいが あるよ！「あいさつ」すると とりが でてくるよ',
-    chest: 'きらきら たからばこを みつけた！「あいさつ」で あけよう！'
+    chest: 'きらきら たからばこを みつけた！「あいさつ」で あけよう！',
+    edamame: 'ぷりぷり えだまめだ！ 3こ あつめて ずんだもんに わたそう！',
+    zundamon: 'ずんだもんが いるよ！ えだまめを 3こ あつめて「あいさつ」しよう！',
+    zundaArrow: 'きらきら ずんだの まと だ！ ちかくで「あいさつ」すると ずんだアローが とぶよ！'
   };
 
   /* ============ おと（WebAudio） ============ */
   let AC = null,
     MG = null,
+    VG = null,
     NB = null;
   function audioOn() {
     try {
       if (!AC) {
         const A = window.AudioContext || window.webkitAudioContext;
         if (!A) return;
+        try {
+          if (navigator.audioSession) navigator.audioSession.type = 'playback';
+        } catch (e) {}
         AC = new A();
         MG = AC.createGain();
         MG.gain.value = 0.6;
         MG.connect(AC.destination);
+        VG = AC.createGain();
+        VG.gain.value = 1.15;
+        VG.connect(AC.destination);
         const b = AC.createBuffer(1, 1, 22050),
           s = AC.createBufferSource();
         s.buffer = b;
         s.connect(MG);
         s.start(0);
+        preloadVoices(['zunda_core', 'zunda_gimmick']);
       }
       if (AC.state === 'suspended') AC.resume();
     } catch (e) {}
@@ -2840,10 +2919,336 @@ body.ctl #parade.on {
         tone(640, 0.3, 'sawtooth', 0.022, w, 470);
         noise(0.26, 0.02, 1100, w, 'bandpass');
       });
+    },
+    edamame() {
+      tone(680, 0.08, 'triangle', 0.13, 0, 1280);
+      tone(1480, 0.14, 'sine', 0.11, 0.05);
+    },
+    zundaArrow() {
+      tone(280, 0.14, 'triangle', 0.13, 0, 1100);
+      noise(0.18, 0.11, 2400, 0.02, 'bandpass');
+      tone(1568, 0.16, 'sine', 0.11, 0.16, 2093);
+    },
+    zundaPower() {
+      [523, 659, 784, 1046, 1318, 1568].forEach((f, i) => {
+        tone(f, 0.18, 'triangle', 0.11, i * 0.065);
+        tone(f * 2, 0.12, 'sine', 0.045, i * 0.065);
+      });
     }
   };
 
-  /* ============ よみあげ（speechSynthesis） ============ */
+  /* ============ よみあげ（VOICEVOX メイン＝ずんだもん ＋ 端末読み上げフォールバック） ============ */
+  const VOICE_MAP = window.VOICE_MAP || {};
+  const VOICE_PACKS = new Map();
+  const VOICE_HTML = new Map();
+  let voiceTk = 0,
+    voiceNow = null,
+    voiceQ = [];
+
+  // 音声キー用の文字正規化（改行や空白ゆれを吸収）
+  function voiceNorm(t) {
+    return String(t || '')
+      .replace(/\r\n/g, '\n')
+      .replace(/\n+/g, ' ')
+      .replace(/[ 　]+/g, ' ')
+      .trim();
+  }
+
+  // VOICEVOXスプライトパックを読み込んでWeb Audio用バッファにデコード
+  function loadVoicePack(name) {
+    if (!name || !AC) return Promise.resolve(null);
+    if (VOICE_PACKS.has(name)) return VOICE_PACKS.get(name);
+    const p = fetch('voice/' + name + '.mp3')
+      .then(r => {
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        return r.arrayBuffer();
+      })
+      .then(
+        buf =>
+          new Promise((ok, no) => {
+            const q = AC.decodeAudioData(buf, ok, no);
+            if (q && q.catch) q.catch(no);
+          })
+      )
+      .catch(() => {
+        VOICE_PACKS.delete(name);
+        return null;
+      });
+    VOICE_PACKS.set(name, p);
+    return p;
+  }
+
+  function preloadVoices(names) {
+    if (!SV.voice || !AC) return;
+    for (const n of names) loadVoicePack(n);
+  }
+
+  // 1〜99の整数をずんだもん音声パーツ列へ変換（prefix付き: '#ban_' / '#rank_' / '#d_'）
+  function voiceNumSeq(n, tailPrefix) {
+    n = Number(n);
+    if (!(n >= 1 && n <= 99)) return null;
+    const tens = Math.floor(n / 10) * 10,
+      ones = n % 10;
+    const seq = [];
+    if (tens >= 10) {
+      const tk = VOICE_MAP['zunda|#t_' + tens];
+      if (!tk) return null;
+      seq.push(tk);
+    }
+    if (ones === 0 && tailPrefix === '#d_') return seq;
+    const ok = VOICE_MAP['zunda|' + tailPrefix + ones];
+    if (!ok) return null;
+    seq.push(ok);
+    return seq;
+  }
+
+  // テキストと話者からVOICEVOXスプライト列 [pack, start, dur][] を解決
+  function resolveVoice(t, who) {
+    const w = who || 'zunda';
+    const key = voiceNorm(t);
+    if (!key) return null;
+    if (VOICE_MAP[w + '|' + key]) return [VOICE_MAP[w + '|' + key]];
+    if (w !== 'zunda' && VOICE_MAP['zunda|' + key]) return [VOICE_MAP['zunda|' + key]];
+    let m;
+    // シール初回獲得（「〇〇 シールを もらった！ はじめての シールだ！」）
+    if ((m = key.match(/^(.+ シールを もらった！) (はじめての シールだ！)$/))) {
+      const a = VOICE_MAP['zunda|' + m[1]],
+        b = VOICE_MAP['zunda|' + m[2]];
+      if (a && b) return [a, b];
+    }
+    // 電車かけ声（7くみクリア：「〇〇、しゅっぱつ！」）
+    if ((m = key.match(/^(.+)、しゅっぱつ！$/))) {
+      const a = VOICE_MAP['zunda|#car_' + m[1]],
+        b = VOICE_MAP['zunda|#car_go'];
+      if (a && b) return [a, b];
+    }
+    // 電車かけ声（窓の外：「おーい！ 〇〇 だー！」）
+    if ((m = key.match(/^おーい！ (.+) だー！$/))) {
+      const a = VOICE_MAP['zunda|#car_oi'],
+        b = VOICE_MAP['zunda|#car_' + m[1]],
+        c = VOICE_MAP['zunda|#car_da'];
+      if (a && b && c) return [a, b, c];
+    }
+    // せんぱい：窓の外の電車（「あっ！ まどの そとに 〇〇 が はしってるよ！」）
+    if ((m = key.match(/^あっ！ まどの そとに (.+) が はしってるよ！$/))) {
+      const a = VOICE_MAP['senpai|#car_win_pre'],
+        b = VOICE_MAP['senpai|#car_' + m[1]],
+        c = VOICE_MAP['senpai|#car_win_suf'];
+      if (a && b && c) return [a, b, c];
+    }
+    // せんぱい：7くみクリア後（「〇〇、かっこよかったね！ こんどは ぼくも うんてんしたいな。」）
+    if ((m = key.match(/^(.+)、かっこよかったね！ こんどは ぼくも うんてんしたいな。$/))) {
+      const a = VOICE_MAP['senpai|#car_' + m[1]],
+        b = VOICE_MAP['senpai|#car_cool_suf'];
+      if (a && b) return [a, b];
+    }
+    // 倉庫の箱番号（「42 ばんの はこの まえへ」）
+    if ((m = key.match(/^(\d+)\s*ばんの はこの まえへ$/))) {
+      const num = voiceNumSeq(m[1], '#ban_'),
+        suf = VOICE_MAP['zunda|#suf_box'];
+      if (num && suf) return [...num, suf];
+    }
+    // ランキング順位（「5い！ つぎは どの きろくに ちょうせん する？」）
+    if ((m = key.match(/^(\d+)い！ つぎは どの きろくに ちょうせん する？$/))) {
+      const num = voiceNumSeq(m[1], '#rank_'),
+        suf = VOICE_MAP['zunda|#suf_rank'];
+      if (num && suf) return [...num, suf];
+      if (VOICE_MAP['zunda|#rank_other']) return [VOICE_MAP['zunda|#rank_other']];
+    }
+    // 結果画面：コンボ数（「けんちゃん、コンボ 18！ ぼく すごい！」）
+    if ((m = key.match(/^けんちゃん、コンボ (\d+)！ ぼく すごい！$/))) {
+      const pre = VOICE_MAP['zunda|#pre_combo'],
+        num = voiceNumSeq(m[1], '#d_'),
+        suf = VOICE_MAP['zunda|#suf_combo'];
+      if (pre && num && suf) return [pre, ...num, suf];
+      if (VOICE_MAP['zunda|#combo_other']) return [VOICE_MAP['zunda|#combo_other']];
+    }
+    // 結果画面：50回ごとのスタンプカード満タン
+    if ((m = key.match(/^けんちゃん、(\d+)かい！ スタンプカードが また いっぱいに なったよ！$/))) {
+      const ex = VOICE_MAP['zunda|' + key] || VOICE_MAP['zunda|#kai_card_other'];
+      if (ex) return [ex];
+    }
+    // せんぱい：150回以降10回ごとの記念セリフ
+    if ((m = key.match(/^けんちゃん、もう (\d+)かい！ ぼくも いっしょに のりたいな！$/))) {
+      const ex = VOICE_MAP['senpai|' + key] || VOICE_MAP['senpai|#senpai_kai_other'];
+      if (ex) return [ex];
+    }
+    return null;
+  }
+
+  // file:// 直開きなど fetch が使えない環境向けの HTMLAudioElement フォールバック再生
+  function playHtmlClip(pack, start, dur, tk, onDone, onErr) {
+    try {
+      let a = VOICE_HTML.get(pack);
+      if (!a) {
+        a = new Audio('voice/' + pack + '.mp3');
+        a.preload = 'auto';
+        VOICE_HTML.set(pack, a);
+      }
+      const go = () => {
+        if (tk !== voiceTk) return;
+        try {
+          a.currentTime = start;
+          const p = a.play();
+          const timer = setTimeout(() => {
+            if (tk !== voiceTk) return;
+            try {
+              a.pause();
+            } catch (e) {}
+            onDone();
+          }, Math.max(80, dur * 1000 + 30));
+          voiceNow = { audio: a, timer };
+          if (p && p.catch)
+            p.catch(() => {
+              clearTimeout(timer);
+              onErr();
+            });
+        } catch (e) {
+          onErr();
+        }
+      };
+      if (a.readyState >= 1) go();
+      else {
+        a.addEventListener('loadedmetadata', go, { once: true });
+        a.addEventListener('error', onErr, { once: true });
+        a.load();
+      }
+    } catch (e) {
+      onErr();
+    }
+  }
+
+  function speakTTS(t, o, tk, done) {
+    if (!HAS_TTS) {
+      done && done();
+      return;
+    }
+    try {
+      if (!JV) pickVoice();
+      const s = yomi(t);
+      if (!s) {
+        done && done();
+        return;
+      }
+      speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(s);
+      u.lang = 'ja-JP';
+      if (JV) u.voice = JV;
+      u.rate = (o && o.rate) || 1.05;
+      u.pitch = clamp((o && o.pitch) || 1.15, 0.85, 1.35);
+      const fin = () => {
+        if (tk === voiceTk && voiceNow && voiceNow.tts === u) {
+          voiceNow = null;
+          done && done();
+        }
+      };
+      u.onend = u.onerror = fin;
+      voiceNow = { tts: u };
+      speechSynthesis.speak(u);
+    } catch (e) {
+      done && done();
+    }
+  }
+
+  function pumpVoiceQ() {
+    if (!SV.voice || voiceNow || !voiceQ.length) return;
+    const next = voiceQ.shift();
+    playVoiceItem(next.t, next.o, next.items);
+  }
+
+  function playVoiceItem(t, o, items) {
+    const tk = voiceTk;
+    const finish = () => {
+      if (tk !== voiceTk) return;
+      voiceNow = null;
+      pumpVoiceQ();
+    };
+    if (!items || !items.length) {
+      speakTTS(t, o, tk, finish);
+      return;
+    }
+    if (!AC) audioOn();
+    if (AC && AC.state === 'suspended') AC.resume().catch(() => {});
+    voiceNow = { pending: true };
+    let idx = 0;
+    const step = () => {
+      if (tk !== voiceTk || !SV.voice) return;
+      if (idx >= items.length) {
+        finish();
+        return;
+      }
+      const [pack, start, dur] = items[idx++];
+      if (!AC || !VG) {
+        playHtmlClip(pack, start, dur, tk, step, () => speakTTS(t, o, tk, finish));
+        return;
+      }
+      loadVoicePack(pack).then(buf => {
+        if (tk !== voiceTk || !SV.voice) return;
+        if (!buf) {
+          playHtmlClip(pack, start, dur, tk, step, () => speakTTS(t, o, tk, finish));
+          return;
+        }
+        try {
+          const src = AC.createBufferSource();
+          const g = AC.createGain();
+          src.buffer = buf;
+          g.gain.value = 1;
+          src.connect(g);
+          g.connect(VG);
+          voiceNow = { src, gain: g };
+          src.onended = () => {
+            if (tk === voiceTk) step();
+          };
+          src.start(0, start, dur);
+        } catch (e) {
+          speakTTS(t, o, tk, finish);
+        }
+      });
+    };
+    step();
+  }
+
+  function speak(t, o) {
+    if (!SV.voice) return;
+    o = o || {};
+    const text = String(t || '').trim();
+    if (!text) return;
+    const who = o.who || 'zunda';
+    const items = resolveVoice(text, who);
+    if (o.cut !== false) {
+      hush();
+      playVoiceItem(text, o, items);
+      return;
+    }
+    if (voiceNow) {
+      if (voiceQ.length >= 2) voiceQ.shift();
+      voiceQ.push({ t: text, o, items });
+      return;
+    }
+    playVoiceItem(text, o, items);
+  }
+
+  function hush() {
+    voiceTk++;
+    voiceQ.length = 0;
+    if (voiceNow) {
+      try {
+        if (voiceNow.src && AC) {
+          voiceNow.gain.gain.setTargetAtTime(0, AC.currentTime, 0.015);
+          voiceNow.src.stop(AC.currentTime + 0.08);
+        }
+        if (voiceNow.timer) clearTimeout(voiceNow.timer);
+        if (voiceNow.audio) voiceNow.audio.pause();
+      } catch (e) {}
+      voiceNow = null;
+    }
+    if (HAS_TTS)
+      try {
+        speechSynthesis.cancel();
+      } catch (e) {}
+  }
+
+  // 従来の端末読み上げ用テキスト変換（未収録セリフのフォールバック用）
   const HAS_TTS = 'speechSynthesis' in window;
   // よみあげ用の よみかた（がめんの もじは ひらがなの まま。iPadの日本語音声で誤読・誤区切りしやすい箇所を補正）
   const YOMI_KUKU = { 2: 'に', 3: 'さん', 4: 'よん', 5: 'ご', 6: 'ろく', 7: 'なな', 8: 'はち', 9: 'きゅう' };
@@ -3024,6 +3429,11 @@ body.ctl #parade.on {
     ['はやて 300', 'はやて、300'],
     ['ラムネ 500', 'ラムネ、500'],
     ['しんじゅ 1000', '真珠、1000'],
+    ['ずんだごう', 'ずんだ号'],
+    ['ずんだもち', 'ずんだ餅'],
+    ['ずんだアロー', 'ずんだアロー'],
+    ['ずんだもん', 'ずんだもん'],
+    ['えだまめ', '枝豆'],
     ['ゆうやけ', '夕焼け'],
     ['ゆうがた', '夕方'],
     ['じゅうでん', '充電'],
@@ -3198,28 +3608,6 @@ body.ctl #parade.on {
       .replace(/^、+|、+$/g, '')
       .trim();
     return s;
-  }
-  function speak(t, o) {
-    if (!SV.voice || !HAS_TTS) return;
-    o = o || {};
-    try {
-      if (!JV) pickVoice();
-      const s = yomi(t);
-      if (!s) return;
-      if (o.cut !== false) speechSynthesis.cancel();
-      const u = new SpeechSynthesisUtterance(s);
-      u.lang = 'ja-JP';
-      if (JV) u.voice = JV;
-      u.rate = o.rate || 1.0;
-      u.pitch = clamp(o.pitch || 1.08, 0.85, 1.35);
-      speechSynthesis.speak(u);
-    } catch (e) {}
-  }
-  function hush() {
-    if (HAS_TTS)
-      try {
-        speechSynthesis.cancel();
-      } catch (e) {}
   }
 
   /* ============ 3D の じゅんび ============ */
@@ -4375,7 +4763,7 @@ body.ctl #parade.on {
     'いってらっしゃい！',
     'がんばってね〜！'
   ];
-  function roomGreet(p, room, line, pitch, seated) {
+  function roomGreet(p, room, line, pitch, seated, who) {
     addGreet({
       who: p,
       keep: true,
@@ -4385,7 +4773,7 @@ body.ctl #parade.on {
         greetPts(d, p.g.position.clone().setY(1.3));
         p.play(seated ? 'sitwave' : 'bow');
         bubble(p, line, 1.8);
-        speak(line, { pitch });
+        speak(line, { pitch, who: who || 'kid' });
         room.greeted++;
         if (room.greeted === room.members)
           after(0.5, () => {
@@ -4756,7 +5144,7 @@ body.ctl #parade.on {
                 if (q.n === 3) {
                   friends.forEach(f => f.p.play('cheer'));
                   win();
-                } else speak(line, { pitch: 1.4 });
+                } else speak(line, { pitch: 1.4, who: 'kid' });
               }
             });
             return item;
@@ -5112,7 +5500,8 @@ body.ctl #parade.on {
           cr,
           pick([ROOM_LINES[k], 'ポストまで たんけんだね！', 'きょうは どんな てがみかな？', '7くみに でんしゃが いるよ！']),
           1.45,
-          true
+          true,
+          'kid'
         );
       } else if (k < 10) addStar(d.x, 0.98, d.z + 0.22, true);
     });
@@ -5122,7 +5511,7 @@ body.ctl #parade.on {
     peopleFrom(tc);
     tc.setYaw(Math.atan2(-5.75 + 8.3, -4.5 - 0.25));
     cr.members++;
-    roomGreet(tc, cr, 'こんにちは。てがみがかり、\nごくろうさま', 1.05, false);
+    roomGreet(tc, cr, 'こんにちは。てがみがかり、\nごくろうさま', 1.05, false, 'teacher');
     SCRIB.forEach(sc => {
       sc.done = false;
       sc.t = 0;
@@ -5143,7 +5532,7 @@ body.ctl #parade.on {
         p.setYaw(st.yaw);
         p.play('sit');
         sr.members++;
-        roomGreet(p, sr, pick(['おつかれさま、けんちゃん', 'こんにちは。えらいね', 'いつも ありがとう！', 'あら、てがみがかりさん']), 1, true);
+        roomGreet(p, sr, pick(['おつかれさま、けんちゃん', 'こんにちは。えらいね', 'いつも ありがとう！', 'あら、てがみがかりさん']), 1, true, 'teacher');
         if (!asker) asker = p;
       } else addStar(st.x, 1, st.yaw ? -162.35 : -164.9, true);
     });
@@ -5193,7 +5582,7 @@ body.ctl #parade.on {
             ex.scale.set(0.4, 0.4, 0.4);
             scene.add(ex);
             bubble(asker, 'けんちゃん、コピーきの\nプリントを とってきて くれる？', 2.8);
-            speak('けんちゃん、コピーきの プリントを とってきて くれる？', { pitch: 1 });
+            speak('けんちゃん、コピーきの プリントを とってきて くれる？', { pitch: 1, who: 'teacher' });
             hint('otetsudai');
           }
         }
@@ -5223,7 +5612,7 @@ body.ctl #parade.on {
           SFX.good();
           asker.play('sitwave');
           bubble(asker, 'ありがとう！ たすかったよ', 2);
-          speak('ありがとう！ たすかったよ', { pitch: 1 });
+          speak('ありがとう！ たすかったよ', { pitch: 1, who: 'teacher' });
         }
       },
       dispose() {
@@ -5346,6 +5735,7 @@ body.ctl #parade.on {
     kidN: { kid: 1, hair: 0x20140e, style: 'bob', shirt: 0xff9f68, skirt: 0x577590, glasses: 1 },
     kyushoku: { kid: 1, hair: 0x2b1d14, style: 'bob', shirt: 0xffffff, pants: 0xf2f4f7, cap: 0xffffff },
     senpai: { kid: 1, hair: 0x2a1a10, style: 'short', shirt: 0x4f8fe8, pants: 0x2d3e6e, glasses: 1, armband: 1 },
+    zundamon: { kid: 1, zunda: 1, hair: 0x7fd957, style: 'zunda', shirt: 0xfffdf2, pants: 0x3b8c2e },
     tA: { hair: 0x4a3020, style: 'bun', shirt: 0xe07a5f, skirt: 0x3d405b },
     tB: { hair: 0x222222, style: 'short', shirt: 0x6c8ebf, pants: 0x3a3a3a, glasses: 1 },
     tD: { hair: 0x6a6a6a, style: 'short', shirt: 0x8d6e63, pants: 0x4a4a4a, glasses: 1 },
@@ -5398,7 +5788,15 @@ body.ctl #parade.on {
       B.box(tW / 2 + 0.004, ty, 0, 0.01, tH, 0.05, 0xffffff, 0);
       B.box(-tW / 2 - 0.004, ty, 0, 0.01, tH, 0.05, 0xffffff, 0);
     }
-    if (k) B.box(-0.07, ty + 0.08, tD / 2 + 0.005, 0.09, 0.06, 0.01, 0xffffff, 0);
+    if (o.zunda) {
+      // ずんだもん風の黄緑オーバーオール・ちょうネクタイ・白えり
+      B.box(0, ty - 0.05, tD / 2 + 0.006, tW * 0.86, tH * 0.68, 0.012, 0x8be456, 0);
+      B.box(0, ty - 0.05, -tD / 2 - 0.006, tW * 0.86, tH * 0.68, 0.012, 0x8be456, 0);
+      [-0.08, 0.08].forEach(sx => B.box(sx, ty + 0.1, tD / 2 + 0.008, 0.045, tH * 0.42, 0.01, 0x5ab836, 0));
+      B.box(0, ty + 0.12, tD / 2 + 0.014, 0.11, 0.055, 0.014, 0x3b8c2e, 0);
+      B.box(0, ty + 0.12, tD / 2 + 0.018, 0.04, 0.04, 0.014, 0xffe066, 0);
+    }
+    if (k && !o.zunda) B.box(-0.07, ty + 0.08, tD / 2 + 0.005, 0.09, 0.06, 0.01, 0xffffff, 0);
     B.box(0, hy, 0, hS, hS, hS, SKIN);
     if (o.glasses) {
       [-1, 1].forEach(s => {
@@ -5435,6 +5833,12 @@ body.ctl #parade.on {
         B.box(0.06, top + 0.1, -0.04, 0.08, 0.07, 0.08, hr);
         B.box(0, top + 0.08, 0.08, 0.07, 0.05, 0.07, hr);
       }
+      if (o.style === 'zunda') {
+        // ずんだもんのふんわり前髪＆もみあげ
+        B.box(-0.11, top - 0.05, fz + 0.018, 0.09, 0.09, 0.03, hr);
+        B.box(0.11, top - 0.05, fz + 0.018, 0.09, 0.09, 0.03, hr);
+        B.box(0, top + 0.055, 0, hS + 0.02, 0.04, hS + 0.02, 0x9be564);
+      }
     }
     const A = new GB();
     A.box(0, -aL * 0.35, 0, aW, aL * 0.7, aW, o.shirt);
@@ -5447,11 +5851,32 @@ body.ctl #parade.on {
     Lg.box(0, -legH + 0.09, -0.03, legW + 0.025, 0.03, legD, 0x7ab8ff, 0);
     return { body: B.geo(), arm: A.geo(), leg: Lg.geo(), d: { legH, legW, tH, tW, aW }, h: legH + tH + hS, kid: !!k };
   }
+  // ずんだもんのぴょこぴょこ動く枝豆みみ
+  const ZUNDA_EAR_GEO = (() => {
+    const g = new GB();
+    g.box(0, 0.03, 0, 0.06, 0.06, 0.06, 0x4aa331);
+    g.box(0, 0.11, 0, 0.095, 0.1, 0.085, 0x9be564);
+    g.box(0, 0.21, 0, 0.105, 0.1, 0.09, 0x8be050);
+    g.box(0, 0.3, 0, 0.085, 0.09, 0.08, 0xa8f073);
+    g.box(0, 0.36, 0, 0.05, 0.05, 0.05, 0x5ab836);
+    return g.geo();
+  })();
   const PEOPLE = [];
   function spawnPerson(type) {
     const c = PGEO[type] || (PGEO[type] = personGeos(PTYPES[type]));
     const g = new THREE.Group();
     g.add(new THREE.Mesh(c.body, MAT));
+    let earL = null,
+      earR = null;
+    if (PTYPES[type] && PTYPES[type].zunda) {
+      earL = new THREE.Mesh(ZUNDA_EAR_GEO, MAT);
+      earR = new THREE.Mesh(ZUNDA_EAR_GEO, MAT);
+      earL.position.set(0.11, c.h + 0.02, 0);
+      earR.position.set(-0.11, c.h + 0.02, 0);
+      earL.rotation.z = -0.24;
+      earR.rotation.z = 0.24;
+      g.add(earL, earR);
+    }
     const aL = new THREE.Mesh(c.arm, MAT),
       aR = new THREE.Mesh(c.arm, MAT),
       lL = new THREE.Mesh(c.leg, MAT),
@@ -5475,7 +5900,7 @@ body.ctl #parade.on {
       aR,
       lL,
       lR,
-      h: c.h,
+      h: PTYPES[type] && PTYPES[type].zunda ? c.h + 0.25 : c.h,
       legH: c.d.legH,
       seat: c.kid ? 0.34 : 0.47,
       anim: 'idle',
@@ -5558,6 +5983,11 @@ body.ctl #parade.on {
         }
         pos.y = lift;
         g.rotation.x = tilt;
+        if (earL && earR) {
+          const wig = Math.sin(this.ph * 1.4 + this.at * (this.anim === 'cheer' ? 14 : 4)) * (this.anim === 'cheer' ? 0.28 : 0.1);
+          earL.rotation.z = -0.24 - wig;
+          earR.rotation.z = 0.24 + wig;
+        }
       },
       remove() {
         scene.remove(g);
@@ -5751,7 +6181,107 @@ body.ctl #parade.on {
     return g.geo();
   })();
   const STEAM_MAT = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.65, depthWrite: false });
-  const KYUSHOKU_MENUS = ['カレーライス', 'あげパン', 'ハンバーグ', 'しょうゆラーメン', 'オムライス', 'からあげ', 'ミートソース', 'フルーツポンチ'];
+  const KYUSHOKU_MENUS = [
+    'カレーライス',
+    'あげパン',
+    'ハンバーグ',
+    'しょうゆラーメン',
+    'オムライス',
+    'からあげ',
+    'ミートソース',
+    'フルーツポンチ',
+    'ずんだもち',
+    'ずんだシェイク'
+  ];
+  // ずんだもんギミック用3Dこもの（えだまめ・ずんだ屋台・ずんだもち・ずんだアロー＆的）
+  const EDAMAME_GEO = (() => {
+    const g = new GB();
+    g.box(-0.11, 0.01, 0, 0.11, 0.11, 0.09, 0x8be456);
+    g.box(0, 0.03, 0, 0.13, 0.13, 0.11, 0x9ef066);
+    g.box(0.11, 0.01, 0, 0.11, 0.11, 0.09, 0x8be456);
+    g.box(-0.18, 0.03, 0, 0.06, 0.05, 0.05, 0x4ca835);
+    g.box(0.18, 0.04, 0, 0.07, 0.04, 0.04, 0x4ca835);
+    g.box(0, 0.1, 0, 0.26, 0.02, 0.03, 0xc8f99a, 0);
+    return g.geo();
+  })();
+  const ZUNDA_TABLE_GEO = (() => {
+    const g = new GB();
+    // 木のテーブル＋ずんだグリーンのクロス
+    g.box(0, 0.68, 0, 0.72, 0.07, 1.06, 0x6ec946);
+    g.box(0, 0.54, 0, 0.74, 0.24, 1.08, 0x8be456);
+    g.box(0, 0.42, 0, 0.75, 0.05, 1.09, 0xfff8dc, 0);
+    [
+      [-0.3, -0.45],
+      [0.3, -0.45],
+      [-0.3, 0.45],
+      [0.3, 0.45]
+    ].forEach(([x, z]) => g.box(x, 0.34, z, 0.07, 0.68, 0.07, 0x9a6938));
+    // すり鉢（うす）
+    g.box(0, 0.82, 0.16, 0.3, 0.22, 0.3, 0xb8763e);
+    g.box(0, 0.94, 0.16, 0.34, 0.04, 0.34, 0x9a5c2c);
+    g.box(0, 0.93, 0.16, 0.24, 0.03, 0.24, 0x8be456, 0);
+    // 木のお皿
+    g.box(0, 0.73, -0.26, 0.34, 0.03, 0.34, 0xfffaf0);
+    // 看板の柱
+    g.box(0.28, 1.12, -0.46, 0.05, 0.86, 0.05, 0x8a5a2c);
+    g.box(0.28, 1.12, 0.46, 0.05, 0.86, 0.05, 0x8a5a2c);
+    g.box(0.28, 1.48, 0, 0.06, 0.28, 1.02, 0x3b8c2e);
+    return g.geo();
+  })();
+  const ZUNDA_SIGN_MAT = new THREE.MeshBasicMaterial({
+    map: texCanvas(256, 72, g => {
+      g.fillStyle = '#3b8c2e';
+      g.fillRect(0, 0, 256, 72);
+      g.strokeStyle = '#d9ff9c';
+      g.lineWidth = 5;
+      g.strokeRect(4, 4, 248, 64);
+      g.fillStyle = '#fffdf5';
+      g.font = `900 32px ${FONT}`;
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      g.fillText('ずんだもち', 128, 38);
+    })
+  });
+  const ZUNDA_PESTLE_GEO = (() => {
+    const g = new GB();
+    g.box(0, 0.14, 0, 0.055, 0.32, 0.055, 0xd8a868);
+    g.box(0, 0.02, 0, 0.09, 0.09, 0.09, 0x9be564);
+    return g.geo();
+  })();
+  const ZUNDA_MOCHI_GEO = (() => {
+    const g = new GB();
+    [
+      [-0.08, -0.05],
+      [0.08, -0.05],
+      [0, 0.07]
+    ].forEach(([x, z]) => {
+      g.box(x, 0.05, z, 0.12, 0.08, 0.12, 0xffffff);
+      g.box(x, 0.095, z, 0.11, 0.05, 0.11, 0x8be456);
+      g.box(x + 0.015, 0.12, z, 0.05, 0.02, 0.05, 0xbef88c, 0);
+    });
+    return g.geo();
+  })();
+  const ZUNDA_TARGET_GEO = (() => {
+    const g = new GB();
+    g.box(0, 0, 0, 0.78, 0.78, 0.1, 0x3b8c2e);
+    g.box(0, 0, 0, 0.58, 0.58, 0.13, 0xfffaf0, 0);
+    g.box(0, 0, 0, 0.38, 0.38, 0.16, 0x8be456, 0);
+    g.box(0, 0, 0, 0.18, 0.18, 0.19, 0xffe066, 0);
+    // 上に枝豆のちょんまげ飾り
+    g.box(-0.1, 0.46, 0, 0.12, 0.14, 0.1, 0x9ef066);
+    g.box(0.1, 0.46, 0, 0.12, 0.14, 0.1, 0x9ef066);
+    return g.geo();
+  })();
+  const ZUNDA_ARROW_GEO = (() => {
+    const g = new GB();
+    g.box(0, 0, 0, 0.05, 0.05, 0.75, 0x9ef066, 0);
+    g.box(0, 0, 0.42, 0.14, 0.14, 0.16, 0xffe066, 0);
+    g.box(0, 0, 0.52, 0.07, 0.07, 0.1, 0xffffff, 0);
+    g.box(0.08, 0, -0.34, 0.14, 0.03, 0.16, 0x4ca835, 0);
+    g.box(-0.08, 0, -0.34, 0.14, 0.03, 0.16, 0x4ca835, 0);
+    g.box(0, 0.08, -0.34, 0.03, 0.14, 0.16, 0x4ca835, 0);
+    return g.geo();
+  })();
   const RAINBOW_GEO = (() => {
     const g = new GB(),
       cols = [0xff595e, 0xff924c, 0xffca3a, 0x8ac926, 0x1982c4, 0x4267ac, 0x6a4c93];
@@ -6043,7 +6573,9 @@ body.ctl #parade.on {
       senpai: null,
       special: null,
       eye: null,
-      canGreet: false
+      canGreet: false,
+      edamame: { got: 0, n: 3, done: false },
+      zundaPower: 0
     };
   }
 
@@ -6218,7 +6750,7 @@ body.ctl #parade.on {
       b.appendChild(e);
     });
     $('cho').classList.add('on');
-    speak(text, { pitch: pitch || 1.2 });
+    speak(text, { pitch: pitch || 1.2, who: who === SPN ? 'senpai' : 'zunda' });
   }
   function pickChoice(i) {
     if (!CHO.on) return;
@@ -6267,7 +6799,7 @@ body.ctl #parade.on {
       $('dStk').classList.add('on');
     }
     if (l.fn) l.fn();
-    speak(l.text, { pitch: l.pitch || (l.who === TN ? 1.15 : 1.3) });
+    speak(l.text, { pitch: l.pitch || (l.who === TN ? 1.15 : 1.3), who: l.vwho || (l.who === TN ? 'teacher' : l.who === SPN ? 'senpai' : 'zunda') });
     DLG.lock = performance.now() + 350;
   }
   function closeDialog() {
@@ -6311,7 +6843,11 @@ body.ctl #parade.on {
     balloon: 1,
     piano: 1,
     clock: 1,
-    chest: 1
+    chest: 1,
+    edamame: 1,
+    zundamochi: 1,
+    zundaArrow: 1,
+    zundaLunch: 1
   };
   function addScore(cat, p, pos, label) {
     const c = R.cat[cat] || (R.cat[cat] = { n: 0, p: 0 });
@@ -6385,7 +6921,7 @@ body.ctl #parade.on {
   }
   function jump() {
     if (state !== 'play' || paused || P.lock || P.stun > 0 || !P.ground) return;
-    P.vy = 4.6;
+    P.vy = R && R.zundaPower > 0 ? 5.6 : 4.6;
     P.ground = false;
     SFX.jump();
   }
@@ -6404,9 +6940,9 @@ body.ctl #parade.on {
   const inHall = () => areaOf(P.x, P.z) === 'c';
   const distTo = p => Math.hypot(P.x - p.g.position.x, P.z - p.g.position.z);
   const headPos = p => p.g.position.clone().setY(p.h + 0.15);
-  const talk = (p, text, pitch, dur) => {
+  const talk = (p, text, pitch, dur, who) => {
     bubble(p, text, dur || 1.8);
-    speak(text, { pitch });
+    speak(text, { pitch, who: who || 'zunda' });
   };
 
   // おなじ かおの 人が ならばないように、くじびきの ふくろから 1人ずつ だす
@@ -6574,7 +7110,7 @@ body.ctl #parade.on {
         greetPts(d, headPos(p));
         SFX.clap();
         p.play('hi5');
-        talk(p, evening() ? 'おかえり！ てがみ すごい！\nハイタッチ！' : 'いえーい！ ハイタッチ！', 1.5);
+        talk(p, evening() ? 'おかえり！ てがみ すごい！\nハイタッチ！' : 'いえーい！ ハイタッチ！', 1.5, 1.8, 'kid');
       },
       update(dt, d) {
         if (d < 14) hint('friend');
@@ -6604,7 +7140,7 @@ body.ctl #parade.on {
       greet(d) {
         greetPts(d, headPos(p));
         p.play('bow');
-        talk(p, evening() ? 'おかえりなさい。\nきを つけて はこんでね' : 'こんにちは。えらいね', 1);
+        talk(p, evening() ? 'おかえりなさい。\nきを つけて はこんでね' : 'こんにちは。えらいね', 1, 1.8, 'teacher');
       },
       onReturn() {
         on = false;
@@ -6655,7 +7191,7 @@ body.ctl #parade.on {
           if (miss('scold', 1.4, 'はーい…')) {
             SFX.scold();
             p.play('point');
-            talk(p, 'ろうかは はしらない！', 0.95);
+            talk(p, 'ろうかは はしらない！', 0.95, 1.8, 'teacher_angry');
           }
         }
       }
@@ -6672,7 +7208,7 @@ body.ctl #parade.on {
         if (d >= 0.9 && d <= 2.3) addScore('just', 2, null, 'ちょうどいい！');
         SFX.good();
         p.play('bow');
-        talk(p, evening() ? 'おお、てがみだね。\nだいじに とどけて おくれ' : 'こんにちは。りっぱな\nてがみがかりさんだね', 0.8, 2.4);
+        talk(p, evening() ? 'おお、てがみだね。\nだいじに とどけて おくれ' : 'こんにちは。りっぱな\nてがみがかりさんだね', 0.8, 2.4, 'kocho');
       },
       update(dt, d) {
         cd -= dt;
@@ -6684,7 +7220,7 @@ body.ctl #parade.on {
           cd = 4;
           if (miss('kocho', 1, 'あっ…')) {
             SFX.scold();
-            talk(p, 'こらこら、\nろうかは あるこうね', 0.8, 2);
+            talk(p, 'こらこら、\nろうかは あるこうね', 0.8, 2, 'kocho');
           }
         }
       }
@@ -6710,7 +7246,7 @@ body.ctl #parade.on {
       greet(d) {
         greetPts(d, headPos(p));
         p.play('hi5');
-        talk(p, evening() ? 'おかえり〜！' : o.line, 1.5);
+        talk(p, evening() ? 'おかえり〜！' : o.line, 1.5, 1.8, 'kid');
       },
       onReturn() {
         ready = Math.random() < 0.5;
@@ -6930,7 +7466,7 @@ body.ctl #parade.on {
       greet(d) {
         greetPts(d, headPos(p));
         p.play('bow');
-        talk(p, evening() ? 'ゆうがたまで ごくろうさま' : 'こんにちは。\nだいしゃに きを つけてね', 1);
+        talk(p, evening() ? 'ゆうがたまで ごくろうさま' : 'こんにちは。\nだいしゃに きを つけてね', 1, 1.8, 'teacher');
       },
       onReturn() {
         ready = Math.random() < 0.5;
@@ -6944,7 +7480,7 @@ body.ctl #parade.on {
           ready = false;
           t = 0;
           hint('cart');
-          talk(p, 'だいしゃ とおりまーす！', 1.05, 1.5);
+          talk(p, 'だいしゃ とおりまーす！', 1.05, 1.5, 'teacher');
           p.play('wave');
         }
         if (t >= 0) {
@@ -6981,7 +7517,7 @@ body.ctl #parade.on {
       st = 1;
       hint('papers');
       p.play('idle');
-      talk(p, 'あっ！ しりょうが…！', 1.15, 1.6);
+      talk(p, 'あっ！ しりょうが…！', 1.15, 1.6, 'teacher');
       SFX.fly();
       const side = Math.sign(P.z - dz) || 1,
         sx = p.g.position.x,
@@ -7016,11 +7552,11 @@ body.ctl #parade.on {
         }
       if (got === papers.length) {
         addScore('paperAll', 5, null, 'ぜんぶ ひろった！');
-        talk(p, 'ぜんぶ ひろってくれて\nありがとう！', 1.15, 2.2);
+        talk(p, 'ぜんぶ ひろってくれて\nありがとう！', 1.15, 2.2, 'teacher');
         SFX.good();
         charge(c);
       } else if (got > 0) {
-        talk(p, 'ひろってくれて ありがとうね', 1.15);
+        talk(p, 'ひろってくれて ありがとうね', 1.15, 1.8, 'teacher');
         charge(c);
       }
       p.play('bow');
@@ -7032,7 +7568,7 @@ body.ctl #parade.on {
       greet(d) {
         greetPts(d, headPos(p));
         p.play('bow');
-        talk(p, evening() ? 'きょうは しりょう、\nもう おとさないわ' : 'こんにちは、けんちゃん', 1.15);
+        talk(p, evening() ? 'きょうは しりょう、\nもう おとさないわ' : 'こんにちは、けんちゃん', 1.15, 1.8, 'teacher');
       },
       onReturn() {
         st = 2;
@@ -7121,12 +7657,12 @@ body.ctl #parade.on {
       greet(d) {
         greetPts(d, headPos(giver));
         giver.play('bow');
-        if (R.errand || evening()) talk(giver, evening() ? 'おかえり！\nおつかれさま' : 'こんにちは。よろしくね', 1);
+        if (R.errand || evening()) talk(giver, evening() ? 'おかえり！\nおつかれさま' : 'こんにちは。よろしくね', 1, 1.8, 'teacher');
       },
       update(dt, d) {
         if (R.phase === 'go' && !R.errand && d < 5 && aheadOf(giver.g.position.z) > -1 && inHall()) {
           giver.play('wave');
-          talk(giver, `けんちゃん、この おてがみを\n${room.name}に とどけて くれる？`, 1, 3);
+          talk(giver, `けんちゃん、この おてがみを\n${room.name}に とどけて くれる？`, 1, 3, 'teacher');
           hint('otsukai');
           SFX.pick();
           startErrand(taker, room.name);
@@ -7137,7 +7673,7 @@ body.ctl #parade.on {
       greet(d) {
         greetPts(d, headPos(taker));
         taker.play('bow');
-        talk(taker, evening() ? 'おかえり、けんちゃん' : 'こんにちは！', 1);
+        talk(taker, evening() ? 'おかえり、けんちゃん' : 'こんにちは！', 1, 1.8, 'teacher');
       },
       update(dt, d) {
         const e = R.errand;
@@ -7146,7 +7682,7 @@ body.ctl #parade.on {
         addScore('otsukai', 10, headPos(taker), 'おつかい');
         SFX.good();
         taker.play('bow');
-        talk(taker, 'わあ、ありがとう！\nたすかったよ', 1, 2);
+        talk(taker, 'わあ、ありがとう！\nたすかったよ', 1, 2, 'teacher');
         charge(c);
       }
     });
@@ -7199,7 +7735,7 @@ body.ctl #parade.on {
         addScore('boo', 5, headPos(p), 'みつけた！');
         SFX.clap();
         p.play('hi5');
-        talk(p, evening() ? 'また みつかった〜！' : 'えへへ、みつかった〜', 1.5, 1.6);
+        talk(p, evening() ? 'また みつかった〜！' : 'えへへ、みつかった〜', 1.5, 1.6, 'kid');
       },
       onReturn() {
         found = giggled = false;
@@ -7261,7 +7797,9 @@ body.ctl #parade.on {
                 'ラッキーな ドア、みつけた？',
                 'すずを ならすと いいこと あるよ！'
               ]),
-          1.45
+          1.45,
+          1.8,
+          'kid'
         );
       },
       update(dt, d) {
@@ -7319,7 +7857,18 @@ body.ctl #parade.on {
         SFX.good();
         p.play('wave');
         confetti(new V3(x, 1.35, z), 24);
-        talk(p, evening() ? menu + '、\nおいしかったね！' : 'いい におい！\nきょうの きゅうしょくは\n' + menu + ' だよ！', 1.3, 2.6);
+        talk(p, evening() ? menu + '、\nおいしかったね！' : 'いい におい！\nきょうの きゅうしょくは\n' + menu + ' だよ！', 1.3, 2.6, 'kid');
+        if (!evening() && (menu === 'ずんだもち' || menu === 'ずんだシェイク')) {
+          after(2.2, () => {
+            if (!R || R.phase === 'end') return;
+            addScore('zundaLunch', 5, headPos(p), 'ずんだ きゅうしょく！');
+            SFX.zundaPower();
+            confetti(new V3(x, 1.45, z), 40);
+            bigText('ずんだ きゅうしょく！ +5', 'gold', 1.5);
+            kenSay('ずんだもん、おおよろこび！');
+            speak('えっ！ きょうの きゅうしょく ずんだ なのだ！？ ぼくも たべたいのだ！', { who: 'zunda', cut: false });
+          });
+        }
       },
       update(dt, d) {
         t += dt;
@@ -7348,9 +7897,151 @@ body.ctl #parade.on {
       greet(d) {
         greetPts(d, headPos(p));
         p.play('bow');
-        talk(p, evening() ? 'きを つけて かえってね！' : 'おつかれさま！\nポストを みて みてね', 1.15);
+        talk(p, evening() ? 'きを つけて かえってね！' : 'おつかれさま！\nポストを みて みてね', 1.15, 1.8, 'teacher');
       }
     });
+  }
+
+  /* ずんだもん（ろうかの ずんだもち コーナー＆えだまめ あつめ） */
+  function castZundamon(z) {
+    const x = HW - 0.72,
+      p = standAt('zundamon', x, z + 1.02, 0);
+    p.solid = true;
+    const stall = new THREE.Group();
+    stall.position.set(x, 0, z);
+    stall.add(new THREE.Mesh(ZUNDA_TABLE_GEO, MAT));
+    const sign = new THREE.Mesh(new THREE.PlaneGeometry(0.92, 0.24), ZUNDA_SIGN_MAT);
+    sign.position.set(0.245, 1.48, 0);
+    sign.rotation.y = -Math.PI / 2;
+    stall.add(sign);
+    const pestle = new THREE.Mesh(ZUNDA_PESTLE_GEO, MAT);
+    pestle.position.set(0, 0.96, 0.16);
+    stall.add(pestle);
+    const mochi = new THREE.Mesh(ZUNDA_MOCHI_GEO, MAT);
+    mochi.position.set(0, 0.75, -0.26);
+    mochi.visible = false;
+    stall.add(mochi);
+    scene.add(stall);
+    const sol = { x, z, r: 0.44, h: 1.1, keep: true };
+    SOLIDS.push(sol);
+    // ろうかの 3か所に ぷりぷり えだまめ を配置（ずんだもんより手前と周辺）
+    const edaZs = [clamp(z + 26, ZEND + 18, START_Z - 9), clamp(z + 12, ZEND + 15, START_Z - 7), clamp(z - 12, ZEND + 12, START_Z - 7)];
+    const edas = edaZs.map((ez, i) => {
+      const ex = i === 1 ? -0.85 : i === 2 ? 0.8 : 0.25;
+      const ey = i === 1 ? 1.15 : 0.78;
+      const g = new THREE.Group();
+      const m = new THREE.Mesh(EDAMAME_GEO, MAT);
+      m.scale.setScalar(1.35);
+      g.add(m);
+      const ring = new THREE.Mesh(SHADOW_GEO, RING_MAT);
+      ring.position.y = 0.02;
+      g.add(ring);
+      g.position.set(ex, 0, ez);
+      scene.add(g);
+      return { g, m, ring, x: ex, y: ey, z: ez, got: false, ph: i * 1.7, hinted: false };
+    });
+    const edaLines = [
+      'えだまめ、ひとつめなのだ！',
+      'えだまめ、ふたつめなのだ！ あと ひとつなのだ！',
+      'えだまめ ぜんぶ あつまったのだ！ ずんだもんに とどけるのだ！'
+    ];
+    let t = 0,
+      poundT = 0,
+      asked = false,
+      castRef = null;
+    const craftMochi = () => {
+      R.edamame.done = true;
+      poundT = 2.0;
+      SV.zunda = (SV.zunda || 0) + 1;
+      const gotNewSticker = !SV.stk.zundamochi;
+      if (gotNewSticker) SV.stk.zundamochi = 1;
+      persist();
+      addScore('zundamochi', 15, headPos(p), 'ずんだもち！');
+      SFX.zundaPower();
+      p.play('cheer');
+      confetti(new V3(x, 1.35, z), 90);
+      mochi.visible = true;
+      mochi.scale.setScalar(0.1);
+      tween(0.65, k => mochi.scale.setScalar(0.1 + 0.9 * k));
+      R.zundaPower = 12;
+      bigText(gotNewSticker ? 'ずんだもち＆シール ゲット！' : 'できたて ずんだもち！', 'gold', 1.9);
+      kenSay('ずんだパワー はつどう！');
+      talk(p, 'わーい！ できたて ずんだもち なのだ！\nずんだパワーを あげるのだ！', 1.25, 3.0, 'zunda_ama');
+      if (R.senpai)
+        after(2.8, () => {
+          if (R && R.senpai && !DLG.on && !CHO.on) R.senpai.say('うわあ、おいしそう！\nずんだパワー すごいね！', 2.2);
+        });
+    };
+    castRef = joinCast(p, {
+      wave: true,
+      greet(d) {
+        if (R.edamame.got >= 3 && !R.edamame.done) {
+          craftMochi();
+          return;
+        }
+        greetPts(d, headPos(p));
+        if (R.edamame.done) {
+          SFX.clap();
+          p.play('hi5');
+          talk(
+            p,
+            evening() ? 'ゆうやけも きれいなのだ！\nてがみ、きを つけて とどけるのだ！' : 'ずんだパワーで げんき 100ばいなのだ！',
+            1.2,
+            2.4,
+            'zunda'
+          );
+        } else {
+          asked = true;
+          p.play('wave');
+          talk(p, 'ぼくは ずんだもんなのだ！\nえだまめを 3こ あつめて ほしいのだ！', 1.2, 2.8, 'zunda');
+          hint('zundamon');
+        }
+      },
+      onReturn() {
+        // かえりみちでも 3こそろっていれば渡せる
+      },
+      update(dt, d, c) {
+        t += dt;
+        // 3こ集まったら、すでに一度あいさつ済みでも再あいさつ可能にする
+        if (R.edamame.got >= 3 && !R.edamame.done && c.greeted) c.greeted = false;
+        if (d < 11 && !asked && !R.edamame.done && aheadOf(z) > 0 && inHall()) hint('zundamon');
+        if (poundT > 0) {
+          poundT = Math.max(0, poundT - dt);
+          pestle.position.y = 0.96 + Math.abs(Math.sin(t * 22)) * 0.22;
+          pestle.rotation.z = Math.sin(t * 22) * 0.25;
+        } else {
+          pestle.position.y = 0.96 + Math.sin(t * 3) * 0.02;
+          pestle.rotation.z = 0.2;
+        }
+        for (const e of edas) {
+          if (e.got) continue;
+          e.m.position.y = e.y + Math.sin(t * 3.2 + e.ph) * 0.09;
+          e.m.rotation.y = t * 2.2 + e.ph;
+          const sc = 0.85 + Math.sin(t * 4.5 + e.ph) * 0.14;
+          e.ring.scale.set(sc, 1, sc);
+          const distE = Math.hypot(P.x - e.x, P.z - e.z);
+          if (!e.hinted && distE < 9 && aheadOf(e.z) > 0 && inHall()) {
+            e.hinted = true;
+            hint('edamame');
+          }
+          if (distE < 0.85 && Math.abs(P.y + 0.7 - e.y) < 0.95 && inHall()) {
+            e.got = true;
+            e.g.visible = false;
+            R.edamame.got++;
+            SFX.edamame();
+            confetti(new V3(e.x, e.y, e.z), 22);
+            addScore('edamame', 3, new V3(e.x, e.y + 0.2, e.z), 'えだまめ！');
+            kenSay('えだまめ ' + R.edamame.got + '/3！');
+            speak(edaLines[Math.min(R.edamame.got - 1, 2)], { who: 'zunda' });
+          }
+        }
+      },
+      dispose() {
+        scene.remove(stall);
+        edas.forEach(e => scene.remove(e.g));
+      }
+    });
+    return castRef;
   }
   function shokuinCome(cb) {
     const p = R.shokuin,
@@ -7389,7 +8080,7 @@ body.ctl #parade.on {
         R.guide = { yub };
         p.play('bow');
         bubble(p, ask, 2.8);
-        speak(ask, { pitch: yub ? 0.9 : 1.05 });
+        speak(ask, { pitch: yub ? 0.9 : 1.05, who: 'guest' });
         after(2.4, () => {
           if (R && st === 1) kenSay('こっちだよ！ ついてきて！');
         });
@@ -7425,7 +8116,7 @@ body.ctl #parade.on {
             p.play('bow');
             const l = yub ? 'ありがとう！\nたすかったよ' : 'ありがとう。\nしっかり してるね！';
             bubble(p, l, 2);
-            speak(l, { pitch: yub ? 0.9 : 1.05 });
+            speak(l, { pitch: yub ? 0.9 : 1.05, who: 'guest' });
             after(1.8, () => {
               if (!p.g.parent) return;
               const walk = (x, z, cb) => {
@@ -7503,7 +8194,7 @@ body.ctl #parade.on {
       },
       say(t, d) {
         bubble(p, t, d || 2.2);
-        speak(t, { pitch: 1.2, cut: false });
+        speak(t, { pitch: 1.2, cut: false, who: 'senpai' });
       },
       to(x, z, yaw) {
         const x0 = p.g.position.x,
@@ -7532,7 +8223,7 @@ body.ctl #parade.on {
         SFX.clap();
         p.play('hi5');
         bubble(p, 'いえーい！', 1.4);
-        speak('いえーい！', { pitch: 1.2 });
+        speak('いえーい！', { pitch: 1.2, who: 'senpai' });
       }
     });
     after(0.7, () => {
@@ -7642,7 +8333,9 @@ body.ctl #parade.on {
     { q: '「いす」が すきな\nとりは なーんだ？', a: 'うぐいす', w: ['すずめ', 'からす'] },
     { q: 'きゅうしょくで いつも\nいっしょに のむ しろい ものは？', a: 'ぎゅうにゅう', w: ['おちゃ', 'サイダー'] },
     { q: 'せんろの うえを\nガタンゴトンと はしる のりものは？', a: 'でんしゃ', w: ['ひこうき', 'ふね'] },
-    { q: 'あめの あとに そらに でる\n7いろの はしは なーんだ？', a: 'にじ', w: ['くも', 'つき'] }
+    { q: 'あめの あとに そらに でる\n7いろの はしは なーんだ？', a: 'にじ', w: ['くも', 'つき'] },
+    { q: 'みどりの さやに はいってる、\nずんだもちの ざいりょうは なーんだ？', a: 'えだまめ', w: ['いちご', 'バナナ'] },
+    { q: 'いつも ごびに「なのだ」って つける、\nみどりの ようせいは だーれだ？', a: 'ずんだもん', w: ['かっぱ', 'うさぎ'] }
   ];
   function senpaiRiddle(sp) {
     const r = pick(RIDDLES),
@@ -8214,6 +8907,92 @@ body.ctl #parade.on {
       dispose() {
         keys.forEach(k => k.mat.dispose());
         scene.remove(grp);
+      }
+    });
+  }
+
+  /* ずんだアローの まと：ちかくで「あいさつ」か ジャンプすると 光る ずんだアロー が とびだす！ */
+  function placeZundaArrow(z) {
+    const tx = rand(-0.65, 0.65),
+      ty = 2.08;
+    const grp = new THREE.Group();
+    grp.position.set(tx, 0, z);
+    const target = new THREE.Mesh(ZUNDA_TARGET_GEO, MAT);
+    target.position.y = ty;
+    grp.add(target);
+    const ring = new THREE.Mesh(SHADOW_GEO, RING_MAT);
+    ring.position.y = 0.022;
+    grp.add(ring);
+    scene.add(grp);
+    const who = { g: new THREE.Group(), h: 0.4 };
+    who.g.position.set(tx, 1.8, z);
+    scene.add(who.g);
+    let hit = false,
+      hinted = false,
+      t = 0;
+    const shoot = () => {
+      if (hit) return;
+      hit = true;
+      SFX.zundaArrow();
+      const arrow = new THREE.Mesh(ZUNDA_ARROW_GEO, MAT);
+      const startPos = new V3(P.x - Math.sin(P.yaw) * 0.5, P.y + 1.15, P.z - Math.cos(P.yaw) * 0.5);
+      const endPos = new V3(tx, ty, z);
+      arrow.position.copy(startPos);
+      arrow.lookAt(endPos);
+      scene.add(arrow);
+      kenSay('ずんだアロー はっしゃ！');
+      speak('ずんだアロー、はっしゃなのだ！ やったのだ！', { who: 'zunda' });
+      tween(
+        0.34,
+        k => {
+          arrow.position.lerpVectors(startPos, endPos, k);
+        },
+        () => {
+          scene.remove(arrow);
+          target.visible = false;
+          ring.visible = false;
+          SFX.kira();
+          confetti(endPos, 70);
+          addScore('zundaArrow', 10, endPos, 'ずんだアロー！');
+          bigText('ずんだアロー めいちゅう！', 'kr', 1.6);
+          // まとが われると ほしが 3こ ふってくる
+          for (let i = -1; i <= 1; i++) addStar(clamp(tx + i * 0.55, -1.5, 1.5), 0.85, z + i * 0.35, false, false);
+        }
+      );
+    };
+    addGreet({
+      who,
+      keep: true,
+      repeat: true,
+      ok: () => !hit && areaOf(P.x, P.z) === 'c',
+      on: () => shoot()
+    });
+    addEnt({
+      keep: true,
+      onReturn() {
+        hit = false;
+        target.visible = true;
+        ring.visible = true;
+      },
+      update(dt) {
+        t += dt;
+        if (!hit) {
+          target.position.y = ty + Math.sin(t * 3.2) * 0.1;
+          target.rotation.y = Math.sin(t * 1.5) * 0.35;
+          const sc = 0.9 + Math.sin(t * 4.5) * 0.15;
+          ring.scale.set(sc, 1, sc);
+          const ahead = (z - P.z) * R.dir;
+          if (!hinted && ahead < 11 && ahead > -2) {
+            hinted = true;
+            hint('zundaArrow');
+          }
+          if (Math.hypot(P.x - tx, P.z - z) < 1.15 && P.y > 0.38 && inHall()) shoot();
+        }
+        return true;
+      },
+      dispose() {
+        scene.remove(grp);
+        scene.remove(who.g);
       }
     });
   }
@@ -8958,6 +9737,7 @@ body.ctl #parade.on {
       }
     }
     put(3, castKyushoku);
+    put(3.2, castZundamon, z => z < -32 && z > -132);
   }
   // ゆかや てんじょうに おく もの（かえりみちも おなじ ばしょに ある）
   function setupToys(n, { put }) {
@@ -8966,6 +9746,7 @@ body.ctl #parade.on {
     for (let i = 0; i < (souji ? 3 : n >= 2 ? 1 : 0); i++) put(1.5, z => placeBucket(z, rand(-1.3, 1.3)));
     put(4.2, placeKenkenpa);
     put(4.2, placePiano);
+    put(3.2, placeZundaArrow);
   }
   // ひろったり さわったり すると なくなる もの（いき・かえりで おきなおす）
   function setupPickups(n, go, put) {
@@ -9004,6 +9785,8 @@ body.ctl #parade.on {
     TW.length = 0;
     closeChoice();
     $('vig').classList.remove('on');
+    $('zundaGlow').classList.remove('on');
+    $('hZunda').classList.remove('on', 'pow');
     $('bTap').classList.remove('on');
     glowMat.opacity = 0;
     raysMat.opacity = 0;
@@ -9033,6 +9816,7 @@ body.ctl #parade.on {
   /* ============ 1かいの ながれ ============ */
   function startRun(target) {
     audioOn();
+    preloadVoices(['zunda_core', 'zunda_gimmick', 'zunda_hints', 'zunda_rooms', 'zunda_nums', 'senpai', 'teacher', 'school']);
     clearRun();
     R = newRun();
     paused = false;
@@ -9323,7 +10107,7 @@ body.ctl #parade.on {
     flashC(k === 'r' ? 'rainbow' : k === 'g' ? '#ffd23f' : '#ffffff');
     confetti(new V3(POST_X, 1.2, POST_Z + 0.5), k === 'r' ? 170 : k === 'g' ? 140 : 110);
     bigText(k === 'r' ? 'にじいろの てがみ！！' : k === 'g' ? 'きんの てがみ！！' : 'てがみが あった！！', 'k' + k, 2.4);
-    speak(k === 'r' ? 'にじいろの てがみ！' : k === 'g' ? 'きんの てがみ！' : 'てがみが あった！', { pitch: 1.35 });
+    speak(k === 'r' ? 'にじいろの てがみ！' : k === 'g' ? 'きんの てがみ！' : 'てがみが あった！', { pitch: 1.35, who: k === 'r' ? 'zunda_ama' : 'zunda' });
     addScore('letter', LET[k].pts, null, LET[k].name);
     after(2.2, () => {
       $('gacha').className = '';
@@ -9444,7 +10228,7 @@ body.ctl #parade.on {
     after(0.3, () => {
       SFX.cheer();
       confetti(new V3(-5.75, 1.9, -4.9), 150);
-      speak('ありがとうー！', { pitch: 1.55 });
+      speak('ありがとうー！', { pitch: 1.55, who: 'kid' });
       addScore('deliver', 20, null, 'とどけた！');
       bigText('とどけた！', 'gold', 1.8);
       hand.visible = false;
@@ -9511,7 +10295,7 @@ body.ctl #parade.on {
     after(0.6, () => {
       SFX.cheer();
       confetti(new V3(-1, 1.7, -5), 150);
-      speak('ありがとうー！', { pitch: 1.55 });
+      speak('ありがとうー！', { pitch: 1.55, who: 'kid' });
       addScore('deliver', 20, null, 'とどけた！');
       bigText('とどけた！', 'gold', 1.8);
       hand.visible = false;
@@ -9581,9 +10365,11 @@ body.ctl #parade.on {
       ix = iy = 0;
     }
     const dashIn = IN.dashBtn || IN.kdash,
-      spd = dashIn ? 5.6 : 3,
+      zPow = R && R.zundaPower > 0,
+      spd = dashIn ? (zPow ? 6.4 : 5.6) : zPow ? 4.4 : 3,
       sy = Math.sin(P.yaw),
       cy = Math.cos(P.yaw);
+    if (R && R.zundaPower > 0) R.zundaPower = Math.max(0, R.zundaPower - dt);
     const tvx = (-sy * iy + cy * ix) * spd,
       tvz = (-cy * iy - sy * ix) * spd;
     if (P.slip > 0) {
@@ -9751,6 +10537,7 @@ body.ctl #parade.on {
   /* ============ がめんの ひょうじ ============ */
   let lastBat = '',
     lastMis = '',
+    lastZun = '',
     lastPts = -1,
     lastCb = -1,
     lastCarry = '',
@@ -9814,6 +10601,23 @@ body.ctl #parade.on {
         $('hMis').classList.toggle('on', !!mt);
       }
     }
+    {
+      const zPow = R.zundaPower > 0;
+      const zt = zPow
+        ? `⚡ ずんだパワー ${Math.ceil(R.zundaPower)}びょう`
+        : R.edamame && !R.edamame.done && R.edamame.got > 0
+          ? R.edamame.got >= 3
+            ? '🫛 ずんだもんへ！ 3/3'
+            : `🫛 えだまめ ${R.edamame.got}/3`
+          : '';
+      if (zt !== lastZun) {
+        lastZun = zt;
+        $('hZunda').textContent = zt;
+        $('hZunda').classList.toggle('on', !!zt);
+        $('hZunda').classList.toggle('pow', zPow);
+      }
+      $('zundaGlow').classList.toggle('on', zPow);
+    }
     const f = clamp((START_Z - P.z) / (START_Z - POST_Z), 0, 1);
     $('pDot').style.left = f * 100 + '%';
     const eye = R.eye ? (R.eye.s === 'look' ? 'look|👀 ' + R.eye.who + 'が みてる！' : 'away|🙈 よそみちゅう！ いまだ！') : '';
@@ -9860,6 +10664,10 @@ body.ctl #parade.on {
     ['pianoAll', 'ピアノ めいじん'],
     ['clock', 'はとどけい'],
     ['chest', 'ひみつの たからばこ'],
+    ['edamame', 'ぷりぷり えだまめ'],
+    ['zundamochi', 'できたて ずんだもち'],
+    ['zundaArrow', 'ずんだアロー'],
+    ['zundaLunch', 'ずんだ きゅうしょく'],
     ['shabon', 'しゃぼんだま'],
     ['shabonAll', 'しゃぼんだま ぜんぶ'],
     ...CLUBS.map(r => ['club_' + r.id, r.name + '・' + CLUB_INFO[r.id][1]]),
@@ -9907,6 +10715,7 @@ body.ctl #parade.on {
   function showResult(n, kind, newBest) {
     state = 'result';
     document.body.classList.remove('play');
+    $('zundaGlow').classList.remove('on');
     setControls(false);
     hideToast();
     tripReport(n, newBest);
@@ -9975,7 +10784,8 @@ body.ctl #parade.on {
     ['うちゅうごう', 0x57408f, 0x83edff, 'ふなばしに もどる', () => SV.tickets, 120],
     ['エースごう', 0x34434c, 0xfa5443, 'きろくを こえる', () => SV.wins, 10],
     ['たんけんごう', 0xfffcdb, 0x4ab977, 'きっぷの へや クリア', () => SV.visits, 20],
-    ['しんじゅ 1000', 0xe1d1ff, 0x884aa8, 'あそんだ かいすう', () => SV.plays, 1000]
+    ['しんじゅ 1000', 0xe1d1ff, 0x884aa8, 'あそんだ かいすう', () => SV.plays, 1000],
+    ['ずんだごう', 0xa6ec72, 0x3b8c2e, 'ずんだもちを つくる', () => SV.zunda || 0, 1]
   ];
   const unlocked = i => !!CARS[i] && CARS[i][4]() >= CARS[i][5];
   const myCar = () => (unlocked(SV.car) ? SV.car : unlocked(4) ? 4 : 0);
@@ -10752,9 +11562,31 @@ body.ctl #parade.on {
     SV.voice = !SV.voice;
     persist();
     refreshTitle();
-    if (SV.voice) speak('こえ、オン', { pitch: 1.2 });
+    if (SV.voice) speak('こえ、オンなのだ！', { pitch: 1.2, who: 'zunda' });
     else hush();
   };
+  const ZUNDA_TITLE_LINES = [
+    'ぼくは ずんだもんなのだ！ てがみがかり、がんばるのだ！',
+    'ろうかに えだまめが おちてるのだ！ 3こ あつめて ほしいのだ！',
+    'ポストに にじいろの てがみが はいってるかも なのだ！',
+    'ずんだもちを つくると、ずんだパワーが でるのだ！',
+    'きくつぎせんぱいと いっしょに たんけんするのだ！',
+    '7くみで ずんだごうに のりたいのだ！'
+  ];
+  let zundaTitleIdx = 0,
+    zundaMsgTimer = 0;
+  click('bZundaTitle', () => {
+    const line = ZUNDA_TITLE_LINES[zundaTitleIdx++ % ZUNDA_TITLE_LINES.length];
+    const el = $('zundaMsg');
+    el.textContent = '🫛「' + line + '」';
+    el.hidden = false;
+    clearTimeout(zundaMsgTimer);
+    zundaMsgTimer = setTimeout(() => {
+      el.hidden = true;
+    }, 4200);
+    SFX.edamame();
+    speak(line, { who: 'zunda' });
+  });
   const tgS = () => {
     SV.sfx = !SV.sfx;
     persist();
@@ -10936,6 +11768,8 @@ body.ctl #parade.on {
   window.__T = {
     miss,
     yomi,
+    resolveVoice,
+    VOICE_MAP,
     tRiddle: () => senpaiRiddle(R.senpai),
     get CHO() {
       return CHO;
