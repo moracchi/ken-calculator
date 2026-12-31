@@ -110,7 +110,7 @@ export const alarm = group(); export const hands = {};
   alarm.add(g, blob(.2, .1), sketch(.15, .15, [846, 582, 940, 690], 0, cy, .046)); alarm.userData.body = g; add(alarm, .262, TOP, .29, 0);
 }
 /* ===== みどりん（緑色のブロック） ===== */
-export const mido = group(); export const midoM = mat(0x45b84f, { roughness: .42 }); export let faceTex;
+export const mido = group(); export const midoM = mat(0x45b84f, { roughness: .42, pbr: 1 }); export let faceTex;
 {
   const s = .14, b = group(); b.add(box(s, s, s, midoM, 0, s / 2, 0, { r: .022, seg: 4 })); const lf = mat(0x7bd84a, { roughness: .5 }), g2 = mat(0x2f8f3c); b.add(cyl(.0035, .0045, .034, g2, 0, s + .014, 0, 8)); for (const k of [-1, 1]) { const l = ball(.021, lf, k * .02, s + .036, 0, 14, 8); l.scale.set(1.15, .3, .62); l.rotation.z = k * .5; b.add(l); } for (const x of [-.036, .036]) b.add(box(.034, .014, .04, g2, x, .005, .012, { r: .006 })); bake(b);
   faceTex = canvasTex(256, 256, (g, w, h) => drawFace(g, w, h, 0)); const f = keep(plane(s * .86, s * .86, mat(0xffffff, { map: faceTex, transparent: true, roughness: .4 }), 0, s / 2 - .002, s / 2 + .0008)); b.add(f, sketch(s, s, [1026, 645, 1106, 716], 0, s / 2, s / 2 + .003)); mido.add(b, blob(.22, .22)); mido.userData.body = b; add(mido, .565, TOP, .3, -.12);

@@ -81,7 +81,7 @@ const snowM = points(700, 'attribute float a; attribute vec3 col; uniform float 
 const FN = 2400, fw = points(FN, 'attribute vec3 col; attribute float a; attribute vec3 vel; attribute float t0; uniform float uT,uPx; varying vec3 c; varying float o; void main(){ float t=uT-t0; float L=1.5+a*1.1; if(t<0.||t>L){ gl_Position=vec4(9.,9.,9.,1.); gl_PointSize=0.; o=0.; c=vec3(0.); return; } float k=(1.-exp(-t*2.4))/2.4; vec3 p=position+vel*k; p.y-=t*t*2.2; c=mix(vec3(1.),col,smoothstep(0.,.18,t)); o=pow(1.-t/L,.7)*(t>L*.55?(.45+.55*step(.5,fract(sin(a*99.+floor(uT*14.))*43.))):1.); gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.); gl_PointSize=uPx*(5.5+a*3.); }');
 fw.geometry.setAttribute('vel', new THREE.BufferAttribute(new Float32Array(FN * 3), 3)); fw.geometry.setAttribute('t0', new THREE.BufferAttribute(new Float32Array(FN).fill(-99), 1)); let fi = 0;
 export const onFire = { pop: () => { } };
-export function firework(o = {}) {
+let fwLast = -9; export function firework(o = {}) { fwLast = U.uTime.value;
   const g = fw.geometry.attributes, n = 150, x = o.x ?? rnd(-62, 2), y = o.y ?? rnd(16, 40), z = -150, h = Math.random(), c1 = new THREE.Color().setHSL(h, 1, .6), c2 = new THREE.Color().setHSL((h + rnd(.1, .5)) % 1, 1, .62), R = rnd(38, 66), type = o.type || pick(['kiku', 'kiku', 'ring', 'heart', 'star']);
   for (let i = 0; i < n; i++) { const j = fi++ % FN; let v; const a = i / n * 6.283; if (type === 'ring') v = [Math.cos(a) * R, Math.sin(a) * R * .9, Math.sin(a) * 8]; else if (type === 'heart') v = [16 * Math.sin(a) ** 3 * R / 17, (13 * Math.cos(a) - 5 * Math.cos(2 * a) - 2 * Math.cos(3 * a) - Math.cos(4 * a)) * R / 17, 0]; else if (type === 'star') { const q = a * 5 / 6.283, s = q % 1, k = Math.floor(q), p0 = [Math.sin(k * 2.513), Math.cos(k * 2.513)], p1 = [Math.sin((k + 1) * 2.513), Math.cos((k + 1) * 2.513)]; v = [lerp(p0[0], p1[0], s) * R, lerp(p0[1], p1[1], s) * R, 0]; } else { const p = Math.acos(rnd(-1, 1)), r = R * (i % 3 ? 1 : .55); v = [Math.sin(p) * Math.cos(a * 7) * r, Math.cos(p) * r, Math.sin(p) * Math.sin(a * 7) * r]; } g.position.setXYZ(j, x, y, z); g.vel.setXYZ(j, ...v); const c = i % 3 ? c1 : c2; g.col.setXYZ(j, c.r, c.g, c.b); g.a.setX(j, rnd()); g.t0.setX(j, U.uTime.value); }
   for (const k of ['position', 'vel', 'col', 'a', 't0']) g[k].needsUpdate = true; onFire.pop(x);
@@ -123,7 +123,7 @@ export const flashNow = () => u.uFlash.value;
 export function updateOut(dt, px, t) {
   for (const k in wK) wK[k] += (wT[k] - wK[k]) * Math.min(1, dt * .9); u.uCloud.value = wK.cloud; u.uFog.value = wK.fog;
   rainM.visible = wK.rain > .02; rainM.material.uniforms.k.value = wK.rain; snowM.visible = wK.snow > .02; snowM.material.uniforms.k.value = wK.snow;
-  for (const p of [lp, bc, cars, snowM, fw]) p.material.uniforms.uPx.value = px;
+  fw.visible = U.uTime.value - fwLast < 4; for (const p of [lp, bc, cars, snowM, fw]) p.material.uniforms.uPx.value = px;
   const cp = cars.geometry.attributes.position; cd.forEach((c, i) => { c.x += c.v * dt; if (c.x > 260) c.x = -300; if (c.x < -300) c.x = 260; cp.setXYZ(i, c.x, c.y, c.z); }); cp.needsUpdate = true;
   tower.userData.halo.material.opacity = .42 * u.uNight.value * (1 - wK.fog * .3); 
   if (show > 0) { show -= dt; showT -= dt; if (showT <= 0) { showT = rnd(.25, .9); firework(); if (Math.random() < .3) firework(); } }

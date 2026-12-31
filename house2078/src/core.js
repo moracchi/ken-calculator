@@ -72,21 +72,22 @@ export function patch(m, extra) {
   };
   return m;
 }
-export const mat = (color, o = {}) => patch(new THREE.MeshStandardMaterial({ color, roughness: .6, ...o }));
-export const rawMat = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: .85, ...o });
+/** つやの いらない面(roughness .5以上)は 軽い計算の材質にする */
+export const mat = (color, o = {}) => { const q = { roughness: .6, ...o }; if (q.roughness >= .5 && !q.metalness && !q.roughnessMap && !o.pbr) { const { roughness, envMapIntensity, ...r } = q; return patch(new THREE.MeshLambertMaterial({ color, ...r })); } const { pbr, ...r } = q; return patch(new THREE.MeshStandardMaterial({ color, ...r })); };
+export const rawMat = (color, o = {}) => new THREE.MeshLambertMaterial({ color, ...o });
 export const glow = (color, o = {}) => patch(new THREE.MeshBasicMaterial({ color, ...o }));
 
 /* ---------- テクスチャ ---------- */
 const tl = new THREE.TextureLoader(); export const loading = [];
 export function tex(url, rep = true, srgb = true) {
-  const t = new THREE.Texture(); t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.anisotropy = 8;
+  const t = new THREE.Texture(); t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.anisotropy = 4;
   if (rep) t.wrapS = t.wrapT = THREE.RepeatWrapping;
   loading.push(new Promise((ok, ng) => { const i = new Image(); i.onload = () => { t.image = i; t.needsUpdate = true; ok(); }; i.onerror = () => ng(new Error(url)); i.src = url; }));
   return t;
 }
 export function canvasTex(w, h, draw) {
   const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d');
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
   t.redraw = f => { g.save(); (f || draw)(g, w, h); g.restore(); t.needsUpdate = true; }; if (draw) t.redraw(); t.g = g; return t;
 }
 export const FONT = '"MPR","Hiragino Maru Gothic ProN","Hiragino Sans","Yu Gothic","Noto Sans CJK JP",sans-serif';
