@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>よげんの ふうとう</title>
+<meta name="claude:search" content="1から100までの数字をひとつ思いうかべ、とうめいな手品師の質問に答えていくと、最初からつるしてあった封筒の中に、その数字が書いてあるという数当てマジックのWebアプリ。ずんだもんの声（VOICEVOX）で進み、間の取り方にこだわった舞台仕立て。古い奇術ポスターのような朱色の幕と青緑の舞台。数当て、マインドリーディング、メンタルマジック。">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#7d1712">
+<link rel="icon" href="icon.png"><link rel="apple-touch-icon" href="icon.png">
+<link rel="stylesheet" href="fonts.css">
+<style>
+:root{--edge:.13;--ink:#15191b;--teal:#0f4a4d;--teal2:#155a5c;--deep:#0a2b2e;--red:#c23a27;--red2:#8f2118;--cream:#f7e8c6;--gold:#dda63a;--paint:#c23a27;
+  --serif:"Kaisei Decol","Hiragino Mincho ProN",serif;--round:"Zen Maru Gothic","Hiragino Maru Gothic ProN",sans-serif;--num:"Abril Fatface","Kaisei Decol",serif;--apron:clamp(212px,31vh,290px);--val:calc(clamp(44px,7vh,64px) + env(safe-area-inset-top,0px))}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none}
+html,body{height:100%;margin:0;overflow:hidden;background:var(--deep);color:var(--cream);color-scheme:dark;font:700 17px/1.6 var(--round);user-select:none;-webkit-user-select:none;touch-action:manipulation}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+button:focus-visible{outline:4px solid var(--gold);outline-offset:3px}
+#stage{position:fixed;inset:0;overflow:hidden}
+#stage>*{position:absolute}
+.off{opacity:0!important;pointer-events:none!important;visibility:hidden}
+
+/* 舞台のうしろ：奇術ポスターの放射線 */
+#back{inset:0 0 var(--apron);background:repeating-conic-gradient(from -3.75deg at 50% 54%,var(--teal) 0 7.5deg,var(--teal2) 7.5deg 15deg)}
+#back::after{content:"";position:absolute;inset:auto 0 0;height:16%;background:linear-gradient(#0a3336,#06201f);border-top:3px solid #06201f}
+#scene{left:0;right:0;top:calc(var(--val) * .8);bottom:var(--apron)}
+#scene svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+#who{animation:bob 5.2s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-9px)}}
+#gl,#gr{transition:transform .85s cubic-bezier(.4,.05,.2,1.15)}
+#eyes{transform-origin:400px 226px;transition:transform .16s}
+#pup{transition:transform .5s cubic-bezier(.3,0,.2,1)}
+#scene{transition:opacity .7s,transform .9s}
+#scene.back{opacity:.16;transform:scale(.94)}
+
+/* 照明 */
+#dim{inset:0 0 calc(var(--apron) - 2px);background:radial-gradient(circle at var(--x,50%) var(--y,50%),transparent calc(var(--r,30vmin)*.72),rgba(4,14,16,.93) var(--r,30vmin));opacity:0;transition:opacity 1.1s;pointer-events:none}
+#flash{inset:0;background:var(--cream);opacity:0;pointer-events:none}
+
+/* つるされた封筒 */
+#env{left:50%;top:0;width:clamp(92px,15vmin,150px);height:0;margin-left:calc(min(34vw,560px) - clamp(46px,7.5vmin,75px));transform:translateY(-120%);transition:transform 1.3s cubic-bezier(.3,.1,.25,1.2);z-index:4}
+#env .sway{position:absolute;left:0;right:0;top:0;transform-origin:50% -200px;animation:sway 6s ease-in-out infinite}
+@keyframes sway{0%,100%{transform:rotate(-1.6deg)}50%{transform:rotate(1.6deg)}}
+#env .thread{position:absolute;left:50%;bottom:98%;height:120vh;border-left:2px solid var(--cream);opacity:.75}
+#env button{display:block;width:100%;pointer-events:none}
+#env svg{display:block;width:100%;overflow:visible}
+#env.big button{pointer-events:auto}
+#env.ready button{animation:beat 1.5s ease-in-out infinite}
+@keyframes beat{0%,60%,100%{transform:scale(1)}15%{transform:scale(1.06)}30%{transform:scale(1)}42%{transform:scale(1.035)}}
+#flap{transform-origin:100px 6px;transition:transform .5s ease-in}
+#env.open #flap{transform:scaleY(-.82)}
+#env.open #sealg{opacity:0;transition:opacity .15s}
+
+/* 小道具（ふだ・夜空・カード・両手） */
+#prop{left:calc(var(--edge)*50vw + 4px);right:calc(var(--edge)*50vw + 4px);top:calc(var(--val) + 8px);bottom:calc(var(--apron) + 8px);z-index:3;display:grid;place-items:center;pointer-events:none}
+#prop>*{container-type:size}
+.grid{display:grid;width:100%;height:100%;grid-template-columns:repeat(var(--c),1fr)}
+.grid b{display:grid;place-items:center;font:400 min(calc(56cqw/var(--c)),calc(66cqh/var(--w)))/1 var(--num)}
+.sky{width:100%;height:calc(100% + 16px);background:radial-gradient(circle at 20% 110%,#1d5f74 0,#0c2f45 45%,#061826 100%);animation:fade .9s both;position:relative;overflow:hidden}
+.sky i{position:absolute;border-radius:50%;background:var(--cream)}
+.sky .grid{position:absolute;inset:clamp(26px,7%,48px) 1.5% 3%;width:auto;height:auto}
+.sky b{color:#ffe7a3;opacity:0;animation:pop .6s both}
+.paper{width:min(97%,820px);height:min(100%,560px);background:var(--cream);color:var(--ink);padding:14px;box-shadow:0 10px 0 rgba(0,0,0,.28);animation:unroll .7s cubic-bezier(.3,0,.2,1) both;transform-origin:50% 0;border-radius:3px}
+.paper .grid{border:3px double var(--red);padding:4px 6px}
+.fan{width:min(98%,760px);height:100%;position:relative}
+.fan .grid{gap:min(2cqw,2.4cqh);padding:2% 5%;place-content:center;grid-template-columns:repeat(var(--c),auto)}
+.kard{height:min(calc(84cqh/var(--w)),calc(110cqw/var(--c)));aspect-ratio:5/7;background:var(--cream);color:var(--ink);border-radius:9%/6.5%;display:grid;place-items:center;font:400 min(calc(40cqh/var(--w)),calc(52cqw/var(--c)))/1 var(--num);box-shadow:0 5px 0 rgba(0,0,0,.35);animation:deal .5s cubic-bezier(.2,.7,.2,1) both;position:relative}
+.kard.w3{letter-spacing:-.04em;font-size:min(calc(31cqh/var(--w)),calc(40cqw/var(--c)))}
+.kard::before{content:"";position:absolute;inset:5%;border:2px solid var(--red);border-radius:7%/5%}
+.pair{width:min(97%,900px);height:100%;display:grid;grid-template-columns:1fr 1fr;gap:4%}
+.side{display:grid;grid-template-rows:1fr auto;justify-items:center;animation:rise .7s cubic-bezier(.2,.7,.2,1) both;height:100%}
+.side+.side{animation-delay:.18s}
+.side .sheet{align-self:end;width:min(88%,330px);height:min(100%,330px);container-type:size;background:var(--cream);color:var(--ink);border-radius:12px;padding:8px;border:5px solid var(--h);box-shadow:0 8px 0 rgba(0,0,0,.3)}
+.side svg{height:clamp(70px,17vh,150px);margin-top:-14px;overflow:visible;position:relative}
+.form{display:flex;align-items:center;gap:min(3cqw,24px);font:700 min(9cqw,68px)/1 var(--serif);width:100%;height:100%;justify-content:center;color:var(--cream)}
+.form span{min-width:1.5em;height:1.5em;padding:0 .28em;display:grid;place-items:center;border:4px solid var(--cream);border-radius:10px;font-size:.68em;background:rgba(6,32,31,.8)}
+.form em{font-style:normal}
+.form strong{font:400 2em/1 var(--num);color:var(--gold);opacity:0}
+.form strong.in{opacity:1;animation:pop .45s}
+.dots{display:flex;gap:34px}.dots i{width:26px;height:26px;border-radius:50%;border:4px solid var(--cream);opacity:.45}.dots i.on{background:var(--gold);border-color:var(--gold);opacity:1;animation:pop .4s}
+@keyframes fade{from{opacity:0}}
+@keyframes pop{0%{opacity:0;transform:scale(.3)}70%{opacity:1;transform:scale(1.12)}100%{opacity:1;transform:none}}
+@keyframes unroll{from{transform:scaleY(.02)}}
+@keyframes deal{from{opacity:0;transform:translate(60vw,-40vh) rotate(200deg)}}
+@keyframes rise{from{opacity:0;transform:translateY(40%)}}
+.bye{animation:bye .35s ease-in forwards!important}
+@keyframes bye{to{opacity:0;transform:translateY(-14px)}}
+
+/* 手紙 */
+#letter{left:50%;top:calc(var(--val) * .55);bottom:calc(var(--apron) + 10px);width:min(88vw,460px);margin-left:calc(min(88vw,460px)/-2);z-index:6;container-type:size;transition:transform 1s cubic-bezier(.2,.8,.2,1),opacity .3s;transform:translateY(60%) scale(.5);opacity:0;pointer-events:none}
+#letter.in{transform:none;opacity:1}
+#letter.side{transform:translate(min(32vw,430px),3%) rotate(5deg) scale(.58)}
+.sheetL{position:absolute;inset:0;background:var(--cream);color:var(--ink);box-shadow:0 12px 0 rgba(0,0,0,.35);display:grid;grid-template-rows:26% 1fr auto;text-align:center;padding:0 5% 4%;border-radius:3px}
+.sheetL p{margin:0;align-self:center;font:700 min(6.4cqw,8.4cqh)/1.35 var(--serif)}
+.sheetL .n{font:400 min(56cqw,50cqh)/.95 var(--num);color:var(--paint);align-self:center;display:flex;justify-content:center}
+.sheetL .n span{display:block}
+.sheetL small{font:700 max(14px,min(4.4cqw,5.4cqh))/1.4 var(--serif);display:block}
+.fold{position:absolute;left:0;right:0;bottom:0;top:26%;background:linear-gradient(#e2cd9e,#efdcb2 12%);transform-origin:50% 0;border-radius:3px;border-top:2px solid #c9b07b;transition:transform .55s cubic-bezier(.5,0,.8,.5)}
+#letter.show .fold{transform:perspective(900px) rotateX(-92deg);visibility:hidden;transition:transform .55s cubic-bezier(.5,0,.8,.5),visibility 0s .5s}
+#letter.show .n span{animation:stamp .5s .42s cubic-bezier(.2,1.6,.4,1) both}
+@keyframes stamp{from{transform:scale(1.7);opacity:0}}
+
+/* 幕 */
+.cur{top:0;bottom:calc(var(--apron) - 4px);width:50.5%;z-index:5;background:repeating-linear-gradient(90deg,#7d1712 0,#c23a27 2.2%,#d4513a 3.6%,#b83322 5.4%,#8f2118 7.6%,#7d1712 8.333%);transition:transform 2.6s cubic-bezier(.5,.05,.2,1);border-bottom:10px solid var(--gold)}
+#cl{left:0;transform-origin:0 0}#cr{right:0;transform-origin:100% 0}
+.open #cl,.open #cr{transform:scaleX(var(--edge,.13))}
+#val{left:0;right:0;top:0;height:var(--val);z-index:7;filter:drop-shadow(0 5px 0 rgba(0,0,0,.25))}
+#val svg{width:100%;height:100%;display:block}
+
+/* 口上と答え：舞台の前 */
+#apron{left:0;right:0;bottom:0;height:var(--apron);z-index:8;background:var(--deep);border-top:6px solid var(--gold);display:grid;grid-template-rows:auto 1fr;padding:clamp(14px,2.4vh,24px) max(16px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));gap:8px}
+#cap{margin:0 auto;max-width:1000px;min-height:2.84em;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;text-align:center;font:700 clamp(21px,4.3vmin,38px)/1.42 var(--serif)}
+#cap p{margin:0}
+#cap .w{display:inline-block;margin-right:.32em}
+#cap .w span{opacity:0;transition:opacity .16s}
+#cap .w span.on{opacity:1}
+#cap.soft{color:#f3cf85}
+#ctl{display:flex;flex-wrap:wrap;gap:10px 16px;justify-content:center;align-content:center;max-width:860px;width:100%;margin:0 auto}
+.tk{position:relative;flex:1 1 40%;max-width:400px;min-height:62px;background:radial-gradient(circle at 0 50%,transparent 9px,var(--cream) 10px) 0 0/51% 100% no-repeat,radial-gradient(circle at 100% 50%,transparent 9px,var(--cream) 10px) 100% 0/51% 100% no-repeat;color:var(--ink);padding:8px 22px;font:700 clamp(18px,3vmin,26px)/1.25 var(--round);animation:up .4s cubic-bezier(.2,.9,.3,1.2) both;transition:transform .12s}
+.tk small{display:block;font-size:.8em;color:#6b2a1c}
+.tk:active{transform:translateY(3px)}
+.tk.solo{flex:0 1 340px}
+.tk.sub{flex:0 1 auto;min-height:46px;background:none;border:2px solid var(--cream);border-radius:23px;color:var(--cream);font-size:16px;padding:6px 20px}
+.tk.sel{animation:none;transform:translateY(-6px)}
+.tk.non{animation:drop .3s ease-in forwards}
+.dab{flex:0 0 auto;width:clamp(48px,14.5vw,92px);animation:up .4s cubic-bezier(.2,.9,.3,1.2) both;font-size:16px;text-align:center}
+.dab svg{display:block;width:100%}
+#ctl:has(.dab){gap:6px clamp(6px,1.6vw,16px)}
+.dab.sel{animation:none;transform:scale(1.15)}.dab.non{animation:drop .3s ease-in forwards}
+@keyframes up{from{opacity:0;transform:translateY(24px)}}
+@keyframes drop{to{opacity:0;transform:translateY(20px)}}
+
+/* 表紙 */
+#title{left:0;right:0;top:var(--val);height:calc(100% - var(--apron) - var(--val));z-index:6;display:grid;grid-template-rows:auto minmax(0,1fr);justify-items:center;text-align:center;pointer-events:none;transition:opacity .5s}
+#title h1{margin:clamp(8px,2.4vh,26px) 0 0;font:700 clamp(38px,min(11vw,11vh),92px)/1.05 var(--serif);color:var(--cream);text-shadow:0 5px 0 #5c100c}
+#title p{margin:8px 0 0;font-size:clamp(16px,2.6vmin,22px)}
+#title .pic{position:relative;width:100%;height:100%}#title svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+#credit{font-size:13px;font-weight:400;opacity:.85;flex-basis:100%;text-align:center}
+#tools{left:max(8px,env(safe-area-inset-left));top:env(safe-area-inset-top,0px);z-index:9;display:flex}
+#tools button{width:44px;height:44px;display:grid;place-items:center}
+#tools svg{width:34px;height:34px;padding:6px;border-radius:50%;background:var(--deep);border:2px solid var(--gold);fill:none;stroke:var(--cream);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+#fx{inset:0;width:100%;height:100%;z-index:10;pointer-events:none}
+
+/* 数字の表（はずれたとき）と、タネの手帳 */
+.sheetO{inset:0;z-index:12;background:var(--cream);color:var(--ink);display:grid;grid-template-rows:auto 1fr auto;gap:10px;padding:max(14px,env(safe-area-inset-top)) max(14px,3vw) max(14px,env(safe-area-inset-bottom));animation:fade .3s;overflow:auto}
+.sheetO h2{margin:0;font:700 clamp(21px,3.6vmin,32px)/1.3 var(--serif);text-align:center}
+.sheetO p{margin:0 auto;max-width:44em;text-align:center;font-size:clamp(15px,2.2vmin,18px)}
+.t100{display:grid;grid-template-columns:repeat(10,1fr);gap:3px;width:min(100%,62vh,640px);aspect-ratio:1;margin:auto}
+.t100 button,.t100 b{display:grid;place-items:center;font:400 clamp(15px,min(4.6vw,2.9vh),28px)/1 var(--num);background:#fff6df;border-radius:5px;transition:opacity .5s,background .5s,color .3s;color:var(--ink)}
+.t100 b.gone{opacity:.16}.t100 b.last{background:var(--red);color:#fff}
+.nav{display:flex;gap:10px;justify-content:center;align-items:center;flex-wrap:wrap}
+.nav button{min-height:48px;padding:6px 22px;border-radius:24px;background:var(--ink);color:var(--cream)}
+.nav button:disabled{opacity:.3}
+@media(max-width:600px){:root{--edge:.07;--apron:clamp(236px,33vh,290px)}#cap{font-size:20px}#letter.side{transform:translate(28vw,-24%) rotate(5deg) scale(.4)}#env{margin-left:calc(37vw - 46px)}.tk{padding:8px 14px}}
+@media(max-height:480px){:root{--apron:150px;--val:40px}#cap{min-height:1.5em;font-size:19px}#apron{gap:4px;padding-top:8px}.tk{min-height:48px;padding:4px 18px;font-size:17px}#title p{display:none}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.sky b,#cap .w span{opacity:1}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <!-- 手ぶくろ：太い線を二度がさねして、輪かくをつくる -->
+  <g id="fing"><path d="M-30-8-44-52M-10-18-14-74M12-18 16-72M32-8 46-50M-38 22-66 0"/></g>
+  <g id="glove">
+    <use href="#fing" stroke="#15191b" stroke-width="31" stroke-linecap="round" fill="none"/>
+    <path d="M-46 0C-46-26 46-26 48 0L42 44C36 62-34 62-40 44Z" fill="#15191b" stroke="#15191b" stroke-width="9" stroke-linejoin="round"/>
+    <use href="#fing" stroke="#fffaf0" stroke-width="22" stroke-linecap="round" fill="none"/>
+    <path d="M-46 0C-46-26 46-26 48 0L42 44C36 62-34 62-40 44Z" fill="#fffaf0"/>
+    <path d="M42 44C36 62-34 62-40 44L-43 22C-20 42 26 40 45 20Z" fill="#dcd3bd"/>
+    <path d="M-15-2V20M2-4V22M18-2V20" stroke="#a99e85" stroke-width="4" stroke-linecap="round"/>
+    <path d="M-44 50C-20 62 24 62 46 50L52 80C24 94-28 94-50 80Z" fill="#c23a27" stroke="#15191b" stroke-width="5" stroke-linejoin="round"/>
+    <circle cx="1" cy="74" r="6" fill="#dda63a"/>
+  </g>
+  <g id="hatg">
+    <path d="M306 176C318 120 306 70 298 44C340 26 462 26 502 44C494 70 482 120 494 176Z" fill="#15191b"/>
+    <path d="M330 60C334 100 334 130 328 166" stroke="#4b5558" stroke-width="13" stroke-linecap="round" fill="none"/>
+    <path d="M310 132C360 146 440 146 490 132L494 170C440 184 360 184 306 170Z" fill="#f7e8c6" stroke="#15191b" stroke-width="4"/>
+    <ellipse cx="400" cy="178" rx="140" ry="22" fill="#15191b"/><path d="M272 172C330 190 470 190 528 172" stroke="#4b5558" stroke-width="5" fill="none" stroke-linecap="round"/>
+  </g>
+  <path id="mous" d="M400 272C376 254 344 262 330 286C318 306 292 304 292 284C292 274 302 270 308 276C300 256 272 264 274 290C278 326 330 330 356 308C374 300 390 296 400 290C410 296 426 300 444 308C470 330 522 326 526 290C528 264 500 256 492 276C498 270 508 274 508 284C508 304 482 306 470 286C456 262 424 254 400 272Z" fill="#15191b"/>
+</defs></svg>
+
+<div id="stage">
+  <div id="back"></div>
+  <div id="scene"><svg viewBox="0 0 800 600" preserveAspectRatio="xMidYMax meet" aria-hidden="true">
+    <circle cx="400" cy="318" r="272" fill="#eebf55"/><circle cx="400" cy="318" r="272" fill="none" stroke="#f7e8c6" stroke-width="9"/><circle cx="400" cy="318" r="252" fill="none" stroke="#c98a22" stroke-width="3"/>
+    <g id="who">
+      <path d="M400 356C330 356 262 384 222 470L176 620H624L578 470C538 384 470 356 400 356Z" fill="#15191b"/>
+      <path d="M322 372 268 306 262 420 372 470ZM478 372 532 306 538 420 428 470Z" fill="#c23a27" stroke="#15191b" stroke-width="7" stroke-linejoin="round"/>
+      <path d="M362 356 400 384 438 356 446 420 354 420Z" fill="#fffaf0"/>
+      <path d="M400 372 352 346V404L400 382 448 404V346Z" fill="#c23a27" stroke="#15191b" stroke-width="5" stroke-linejoin="round"/><circle cx="400" cy="376" r="10" fill="#dda63a" stroke="#15191b" stroke-width="4"/>
+      <use href="#hatg"/>
+      <g id="eyes"><ellipse cx="360" cy="226" rx="25" ry="29" fill="#fffaf0" stroke="#15191b" stroke-width="6"/><ellipse cx="440" cy="226" rx="25" ry="29" fill="#fffaf0" stroke="#15191b" stroke-width="6"/>
+        <g id="pup"><circle cx="362" cy="229" r="13" fill="#15191b"/><circle cx="438" cy="229" r="13" fill="#15191b"/><circle cx="367" cy="223" r="4.5" fill="#fffaf0"/><circle cx="443" cy="223" r="4.5" fill="#fffaf0"/></g></g>
+      <path id="lids" d="M336 224C344 242 376 242 384 224M416 224C424 242 456 242 464 224" fill="none" stroke="#15191b" stroke-width="8" stroke-linecap="round" opacity="0"/>
+      <ellipse id="mouth" cx="400" cy="312" rx="17" ry="3" fill="#8f2118" stroke="#15191b" stroke-width="4"/>
+      <use href="#mous" id="mst"/>
+    </g>
+    <g>
+      <path d="M214 540C214 520 586 520 586 540L604 640H196Z" fill="#8f2118"/><path d="M250 546 240 640M320 552 316 640M400 554V640M480 552 484 640M550 546 560 640" stroke="#6b150f" stroke-width="7"/>
+      <ellipse cx="400" cy="538" rx="188" ry="22" fill="#c23a27" stroke="#dda63a" stroke-width="6"/>
+      <path d="M344 536C350 516 450 516 456 536C450 548 350 548 344 536Z" fill="#dda63a" stroke="#15191b" stroke-width="5"/>
+      <clipPath id="oc"><circle cx="400" cy="462" r="70"/></clipPath>
+      <circle cx="400" cy="462" r="72" fill="#0c3c48" stroke="#15191b" stroke-width="6"/>
+      <g clip-path="url(#oc)"><g id="fog"></g><path d="M330 500C360 540 440 540 470 500V540H330Z" fill="#06222b" opacity=".45"/></g>
+      <path d="M352 430C360 412 378 402 396 402" stroke="#fffaf0" stroke-width="10" stroke-linecap="round" fill="none"/>
+    </g>
+    <g id="gl"><use href="#glove" transform="scale(1)"/></g>
+    <g id="gr"><use href="#glove" transform="scale(-1 1)"/></g>
+  </svg></div>
+  <div id="dim"></div>
+  <div id="prop"></div>
+  <div id="env"><div class="sway"><span class="thread"></span><button id="envb" aria-label="ふうとうを あける" tabindex="-1"><svg viewBox="0 0 200 142">
+    <rect x="3" y="3" width="194" height="136" rx="4" fill="#f7e8c6" stroke="#15191b" stroke-width="4"/>
+    <path d="M5 137 82 70M195 137 118 70" stroke="#cdb582" stroke-width="3"/>
+    <g id="flap"><path d="M4 5H196L106 84C102 88 98 88 94 84Z" fill="#ead6a8" stroke="#15191b" stroke-width="4" stroke-linejoin="round"/></g>
+    <g id="sealg"><path d="M100 54C112 52 118 60 125 68C132 78 126 88 119 95C110 104 98 102 88 100C77 96 74 86 75 76C77 64 88 56 100 54Z" fill="#c23a27" stroke="#8f2118" stroke-width="3"/><circle cx="100" cy="78" r="15" fill="none" stroke="#8f2118" stroke-width="3"/><path d="M92 82V73L96 77 100 70 104 77 108 73V82Z" fill="#8f2118"/></g>
+    <text id="post" x="100" y="128" text-anchor="middle" font-family="Kaisei Decol,serif" font-weight="700" font-size="17" fill="#15191b"></text>
+  </svg></button></div></div>
+  <div id="letter"><div class="sheetL"><p>あなたが えらぶ<br>数字は</p><div class="n" id="ln"></div><div><small id="lc"></small><small id="lt"></small></div></div><div class="fold"></div></div>
+  <div class="cur" id="cl"></div><div class="cur" id="cr"></div>
+  <div id="title"><div><h1>よげんの ふうとう</h1><p>1から100の 数字を、ひとつ 思いうかべてください</p></div>
+    <div class="pic"><svg viewBox="110 20 580 478" preserveAspectRatio="xMidYMax meet" aria-hidden="true">
+      <use href="#hatg"/><ellipse cx="360" cy="226" rx="25" ry="29" fill="#fffaf0" stroke="#15191b" stroke-width="6"/><ellipse cx="440" cy="226" rx="25" ry="29" fill="#fffaf0" stroke="#15191b" stroke-width="6"/><circle cx="363" cy="234" r="13" fill="#15191b"/><circle cx="437" cy="234" r="13" fill="#15191b"/><circle cx="368" cy="228" r="4.5" fill="#fffaf0"/><circle cx="442" cy="228" r="4.5" fill="#fffaf0"/>
+      <use href="#mous"/>
+      <g transform="translate(245 338) rotate(-2 155 71) scale(1.55 1.02)"><rect x="3" y="3" width="194" height="136" rx="4" fill="#f7e8c6" stroke="#15191b" stroke-width="4"/><path d="M5 137 82 70M195 137 118 70" stroke="#cdb582" stroke-width="3"/><path d="M4 5H196L106 84C102 88 98 88 94 84Z" fill="#ead6a8" stroke="#15191b" stroke-width="4" stroke-linejoin="round"/></g>
+      <circle cx="400" cy="420" r="33" fill="#c23a27" stroke="#8f2118" stroke-width="4"/><path d="M382 430V412L391 420 400 404 409 420 418 412V430Z" fill="#8f2118"/>
+      <use href="#glove" transform="translate(212 420) rotate(24)"/><use href="#glove" transform="translate(588 420) scale(-1 1) rotate(24)"/>
+    </svg></div></div>
+  <div id="val"><svg preserveAspectRatio="none" id="vals"></svg></div>
+  <div id="tools"><button id="bs" aria-label="音を けす"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9Z"/><path id="wv" d="M16.500 9c1.500 1.800 1.500 4.200 0 6M19 6.500c3 3.300 3 7.700 0 11"/></svg></button><button id="bh" class="off" aria-label="はじめに もどる"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.600-5.900M4 4v4.500h4.500"/></svg></button></div>
+  <div id="apron"><div id="cap" role="status" aria-live="polite"></div><div id="ctl"></div></div>
+  <canvas id="fx"></canvas>
+</div>
+<script src="voice.js"></script>
+<script src="brain.js"></script>
+<script src="sound.js"></script>
+<script src="show.js"></script>
+</body>
+</html>
