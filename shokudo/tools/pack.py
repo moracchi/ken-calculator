@@ -1,6 +1,6 @@
 """作った音声を、料理・お客さんごとのmp3にまとめる。voice/map.json に位置を書き出す"""
 import json,hashlib,os,wave,array,math,subprocess,collections,shutil
-H=os.path.dirname(os.path.abspath(__file__)); D=H+'/../dist/voice'; J=json.load(open(H+'/lines.json')); C=J['cast']; R=24000
+H=os.path.dirname(os.path.abspath(__file__)); D=H+'/../voice'; J=json.load(open(H+'/lines.json')); C=J['cast']; R=24000
 shutil.rmtree(D,ignore_errors=True); os.makedirs(D); P=collections.defaultdict(list)
 for l in J['lines']: P[l['pack']].append(l)
 M={}

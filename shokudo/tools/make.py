@@ -1,7 +1,7 @@
-"""voice/lines.json の台本から VOICEVOX で音声を作る。使い方: node voice/lines.js && python3 voice/make.py [分担 総数]"""
+"""lines.json の台本から VOICEVOX で音声を作る。使い方: node lines.js && python3 make.py [分担 総数]"""
 import json,hashlib,os,sys,wave,io,array,math
 from voicevox_core.blocking import Onnxruntime,OpenJtalk,Synthesizer,VoiceModelFile
-V=os.environ.get('VV','/home/claude/vv'); H=os.path.dirname(os.path.abspath(__file__)); a,n=(int(x) for x in (sys.argv[1:3] or ['0','1']))
+V=os.environ.get('VV','./vv'); H=os.path.dirname(os.path.abspath(__file__)); a,n=(int(x) for x in (sys.argv[1:3] or ['0','1']))
 J=json.load(open(H+'/lines.json')); C=J['cast']
 o=Onnxruntime.load_once(filename=V+'/voicevox_onnxruntime-linux-x64-1.17.3/lib/libvoicevox_onnxruntime.so.1.17.3')
 s=Synthesizer(o,OpenJtalk(V+'/open_jtalk_dic_utf_8-1.11'),cpu_num_threads=1)
