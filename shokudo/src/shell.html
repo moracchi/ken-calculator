@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>けんちゃんの しょくどう</title>
+<meta name="claude:search" content="iPadの指だけで遊ぶ、小学生向けの料理ゲーム。お客さんの注文を受けて、切る・まぜる・こねる・焼く・盛りつけるを順番に体験し、そば・たこやき・カレーライス・ハンバーグ・ピザ・ホットケーキ・オムライスを作る。失敗しても笑える料理になり、図鑑に写真が残る。絵本ふうの2D、合成した調理音とリズム遊び、声の案内つき。Japanese cooking game for kids.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="しょくどう">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" href="icon.png">
+<meta name="theme-color" content="#1b8388">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mochiy+Pop+One&family=Zen+Maru+Gothic:wght@700;900&display=swap">
+<style>
+:root{--ink:#4b2a1c;--red:#e8452c;--yel:#ffd24a;--pap:#fffaf0;--teal:#1b8388}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none;background:#1b8388;color-scheme:light}
+body{color:var(--ink);font:700 17px/1.45 "Zen Maru Gothic","Hiragino Maru Gothic ProN","Noto Sans CJK JP",sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
+#cv{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block}
+[hidden]{display:none!important}
+button{font:400 20px/1.2 "Mochiy Pop One","Hiragino Maru Gothic ProN","Noto Sans CJK JP",sans-serif;color:#fff;background:var(--red);border:4px solid var(--ink);border-radius:22px;padding:14px 26px;min-height:56px;box-shadow:0 6px 0 var(--ink);cursor:pointer;touch-action:manipulation}
+button:active{transform:translateY(5px);box-shadow:0 1px 0 var(--ink)}
+button:focus-visible{outline:4px solid #fff;outline-offset:3px}
+.ic{width:62px;height:62px;padding:0;display:grid;place-items:center;background:var(--pap);color:var(--ink);flex:none;border-radius:50%}
+.ic svg{width:32px;height:32px;fill:none;stroke:currentColor;stroke-width:4;stroke-linecap:round;stroke-linejoin:round}
+#top{position:fixed;inset:14px 16px auto;display:flex;gap:14px;align-items:flex-start;pointer-events:none}
+#top>*{pointer-events:auto}
+#mid{flex:1;display:flex;flex-direction:column;align-items:center;gap:8px;pointer-events:none}
+#bubble{pointer-events:auto;display:flex;align-items:center;gap:12px;background:var(--pap);border:4px solid var(--ink);border-radius:26px;padding:6px 8px 6px 24px;min-height:62px;font:400 clamp(16px,2.3vw,24px)/1.3 "Mochiy Pop One","Hiragino Maru Gothic ProN","Noto Sans CJK JP",sans-serif;box-shadow:0 5px 0 rgb(58 28 16/.35);max-width:100%}
+#bubble.pop{animation:pop .4s}
+@keyframes pop{0%{transform:scale(.8)}60%{transform:scale(1.05)}}
+#say,.card p{word-break:keep-all;text-wrap:balance}#start,#ok,.row button{white-space:nowrap}#hear{width:46px;height:46px;min-height:0;border-width:3px;box-shadow:none;background:var(--yel)}#hear svg{width:24px;height:24px}
+#dots{display:flex;gap:8px}#dots i{width:16px;height:16px;border-radius:50%;background:#fffaf0aa;border:3px solid var(--ink)}#dots .done{background:var(--yel)}#dots .on{background:var(--red);transform:scale(1.35)}
+#flow{display:flex;align-items:center;gap:12px;background:#fffaf0;border:3px solid var(--ink);border-radius:20px;padding:3px 16px 3px 5px}#stepn{background:var(--ink);color:#fff;border-radius:14px;padding:2px 14px;font-size:16px;white-space:nowrap}#stepn:empty{display:none}
+#who{background:var(--ink);color:#fff;border-radius:16px;padding:3px 16px;font-size:16px}
+#ok{position:fixed;left:50%;bottom:22px;translate:-50% 0;font-size:28px;padding:16px 46px;border-radius:34px;z-index:2}
+#start{position:fixed;left:50%;bottom:max(6.5vh,66px);translate:-50% 0;font-size:clamp(26px,4vw,38px);padding:18px 64px;border-radius:44px;animation:beat 1.4s infinite}
+@keyframes beat{50%{scale:1.05}}
+#home{position:fixed;left:16px;top:14px;display:flex;gap:12px}#home button{background:var(--yel);color:var(--ink);padding:10px 24px}
+#gear{margin-left:auto}
+#opts{position:fixed;right:16px;top:92px;display:grid;gap:12px;background:var(--pap);border:4px solid var(--ink);border-radius:26px;padding:18px;z-index:5}
+#opts{gap:4px}#opts label{font-size:18px}#opts input{width:250px;height:44px;margin:0 0 6px;accent-color:var(--red);touch-action:none}
+#credit{position:fixed;left:0;right:0;bottom:0;margin:0;padding:5px 16px max(6px,env(safe-area-inset-bottom));background:#fff3d2;text-align:center;text-wrap:balance;font-size:12px;line-height:1.35}body:not([data-scene=title]) #credit{display:none}
+.ci{width:26px;height:26px;vertical-align:-6px;margin-right:4px}.ci circle{fill:#ff9f1c;stroke:var(--ink);stroke-width:3}.ci path{fill:#fff6c2}
+.tags{display:flex;gap:8px 18px;justify-content:center;flex-wrap:wrap}.tip{background:#fff0c4;border-radius:14px;padding:6px 14px;margin-top:8px!important}.tip b{background:var(--teal);color:#fff;border-radius:9px;padding:1px 9px;margin-right:8px}.lead{padding:8px 28px 0}.gift .own{background:#e3f4d8}.gift .poor{background:#efe6da}.gift .pic canvas{width:120px}.shake{animation:shk .35s}@keyframes shk{25%{transform:translateX(-9px)}75%{transform:translateX(9px)}}
+body[data-scene=title] :is(#top,#home,#ok),body[data-scene=shop] :is(#back,#mid),body[data-scene=cook] #home,body[data-scene=serve] :is(#home,#mid,#back){display:none}
+body:not([data-scene=title]) #start{display:none}
+#panel{position:fixed;inset:0;z-index:4;display:grid;place-items:center;padding:16px}
+#panel.sheet{background:rgb(20 60 62/.62)}
+#panel.result{place-items:end center;pointer-events:none;padding-bottom:22px}#panel.result .card{pointer-events:auto;animation:up .5s cubic-bezier(.3,1.5,.5,1);text-align:center;padding:18px 34px 24px}
+@keyframes up{from{transform:translateY(120%)}}
+.card{background:var(--pap);border:5px solid var(--ink);border-radius:34px;box-shadow:0 10px 0 rgb(58 28 16/.35);max-width:min(1040px,100%)}
+.card h2,.card h3{font:400 30px/1.2 "Mochiy Pop One","Hiragino Maru Gothic ProN","Noto Sans CJK JP",sans-serif;margin:0}
+.card p{margin:6px 0 0}.new{color:var(--red)}
+.row{display:flex;gap:16px;justify-content:center;margin-top:16px;flex-wrap:wrap}.b2{background:var(--yel);color:var(--ink)}
+.stars{height:62px;margin-top:-52px;margin-bottom:8px}.stars svg{width:84px;height:84px;overflow:visible}.stars path{fill:#d8ccba;stroke:var(--ink);stroke-width:6;stroke-linejoin:round}.stars .on path{fill:#ffcf2e}.stars .on{animation:st .5s calc(.2s + var(--i)*.26s) backwards cubic-bezier(.3,1.8,.5,1)}
+@keyframes st{from{transform:scale(0) rotate(-120deg)}}
+.sheet .card{display:flex;flex-direction:column;max-height:100%;width:100%;overflow:hidden}
+header{display:flex;align-items:center;gap:18px;padding:16px 18px 14px 28px;background:var(--yel);border-bottom:5px solid var(--ink)}.cnt{font-size:22px;margin-left:4px}.x{margin-left:auto;width:58px;height:58px;padding:0;border-radius:50%;font-size:30px}
+.menu{display:grid;grid-auto-rows:max-content;grid-template-columns:repeat(auto-fit,minmax(min(250px,42%),1fr));gap:18px;padding:22px;overflow:auto;-webkit-overflow-scrolling:touch}
+.menu button{background:#fff;color:var(--ink);display:grid;justify-items:center;gap:4px;padding:10px 10px 16px;font-size:23px}.pic{display:grid;justify-items:center;width:100%}.menu canvas{width:min(190px,100%);height:auto;display:block}.menu b{white-space:nowrap}.menu b{font-weight:400}.menu small{font:700 15px "Zen Maru Gothic",sans-serif}
+.zk{overflow:auto;padding:18px 24px 30px;-webkit-overflow-scrolling:touch;touch-action:pan-y}.zk h3{font-size:22px;margin:14px 0 10px}.zk section>div{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:14px}
+figure{margin:0;border:4px solid var(--ink);border-radius:20px;overflow:hidden;background:#fff;text-align:center;display:flex;flex-direction:column}figure img,.q{width:100%;aspect-ratio:1;display:block}.q{display:grid;place-items:center;font:400 56px "Mochiy Pop One",sans-serif;color:#fff;background:#2a9a9c}.no{border-style:dashed}figcaption{word-break:keep-all;text-wrap:balance;padding:8px 8px 10px;font-size:15px;line-height:1.35;margin:auto}
+@media(max-width:760px){.menu{gap:12px;padding:14px}.menu button{font-size:18px}#top{inset:8px 8px auto;gap:8px}.ic{width:48px;height:48px;min-height:48px}.ic svg{width:24px;height:24px}#bubble{padding-left:14px;min-height:50px;font-size:15px}#home{left:8px;top:8px;gap:8px}#home button{padding:8px 12px;font-size:15px;min-height:48px}#credit{font-size:10px}#hear{width:38px;height:38px}}
+@media(max-width:480px){#mGift .w{display:none}#start{bottom:110px}}
+@media(prefers-reduced-motion:reduce){#start,#bubble.pop{animation:none!important}}
+</style>
+</head>
+<body data-scene="title">
+<canvas id="cv" aria-label="料理ゲームの画面"></canvas>
+<div id="top">
+  <button id="back" class="ic" aria-label="おみせに もどる"><svg viewBox="0 0 32 32"><path d="M20 6 9 16l11 10"/></svg></button>
+  <div id="mid">
+    <div id="bubble"><span id="say"></span><button id="hear" class="ic" aria-label="もういちど きく"><svg viewBox="0 0 32 32"><path d="M5 12v8h5l7 6V6l-7 6zM22 11q4 5 0 10M26 7q7 9 0 18"/></svg></button></div>
+    <div id="flow"><span id="stepn"></span><div id="dots"></div></div><div id="who" hidden></div>
+  </div>
+  <button id="gear" class="ic" aria-label="おとの せってい"><svg viewBox="0 0 32 32"><path d="M11 24V7l15-3v17M11 11l15-3"/><circle cx="7.5" cy="24" r="3.5"/><circle cx="22.5" cy="21" r="3.5"/></svg></button>
+</div>
+<div id="home"><button id="mMenu">メニュー</button><button id="mZukan">ずかん</button><button id="mGift"><span class="w">ごほうび </span><svg class="ci" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="13"/><path d="M16 9l2.1 4.6 5 .6-3.7 3.4 1 5L16 20.2l-4.4 2.4 1-5L8.9 14.2l5-.6z"/></svg><span id="coins">0</span></button></div>
+<div id="opts" hidden><label for="v-bgm">おんがく</label><input id="v-bgm" type="range" min="0" max="100" step="5"><label for="v-se">りょうりの おと</label><input id="v-se" type="range" min="0" max="100" step="5"><label for="v-voice">こえ</label><input id="v-voice" type="range" min="0" max="100" step="5"></div>
+<p id="credit"></p>
+<button id="ok" hidden>できた!</button>
+<button id="start">はじめる</button>
+<div id="panel" hidden></div>
+<script>
+/*__JS__*/
+</script>
+</body>
+</html>
