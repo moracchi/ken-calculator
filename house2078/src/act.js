@@ -1,6 +1,6 @@
 // けんちゃんの うごき（歩く・見る・さわる・持つ・置く）
 import { THREE, scene, camera, V3, clamp, lerp, rnd, tween, ease, later, save, store, highlight, count, canvasTex, U } from './core.js';
-import { R, TO, DOOR, WIN, solids, surfs, doorSolid, C } from './room.js';
+import { R, TO, DOOR, EXIT, HALL, WIN, solids, surfs, doorSolid, C } from './room.js';
 import { sfx } from './audio.js';
 export const EYE = 1.2;
 export const P = { x: 0, y: 0, z: 2.95, yaw: 0, pitch: 0, vy: 0, eye: EYE, eyeT: EYE, size: 1, crouch: false, lock: false, ui: false, bob: 0, ground: true, tilt: 0, shake: 0, fov: 60, fovT: 60, walked: 0, seated: null };
@@ -54,10 +54,10 @@ const r3 = v => Math.round(v * 1e3) / 1e3;
 export function cancelHold() { const h = H.held; if (!h) return; H.held = null; ringM.visible = false; const o = h.it.o; const a = o.position.clone(); o.rotation.copy(h.from.r); tween(.3, k => o.position.lerpVectors(a, h.from.p, k)).then(() => { o.position.copy(h.from.p); if (h.it.furn) { o.updateMatrixWorld(true); h.it.furn.s.on = true; dropLoad(); } blobs(o, h.it.wall ? 'w' : 1); H.placed(h.it, null); }); }
 /* ---------- かんたんな物理（なげる・ふきとぶ） ---------- */
 export const bodies = new Set(); export const G = { g: 9.8 };
-export function launch(o, v, d = {}) { const b = { o, v, w: V3(rnd(-9, 9), rnd(-9, 9), rnd(-9, 9)), r: d.r || .05, rest: 0, end: d.end, toilet: o.position.z < -.05, base: d.base || 0, life: d.life || 9 }; bodies.add(b); return b; }
+export function launch(o, v, d = {}) { const z = o.position.z, x = o.position.x; const zone = z < -.05 ? (x >= TO.x0 - .02 && z > TO.z0 - .02 ? 'to' : 'hall') : 'room'; const b = { o, v, w: V3(rnd(-9, 9), rnd(-9, 9), rnd(-9, 9)), r: d.r || .05, rest: 0, end: d.end, zone, base: d.base || 0, life: d.life || 9 }; bodies.add(b); return b; }
 function phys(dt) {
   for (const b of bodies) {
-    const p = b.o.position; b.life -= dt; b.v.y -= G.g * dt; p.addScaledVector(b.v, dt); b.o.rotation.x += b.w.x * dt; b.o.rotation.y += b.w.y * dt; b.o.rotation.z += b.w.z * dt; const r = b.r, bx = b.toilet ? [TO.x0, TO.x1, TO.z0, TO.z1, TO.h] : [R.x0, R.x1, R.z0, R.z1, R.h]; let hit = 0; const bn = (ax, lo, hi) => { if (p[ax] < lo) { p[ax] = lo; if (b.v[ax] < 0) { hit = Math.max(hit, -b.v[ax]); b.v[ax] *= -.42; } } if (p[ax] > hi) { p[ax] = hi; if (b.v[ax] > 0) { hit = Math.max(hit, b.v[ax]); b.v[ax] *= -.42; } } }; bn('x', bx[0] + r, bx[1] - r); bn('z', bx[2] + r, bx[3] - r); bn('y', r, bx[4] - r);
+    const p = b.o.position; b.life -= dt; b.v.y -= G.g * dt; p.addScaledVector(b.v, dt); b.o.rotation.x += b.w.x * dt; b.o.rotation.y += b.w.y * dt; b.o.rotation.z += b.w.z * dt; const r = b.r, bx = b.zone === 'to' ? [TO.x0, TO.x1, TO.z0, TO.z1, TO.h] : b.zone === 'hall' ? [HALL.x0, HALL.x1, HALL.z0, HALL.z1, HALL.h] : [R.x0, R.x1, R.z0, R.z1, R.h]; let hit = 0; const bn = (ax, lo, hi) => { if (p[ax] < lo) { p[ax] = lo; if (b.v[ax] < 0) { hit = Math.max(hit, -b.v[ax]); b.v[ax] *= -.42; } } if (p[ax] > hi) { p[ax] = hi; if (b.v[ax] > 0) { hit = Math.max(hit, b.v[ax]); b.v[ax] *= -.42; } } }; bn('x', bx[0] + r, bx[1] - r); bn('z', bx[2] + r, bx[3] - r); bn('y', r, bx[4] - r);
     for (const s of solids) { if (!s.on || p.y - r > s.y1 || p.x < s.x0 || p.x > s.x1 || p.z < s.z0 || p.z > s.z1) continue; const top = s.y1 + r - p.y, d = [p.x - s.x0, s.x1 - p.x, p.z - s.z0, s.z1 - p.z], m = Math.min(...d); if (top < m || top < .14) { p.y = s.y1 + r; if (b.v.y < 0) { hit = Math.max(hit, -b.v.y); b.v.y *= -.4; } } else { const i = d.indexOf(m); if (i < 2) { p.x += i ? d[1] + r : -d[0] - r; b.v.x *= -.4; } else { p.z += i > 2 ? d[3] + r : -d[2] - r; b.v.z *= -.4; } } }
     if (hit > .5) { b.v.x *= .75; b.v.z *= .75; b.w.multiplyScalar(.6); if (hit > 1.2 && Math.random() < .5) sfx('bump', { pos: p, v: clamp(hit / 6, .1, .7), rate: rnd(.8, 1.5) }); }
     if (hit && Math.abs(b.v.y) < .7) { const q = Math.pow(.02, dt); b.v.x *= q; b.v.z *= q; b.w.multiplyScalar(q); }
@@ -68,12 +68,21 @@ export function toss() { const h = H.held; if (!h) return; const it = h.it, o = 
 /* ---------- 歩く ---------- */
 export const inp = { k: {}, jx: 0, jy: 0, run: false }; let stuck = 0, auto = null, stepD = 0, side = 0, lastTouch = 0;
 const rad = .2;
-export function standY(x, z, y) { let g = 0; for (const s of solids) if (s.on && x > s.x0 - .06 && x < s.x1 + .06 && z > s.z0 - .06 && z < s.z1 + .06 && y >= s.y1 - .1) g = Math.max(g, s.y1); return g; }
-const D0 = DOOR.x - DOOR.w / 2 + .14, D1 = DOOR.x + DOOR.w / 2 - .14;
+export function standY(x, z, y) { let g = 0; for (const s of solids) if (s.on && x > s.x0 - .06 && x < s.x1 + .06 && z > s.z0 - .06 && z < s.z1 + .06 && y >= s.y1 - .18) g = Math.max(g, s.y1); return g; }
+const ZONES = [
+  [R.x0, R.x1, R.z0, R.z1],                                             // メインのへや
+  [DOOR.x - DOOR.w / 2, DOOR.x + DOOR.w / 2, -.65, .55],                // トイレ入口
+  [TO.x0, TO.x1, TO.z0, TO.z1],                                         // トイレ
+  [EXIT.x - EXIT.w / 2, EXIT.x + EXIT.w / 2, -.65, .55],                // 出口ドア
+  [HALL.x0, HALL.vx1, HALL.vz0 - .55, HALL.z1],                         // 274F 玄関ホール
+  [HALL.x0, HALL.x1, HALL.z0, HALL.vz0],                                // 274F ロビー＆階段
+  [HALL.ex0, HALL.ex1, HALL.ez0, HALL.z0 + .55],                        // エレベーターかご内
+];
 /** どれだけ めりこんでいるか（0以下なら ぶつかっていない） */
 function pen(x, z) {
-  const out = Math.max(D0 - x, x - D1); let p; if (z > -.06) { p = Math.max(R.x0 + rad - x, x - R.x1 + rad, z - R.z1 + rad); if (z < rad) p = Math.max(p, Math.min(rad - z, out)); } else { p = Math.max(TO.x0 + rad - x, x - TO.x1 + rad, TO.z0 + rad - z); if (z > -.32) p = Math.max(p, Math.min(z + .32, out)); }
-  for (const s of solids) if (s.on && P.y < s.y1 - .1) { const dx = Math.max(s.x0 - x, 0, x - s.x1), dz = Math.max(s.z0 - z, 0, z - s.z1), d = Math.hypot(dx, dz); if (d > 0) p = Math.max(p, rad - d); else p = Math.max(p, rad + Math.min(x - s.x0, s.x1 - x, z - s.z0, s.z1 - z)); } return p;
+  let p = 9;
+  for (const [x0, x1, z0, z1] of ZONES) p = Math.min(p, Math.max(x0 + rad - x, x - x1 + rad, z0 + rad - z, z - z1 + rad));
+  for (const s of solids) if (s.on && P.y < s.y1 - .18) { const dx = Math.max(s.x0 - x, 0, x - s.x1), dz = Math.max(s.z0 - z, 0, z - s.z1), d = Math.hypot(dx, dz); if (d > 0) p = Math.max(p, rad - d); else p = Math.max(p, rad + Math.min(x - s.x0, s.x1 - x, z - s.z0, s.z1 - z)); } return p;
 }
 const blocked = (x, z) => pen(x, z) > 1e-3;
 /** ぶつからない、または めりこみが へる方向なら 動ける（はさまって動けなくならない） */
@@ -92,7 +101,7 @@ export function movePlayer(dt, t) {
   const sp = 1.55 * run * (P.crouch ? .55 : 1) * (.6 + .4 * P.size); const nx = P.x + vx * sp * dt, nz = P.z + vz * sp * dt, ox = P.x, oz = P.z; if (canGo(nx, nz)) { P.x = nx; P.z = nz; } else if (Math.abs(vx) > .25 && canGo(nx, P.z)) P.x = nx; else if (Math.abs(vz) > .25 && canGo(P.x, nz)) P.z = nz; else if (vx || vz) { const q = sp * dt * .8; for (const [ax, az] of [[-vz, vx], [vz, -vx]]) if (canGo(P.x + ax * q + vx * q * .3, P.z + az * q + vz * q * .3)) { P.x += ax * q + vx * q * .3; P.z += az * q + vz * q * .3; break; } } if (P.ground && pen(P.x, P.z) > .03) { if ((stuck += dt) > .25) { stuck = 0; unstick(); } } else stuck = 0;
   const mv = Math.hypot(P.x - ox, P.z - oz); const gy = standY(P.x, P.z, P.y); if (P.y > gy + .001 || P.vy > 0) { P.vy -= 9.8 * dt; P.y += P.vy * dt; P.ground = false; if (P.y <= gy) { P.y = gy; if (P.vy < -1.4) { sfx('step1', { v: 1.6, rate: .8 }); P.tilt = .03; } P.vy = 0; P.ground = true; } } else { P.y = gy; P.ground = true; }
   if (P.ground && mv > 0) { stepD += mv; P.walked += mv; if (stepD > .52) { stepD = 0; side ^= 1; H.step(P); } } P.bob = lerp(P.bob, mv > dt * .3 ? 1 : 0, Math.min(1, dt * 8));
-  const roof = P.z < -.05 ? TO.h : R.h, top = roof - P.y - .22; P.eyeT = Math.min((P.crouch ? .62 : EYE) * P.size, top); P.eye = lerp(P.eye, P.eyeT, Math.min(1, dt * 9)); P.tilt *= Math.pow(.02, dt); P.shake = Math.max(0, P.shake - dt * 1.3); P.fov = lerp(P.fov, P.fovT, Math.min(1, dt * 7));
+  const roof = P.z < -.05 ? (P.x >= TO.x0 - .02 && P.z > TO.z0 - .02 ? TO.h : HALL.h) : R.h, top = roof - P.y - .22; P.eyeT = Math.min((P.crouch ? .62 : EYE) * P.size, top); P.eye = lerp(P.eye, P.eyeT, Math.min(1, dt * 9)); P.tilt *= Math.pow(.02, dt); P.shake = Math.max(0, P.shake - dt * 1.3); P.fov = lerp(P.fov, P.fovT, Math.min(1, dt * 7));
 }
 let camO = null; export const camOver = o => { camO = o; };          // 演出用に カメラを うばう
 export function applyCam(t) {

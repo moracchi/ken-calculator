@@ -53,7 +53,10 @@ let playing = false, T0 = performance.now(), t = 0, still = 0; export function f
 export function step(dt) {
   if (rz || (want && want !== dpr)) { rz = 0; dpr = want || dpr; size(); }
   t += dt; U.uTime.value = t; runJobs(dt); A.movePlayer(dt, t); A.applyCam(t); if (S.view && S.look) { camera.rotation.y += S.look.y; camera.rotation.x += S.look.p; camera.updateMatrixWorld(); } if (playing) { A.updateAct(dt, t); GM.tick(dt, t); drawActs(); } else GM.applyLight(dt, t); const H0 = rd.domElement.height; updateFx(dt, H0 * .9); O.updateOut(dt, 1, t);
-  const z = camera.position.z; RM.toilet.visible = z < -.02 || (RM.door.rotation.y > .01 && !S.view); rd.info.reset(); const near = (S.view && z < .5) || (z > -.02 && z < RM.C.z0 + .22);
+  const z = camera.position.z, x = camera.position.x, inWC = z < -.02 && x >= RM.TO.x0 - .05 && z > RM.TO.z0 - .05, inHall = z < -.02 && !inWC;
+  RM.toilet.visible = inWC || (RM.door.rotation.y > .01 && !S.view);
+  RM.hall.visible = inHall || (RM.exitDoor.rotation.y > .01 && !S.view);
+  rd.info.reset(); const near = (S.view && z < .5) || (z > -.02 && z < RM.C.z0 + .22);
   if (near) { O.setPx(H0 / 760); O.pane.visible = false; rd.autoClear = false; rd.clear(); rd.render(O.oscene, camera); rd.clearDepth(); rd.render(scene, camera); rd.autoClear = true; } else { O.pane.visible = z > -.02; if (U.uPaint.value > 50 || U.uPaint.value > -.5) O.drawWindow(rd, t, O.setPx); rd.render(scene, camera); }
   SND.tickAudio(dt);
 }

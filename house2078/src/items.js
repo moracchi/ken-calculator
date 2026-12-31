@@ -81,27 +81,93 @@ function board(id, x, y, a0, a1, title, rect) {
   g.add(plane(w - .04, h - .04, mat(0xffffff, { map: t, roughness: .75 }), 0, 0, .012)); for (const a of [-1, 1])for (const b of [-1, 1]) { const s = ball(.0085, M.steel, a * (w / 2 - .037), b * (h / 2 - .037), .013, 10, 8); s.scale.z = .5; g.add(s); }
   bake(g); g.add(sketch(w, h, rect, 0, 0, .027), wallShade(w, h)); add(g, x, y, .002); return g;
 }
-export const kuku = board('kuku', -1.391, 1.998, 1, 9, '九九ひょう', [34, 116, 272, 342]);
-export const juhachi = board('ju', -1.389, 1.473, 10, 18, '十のだんから 十八のだん', [44, 393, 264, 582]);
+export const kuku = board('kuku', -1.45, 1.998, 1, 9, '九九ひょう', [34, 116, 272, 342]);
+export const juhachi = board('ju', -1.45, 1.473, 10, 18, '十のだんから 十八のだん', [44, 393, 264, 582]);
 /* ===== デジタル時計 ===== */
 export const clock = group(); export let clockTex;
 {
   const w = .572, h = .34; clock.add(box(w, h, .05, M.black, 0, 0, 0, { r: .018, seg: 3 }), box(w - .03, h - .03, .01, mat(0x050608, { roughness: .12 }), 0, 0, .022, { r: .004 }));
   const link = new THREE.TorusGeometry(.0135, .0036, 6, 12); for (const x of [-.132, .132]) { for (let i = 0; i < 9; i++) { const l = mesh(link, M.metal, x, h / 2 + .012 + i * .0265, 0); l.scale.y = 1.35; l.rotation.y = i % 2 ? Math.PI / 2 : 0; clock.add(l); } clock.add(box(.06, .012, .06, M.steel, x, .408, 0), cyl(.012, .016, .02, M.steel, x, .397, 0)); }
-  bake(clock); clockTex = canvasTex(640, 375); const s = keep(plane(w - .05, h - .05, glow(0xffffff, { map: clockTex, toneMapped: false }), 0, 0, .0285)); clock.add(s, sketch(w, h, [340, 136, 602, 312], 0, 0, .033)); clock.userData.screen = s; { const q = wallShade(w, h, .05); q.position.z = -.098; clock.add(q); } add(clock, -.688, 2.003, .1);
+  bake(clock); clockTex = canvasTex(640, 375); const s = keep(plane(w - .05, h - .05, glow(0xffffff, { map: clockTex, toneMapped: false }), 0, 0, .0285)); clock.add(s, sketch(w, h, [340, 136, 602, 312], 0, 0, .033)); clock.userData.screen = s; { const q = wallShade(w, h, .05); q.position.z = -.098; clock.add(q); } add(clock, -.68, 2.003, .1);
 }
 export function drawClock(g, W, H, t1, t2, blink, color = '#dfeaff', shade = '#6fa0ff', small) {
   g.fillStyle = '#030509'; g.fillRect(0, 0, W, H); g.fillStyle = 'rgba(120,160,255,.05)'; for (let y = 0; y < H; y += 6) g.fillRect(0, y, W, 2); g.shadowColor = shade; g.shadowBlur = H * .057; const [a, b] = t1.split(':'); const s = H * .5, y = H * .36;
   text(g, a, W * .47, y, s, color, { a: 'right', w: 800 }); text(g, b, W * .53, y, s, color, { a: 'left', w: 800 }); if (blink) text(g, ':', W * .5, y - s * .06, s, color); g.shadowBlur = H * .033; text(g, t2, W / 2, H * .77, H * .165, color, { max: W * .92 }); if (small) text(g, small, W - H * .04, H * .06, H * .06, '#8fb2ff', { a: 'right' });
 }
-/* ===== 電気のレバー ===== */
+/* ===== 電気のレバー（出口の 上） ===== */
 export const sw = group(); export const lever = group();
 {
-  const w = .45, h = .358; const t = canvasTex(1024, 816, (g, W, H) => { g.fillStyle = '#dcc9a2'; g.fillRect(0, 0, W, H); for (let i = 0; i < 900; i++) { g.fillStyle = `rgba(${120 + rnd(60)},${80 + rnd(40)},40,${rnd(.10)})`; g.beginPath(); g.arc(rnd(W), rnd(H), rnd(2, 22), 0, 7); g.fill(); } const l = g.createRadialGradient(W / 2, H / 2, 200, W / 2, H / 2, 700); l.addColorStop(0, 'rgba(90,50,10,0)'); l.addColorStop(1, 'rgba(80,40,5,.55)'); g.fillStyle = l; g.fillRect(0, 0, W, H); text(g, 'OFF', 215, H * .6, 165, '#1c1712', { max: 330 }); text(g, 'ON', 835, H * .635, 165, '#c81e14'); });
+  const w = .45, h = .34; const t = canvasTex(1024, 816, (g, W, H) => { g.fillStyle = '#dcc9a2'; g.fillRect(0, 0, W, H); for (let i = 0; i < 900; i++) { g.fillStyle = `rgba(${120 + rnd(60)},${80 + rnd(40)},40,${rnd(.10)})`; g.beginPath(); g.arc(rnd(W), rnd(H), rnd(2, 22), 0, 7); g.fill(); } const l = g.createRadialGradient(W / 2, H / 2, 200, W / 2, H / 2, 700); l.addColorStop(0, 'rgba(90,50,10,0)'); l.addColorStop(1, 'rgba(80,40,5,.55)'); g.fillStyle = l; g.fillRect(0, 0, W, H); text(g, 'OFF', 215, H * .6, 165, '#1c1712', { max: 330 }); text(g, 'ON', 835, H * .635, 165, '#c81e14'); });
   const b = box(w, h, .03, mat(0xa58d66, { roughness: .45, metalness: .35 }), 0, 0, .015, { r: .012, seg: 3 }); sw.add(b, plane(w - .022, h - .022, mat(0xffffff, { map: t, roughness: .5, metalness: .15 }), 0, 0, .0306));
   for (const a of [-1, 1])for (const c of [-1, 1]) { const s = cyl(.012, .012, .008, M.steel, a * (w / 2 - .032), c * (h / 2 - .032), .033); s.rotation.x = Math.PI / 2; sw.add(s, box(.018, .003, .002, M.black, a * (w / 2 - .032), c * (h / 2 - .032), .0375)); }
   for (const [r, z] of [[.046, .036], [.036, .046], [.026, .056]]) sw.add(cyl(r, r, .012, r === .036 ? M.metal : M.steel, .026, -.03, z).rotateX(Math.PI / 2)); bake(sw); sw.add(sketch(w, h, [672, 240, 905, 388], 0, 0, .0345), wallShade(w, h, .025));
-  lever.add(cyl(.0125, .0175, .31, mat(0x2a211c, { roughness: .35, metalness: .5 }), 0, .155, 0), cyl(.0205, .0185, .095, M.red, 0, .345, 0), ball(.0205, M.red, 0, .392, 0), cyl(.0215, .0215, .008, M.steel, 0, .297, 0), ball(.022, M.steel, 0, 0, 0)); bake(lever); keep(lever); lever.position.set(.026, -.03, .064); lever.rotation.set(.13, 0, -.47); sw.add(lever); add(sw, .067, 1.783, 0);
+  lever.add(cyl(.0125, .0175, .28, mat(0x2a211c, { roughness: .35, metalness: .5 }), 0, .14, 0), cyl(.0205, .0185, .09, M.red, 0, .315, 0), ball(.0205, M.red, 0, .36, 0), cyl(.0215, .0215, .008, M.steel, 0, .27, 0), ball(.022, M.steel, 0, 0, 0)); bake(lever); keep(lever); lever.position.set(.026, -.03, .064); lever.rotation.set(.13, 0, -.47); sw.add(lever); add(sw, .16, 2.02, 0);
+}
+/* ===== 円しゅうりつ の 紙（壁かけ） ===== */
+export const piPoster = group();
+{
+  const w = .34, h = .36;
+  const pt = canvasTex(512, 540, (g, W, H) => {
+    g.fillStyle = '#fbf7ec'; g.fillRect(0, 0, W, H);
+    g.strokeStyle = '#332c24'; g.lineWidth = 10; g.strokeRect(10, 10, W - 20, H - 20);
+    g.fillStyle = '#f2e6c8'; g.fillRect(16, 16, W - 32, 92);
+    text(g, '円しゅうりつ', W / 2, 64, 54, '#1f1914', { max: W - 48 });
+    const rows = ['3.1415926535', '8979323846', '2643383279', '5028841971', '6939937510', '5820974944', '5923078164'];
+    rows.forEach((s, i) => text(g, s, W / 2, 148 + i * 52, 42, i === 0 ? '#c92e20' : '#2a241e', { max: W - 44 }));
+  });
+  piPoster.add(plane(w, h, mat(0xffffff, { map: pt, roughness: .85 }), 0, 0, .004), ball(.009, M.red, 0, h / 2 - .016, .008, 10, 8));
+  bake(piPoster); piPoster.add(wallShade(w, h, .015)); piPoster.rotation.z = -.045; add(piPoster, .88, 1.98, .002);
+}
+/* ===== 日東紅茶（パックが いっぱい 入った箱） ===== */
+export const teaBox = group();
+{
+  const w = .46, h = .24, d = .13, bx = mat(0xf6eedb, { roughness: .55 }), gld = mat(0xd8a838, { roughness: .42 });
+  // 上部が開いた箱（底・背・左右・前）
+  teaBox.add(
+    box(w, .014, d, bx, 0, .007, d / 2, { r: .003 }),
+    box(w, h, .012, bx, 0, h / 2, .006, { r: .003 }),
+    box(.012, h, d, bx, -w / 2 + .006, h / 2, d / 2, { r: .003 }),
+    box(.012, h, d, bx, w / 2 - .006, h / 2, d / 2, { r: .003 }),
+    box(w, h, .012, bx, 0, h / 2, d - .006, { r: .003 }),
+    box(w + .004, .018, d + .004, gld, 0, .016, d / 2, { r: .003 })
+  );
+  // 前面ラベル「日東紅茶」
+  const lb = canvasTex(512, 260, (g, W, H) => {
+    g.fillStyle = '#fbf5e4'; g.fillRect(0, 0, W, H);
+    g.fillStyle = '#e5b83b'; g.fillRect(0, 0, W, 28); g.fillRect(0, H - 24, W, 24);
+    g.strokeStyle = '#c8241b'; g.lineWidth = 8; g.strokeRect(14, 34, W - 28, H - 64);
+    g.font = '800 104px "Hiragino Maru Gothic ProN","Yu Gothic","Noto Sans CJK JP",sans-serif';
+    g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#cf241a';
+    g.fillText('日東紅茶', W / 2, 118, W - 54);
+    text(g, 'ティーパック いっぱい！', W / 2, 198, 28, '#5a3a18', { max: W - 60 });
+  });
+  teaBox.add(plane(w - .014, h - .016, mat(0xffffff, { map: lb, roughness: .48 }), 0, h / 2 + .004, d + .001));
+  // 中にぎっしり入った ティーパック 14個＋ひも＋赤い「日」タグ
+  const pckM = mat(0xfbfaf5, { roughness: .85 }), pckR = mat(0xd42b22, { roughness: .5 });
+  const tagT = canvasTex(64, 64, (g, W, H) => { g.fillStyle = '#faf6ee'; g.fillRect(0, 0, W, H); g.strokeStyle = '#cc2218'; g.lineWidth = 8; g.strokeRect(4, 4, W - 8, H - 8); text(g, '日', W / 2, H / 2 + 2, 36, '#cc2218'); });
+  const tagM = mat(0xffffff, { map: tagT, roughness: .5, side: THREE.DoubleSide });
+  for (let row = 0; row < 2; row++) {
+    for (let c = 0; c < 7; c++) {
+      const px = -.18 + c * .06 + (row ? .012 : -.01), pz = .038 + row * .05, py = h + .018 + ((c * 3 + row) % 3) * .009;
+      const pk = group(
+        box(.048, .064, .012, pckM, 0, -.016, 0, { r: .002 }),
+        box(.048, .016, .013, pckR, 0, .014, 0, { r: .001 }),
+        tube([[0, .022, 0], [.005, .048, .006], [.018, .036, .018]], .0018, M.white, 6, 4),
+        plane(.022, .022, tagM, .018, .028, .020)
+      );
+      pk.position.set(px, py, pz);
+      pk.rotation.set(rnd(-.12, .12), rnd(-.18, .18), rnd(-.16, .16));
+      teaBox.add(pk);
+    }
+  }
+  bake(teaBox); teaBox.add(wallShade(w, h, .02)); add(teaBox, .88, 1.32, .002);
+}
+/* ===== つくえの ティーパック 1こ（絵のマグカップ横） ===== */
+export const teaPack = group();
+{
+  const pt = canvasTex(128, 160, (g, W, H) => { g.fillStyle = '#fbf5e4'; g.fillRect(0, 0, W, H); g.fillStyle = '#d42b22'; g.fillRect(0, 0, W, 38); g.strokeStyle = '#c8241b'; g.lineWidth = 6; g.strokeRect(6, 6, W - 12, H - 12); g.font = '800 32px "Hiragino Maru Gothic ProN","Yu Gothic",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#cf241a'; g.fillText('日東', W / 2, 78); g.fillText('紅茶', W / 2, 118); });
+  teaPack.add(box(.056, .068, .01, mat(0xf6eedb, { roughness: .6 }), 0, .034, 0, { r: .002 }), plane(.052, .064, mat(0xffffff, { map: pt, roughness: .5 }), 0, .034, .0056), blob(.08, .06));
+  bake(teaPack); add(teaPack, -.145, TOP, C.z0 + .34, .22);
 }
 /* ===== ノートPC「けんと」 ===== */
 export const pc = group(); export let pcTex;
@@ -173,7 +239,12 @@ export const mug = group(); export const drinkM = mat(0x5a2c14, { roughness: .12
   });
   ft.magFilter = THREE.NearestFilter;
   const e = keep(mesh(new THREE.CylinderGeometry(r + .0006, r + .0006, .076, 14, 1, true, -.6, 1.2), mat(0xffffff, { map: ft, transparent: true, roughness: .35 }), 0, h * .5, 0)); mug.add(e);
-  const d = keep(mesh(new THREE.CircleGeometry(r - .0085, 28), drinkM, 0, h - .018, 0)); d.rotation.x = -Math.PI / 2; mug.add(d, blob(.2, .2)); mug.userData.liq = d; add(mug, -.03, TOP, C.z0 + .3, 0);
+  const d = keep(mesh(new THREE.CircleGeometry(r - .0085, 28), drinkM, 0, h - .018, 0)); d.rotation.x = -Math.PI / 2;
+  // 紅茶のときだけ垂れる ティーバッグの赤いタグ
+  const tTag = keep(group());
+  const tt = canvasTex(64, 64, (g, W, H) => { g.fillStyle = '#faf6ee'; g.fillRect(0, 0, W, H); g.strokeStyle = '#cc2218'; g.lineWidth = 8; g.strokeRect(4, 4, W - 8, H - 8); text(g, '日', W / 2, H / 2 + 2, 36, '#cc2218'); });
+  tTag.add(tube([[.01, h - .022, .015], [.038, h + .005, .042], [.05, h - .025, .054], [.052, h - .072, .056]], .002, M.white, 10, 4), plane(.024, .024, mat(0xffffff, { map: tt, roughness: .5, side: THREE.DoubleSide }), .052, h - .085, .057));
+  tTag.visible = false; mug.add(d, tTag, blob(.2, .2)); mug.userData.liq = d; mug.userData.tag = tTag; add(mug, -.03, TOP, C.z0 + .3, 0);
 }
 /* ===== 目ざまし時計 ===== */
 export const alarm = group(); export const hands = {};
