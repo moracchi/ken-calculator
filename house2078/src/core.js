@@ -130,7 +130,7 @@ export function text(g, s, x, y, size, color = '#222', o = {}) {
 }
 export function rr(g, x, y, w, h, r) { g.beginPath(); g.roundRect(x, y, w, h, r); }
 
-export const T = { wall: tex('img/wall.webp'), desk: tex('img/desk.webp'), door: tex('img/door.webp'), floor: tex('img/floor.webp'), draw: tex('img/drawing.webp', false) };
+export const T = { wall: tex('img/wall.webp'), desk: tex('img/desk.webp'), door: tex('img/door.webp'), floor: tex('img/floor.webp'), draw: tex('img/drawing.webp?v=2', false) };
 export const M = {
   wall: mat(0xffffff, { map: T.wall, roughness: .55 }),
   trim: mat(0xc2b6aa, { map: T.desk }),

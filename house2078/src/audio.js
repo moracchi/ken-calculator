@@ -316,6 +316,34 @@ def('washDry', 3.0, () => {
     return (tri(o(f)) * .28 + sn(o2(f * 2.02)) * .16 + b(x, 520 + f * 1.4) * .52 + l(x) * .65) * vib;
   };
 }, { loop: true, v: .44 });
+/* ---- パパのギミック音（くすぐり笑い・たかいたかい・じゃんけん） ---- */
+def('papaLaugh', 1.2, () => {
+  const o = osc(), b1 = bp(460, 3.5), b2 = bp(1120, 4);
+  const bursts = [.02, .22, .42, .64, .88];
+  return t => {
+    let e = 0, f = 160;
+    for (let i = 0; i < bursts.length; i++) {
+      const q = t - bursts[i];
+      if (q > 0 && q < .18) { e += Math.sin(Math.PI * q / .18) * (1 - i * .08); f = 185 - i * 10 + 28 * Math.sin(Math.PI * q / .18); }
+    }
+    const x = tri(o(f)) * .75 + nz() * .25;
+    return (b1(x, 420 + e * 220) * 1.1 + b2(x, 980 + e * 380) * .6) * e;
+  };
+}, { v: .52 });
+def('highUp', 1.15, () => {
+  const o = osc(), o2 = osc();
+  return t => {
+    const k = clamp(t / 1.05, 0, 1);
+    const f = 260 + 680 * (k * k);
+    return (sn(o(f)) * .7 + tri(o2(f * 1.5)) * .28) * Math.sin(Math.PI * k) ** .6;
+  };
+}, { v: .42 });
+def('janken', .55, () => {
+  const m1 = modes([[523.25, .08, .9], [1046.5, .05, .4]], .02);
+  const m2 = modes([[659.25, .08, .9], [1318.5, .05, .4]], .18);
+  const m3 = modes([[783.99, .14, 1.1], [1568, .08, .55]], .34);
+  return t => m1(t) + m2(t) + m3(t);
+}, { v: .46 });
 
 /* ---- 274階 外階段（鉄製非常扉・高層風・ガラス風鈴・手すり） ---- */
 def('ironDoorO', 1.15, () => {

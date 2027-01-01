@@ -1,7 +1,7 @@
 // しかけ ぜんぶ
 import { THREE, scene, camera, U, LU, setLines, save, store, count, clamp, lerp, rnd, pick, shuffle, later, cancel, tween, ease, wait, V3, M, mat, glow, box, cyl, ball, plane, mesh, group, bake, keep, canvasTex, text, rr, lines, FONT, T as TX } from './core.js';
 import * as RM from './room.js'; import * as O from './outside.js'; import * as I from './items.js'; import * as F from './furniture.js';
-import { P, H, G, items, reg, unreg, hold, place, toss, cancelHold, launch, bodies, camTo, goTo, slideTo, aim, spot, unstick, standY, EYE, visible } from './act.js';
+import { P, H, G, items, reg, unreg, hold, place, toss, cancelHold, launch, bodies, camTo, camOver, goTo, slideTo, aim, spot, unstick, standY, EYE, visible } from './act.js';
 import { sfx, jingle, say, chirp, setBgm, party, ambient, setSpace, voiceHook } from './audio.js';
 import { burst, glyphs, sparkle } from './fxs.js';
 import * as UI from './ui.js'; import * as DT from './data.js'; import { toast, big, api, $ } from './ui.js';
@@ -17,7 +17,7 @@ export function evOn(k, voice, pri = 1) { const nw = !save.ev[k]; save.ev[k] = (
 const seq = []; const COMBO = { planet: ['off', 'clock', 'win'], orch: ['fuku', 'den', 'hon', 'copy'], ame: ['kuku', 'ju', 'calc'], dance: ['mug', 'alarm', 'mido'] };
 function act(k) { seq.push(k); if (seq.length > 6) seq.shift(); for (const c in COMBO) { const l = COMBO[c]; if (seq.slice(-l.length).join() === l.join()) { seq.length = 0; later(.5, () => combos[c]()); return true; } } return false; }
 /* ================= あかり ================= */
-export const S = { lamp: 1, lampK: 1, wc: 0, wcK: 0, busy: 0, stream: 0, planet: 0, rainbow: 0, view: 0, dirty: 5, fitLight: 0, fitShow: 0, bathLight: 1, bathFan: 0, extLamp: 1, bathLevel: .47, bathType: 0, vanLight: 1, vanStream: 0, vanLevel: 0, vanBrushed: 0, vanDried: 0, washDoor: 0, washState: 0, washCourse: 0, washT: 0, washDur: 0, washDet: 0 };
+export const S = { lamp: 1, lampK: 1, wc: 0, wcK: 0, busy: 0, stream: 0, planet: 0, rainbow: 0, view: 0, dirty: 5, fitLight: 0, fitShow: 0, bathLight: 1, bathFan: 0, extLamp: 1, bathLevel: .47, bathType: 0, vanLight: 1, vanStream: 0, vanLevel: 0, vanBrushed: 0, vanDried: 0, washDoor: 0, washState: 0, washCourse: 0, washT: 0, washDur: 0, washDet: 0, papaAwake: 0, papaPoke: 0, papaCheer: 0, papaBounce: 0, papaScale: 1, papaScaleT: 1 };
 const Lb = { hemi: .5, main: 15, a: 1.45, b: 1.5, back: 3.4 }; const L = RM.lights, cW = new THREE.Color(0xfff0d0), cO = new THREE.Color(0x2a231b), hsl = new THREE.Color();
 const winL = L.win;
 LU.uSd.value.set(-.1, -2.36, -.95).normalize();
@@ -82,7 +82,7 @@ export function tickTime(dt, t) {
 }
 api.jump = o => { Object.assign(T, o); fired = {}; cdLast = 0; if (o.min < 1440) fired.ny = 0; api.timeSet(); }; api.timeSet = c => { skyNow(); dayChange(); S.dirty = 5; lastTxt = ''; if (c) store(); };
 /* ================= 目ざまし ================= */
-api.alarmSet = () => { }; let bell = null; api.ring = () => { if (S.ring) return; S.ring = 1; bell = sfx('bell', { pos: wp(I.alarm) }); toast('⏰', 'ジリリリリ！', '時計を タップして とめよう'); later(40, () => S.ring && stopBell()); }; function stopBell() { S.ring = 0; bell && bell.stop(); bell = null; I.hands.hammer.rotation.z = 0; I.alarm.userData.body.rotation.z = 0; }
+api.alarmSet = () => { }; let bell = null; api.ring = () => { if (S.ring) return; S.ring = 1; bell = sfx('bell', { pos: wp(I.alarm) }); toast('⏰', 'ジリリリリ！', '時計を タップして とめよう'); if (papaHere()) later(1.2, () => { if (S.ring && papaHere()) { squash(F.papa, .12); toast('😳', 'うわっ！ 目ざましだ…むにゃむにゃ', 'ベッドの パパを つんつんして みよう！'); } }); later(40, () => S.ring && stopBell()); }; function stopBell() { S.ring = 0; bell && bell.stop(); bell = null; I.hands.hammer.rotation.z = 0; I.alarm.userData.body.rotation.z = 0; }
 /* ================= レバー ================= */
 export function pull(v, quiet) { if (S.lever) return; S.lever = 1; const a = I.lever.rotation.z, b = v ? -.47 : .52; sfx(v ? 'leverOn' : 'leverOff', { pos: wp(I.sw) }); tween(.17, k => { I.lever.rotation.z = lerp(a, b, k); }, k => k * k).then(() => { S.lamp = v; P.shake = Math.max(P.shake, .28); if (v) S.flick = .28; tween(.35, k => { I.lever.rotation.z = b + Math.sin(k * 18) * .05 * (1 - k); }).then(() => S.lever = 0); if (!v && !quiet && !save.cnt.dk) { count('dk'); later(.9, () => say('dark', 2)); } }); S.tei = 0; if (!quiet) { count('lever'); checkAch(); } }
 /* ================= クリーパー（みどりん） ================= */
@@ -811,7 +811,204 @@ let rl = 0; function rollP() { rl++; const w = F.wc, a = w.roll.rotation.x; sfx(
 export async function lookOut() { if (S.view || act('win')) return; S.view = 1; $('#hud').classList.add('off'); const bk = await camTo(-.8, 1.2, .16, .1, .06, 1.1, 58); let page = 0; const html = () => `<div>${page ? O.TOWER.map(([k, n, , c]) => `<button class="btn ${save.set.tower === k ? 'on' : ''}" data-tw="${k}">${c !== undefined && k !== 'rainbow' ? `<i style="display:inline-block;width:14px;height:14px;border-radius:7px;margin-right:6px;background:#${c.toString(16).padStart(6, '0')}"></i>` : ''}${n}</button>`).join('') : O.WEATHER.map(([k, i, n]) => `<button class="btn ${O.weather === k ? 'on' : ''}" data-w="${k}">${i} ${n}</button>`).join('') + '<button class="btn b" data-f>🎆 はなび</button>'}</div><div><button class="btn" data-pg>${page ? 'てんき' : 'スカイツリーの いろ'}</button><button class="btn" data-z>${P.fovT < 40 ? 'もとの 大きさ' : 'ぼうえんきょう'}</button><button class="btn p" data-o>もどる</button></div>`;
   const f = async b => { const d = b.dataset; if (d.w) { O.setWeather(d.w); if (d.w === 'thunder') later(1.2, O.lightning); sfx('swS'); } if (d.tw) { save.set.tower = d.tw; O.setTower(d.tw); store(); jingle('good', { v: .6 }); } if (d.f !== undefined) { O.fireworks(12); count('fw'); say('hanabi', 0); } if (d.pg !== undefined) page ^= 1; if (d.z !== undefined) P.fovT = P.fovT < 40 ? 58 : 17; if (d.o !== undefined) { UI.winOff(); P.fovT = 60; await bk(); $('#hud').classList.remove('off'); S.view = 0; return; } UI.winbar(html(), f); }; S.look = { y: 0, p: 0 }; UI.winbar(html(), f); }
 /* ================= ベッド・パパ ================= */
-const papaHere = () => !(T.min % 1440 > 450 && T.min % 1440 < 1140); let zt = 0; function papaUse() { if (!papaHere()) return; const s = pick(DT.NEGOTO); squash(F.papa, .06); sfx('snore', { pos: wp(F.papa) }); toast('💤', s, 'パパの ねごと'); if (!save.ev.papa) later(1.5, () => evOn('papa', 'papa2', 1)); else say(pick(['papa', 'papa2']), 0); }
+const papaNight = () => !(T.min % 1440 > 450 && T.min % 1440 < 1140);
+const papaHere = () => papaNight() && !S.papaAwake;
+const papaUpHere = () => !papaNight() || !!S.papaAwake;
+let zt = 0;
+const MIKAN_P = [[.1, .47, .06], [.16, .47, .1], [.13, .52, .09], [-.2, .418, .1]];
+// パパの起床・就寝切替（こたつで起きてる姿とベッドで寝てる姿を切替）
+function papaWake(on = 1) {
+  S.papaAwake = on ? 1 : 0; S.papaPoke = 0;
+  const ph = papaHere(), pu = papaUpHere();
+  F.papa.visible = ph; F.zzz.visible = ph;
+  F.papaUp.visible = pu; F.papaSolid.on = pu;
+  unstick(); S.dirty = 5;
+  if (pu) { S.papaCheer = 1.6; sparkle(wp(F.papaUp).add(V3(0, .6, 0)), 18); }
+  else { sparkle(wp(F.papa).add(V3(0, .4, 0)), 12); toast('😴', 'おやすみ〜 けんちゃん', 'パパは ベッドで ねたよ'); }
+}
+// ねてるパパをくすぐる（大笑いして起きてこたつへ！ポケットからレアアイテムのサプライズも）
+function papaTickle() {
+  if (!papaHere()) return;
+  sfx('papaLaugh', { pos: wp(F.papa) });
+  squash(F.papa, .16);
+  glyphs(wp(F.papa).add(V3(0, .65, 0)), 10, '♪★♥', { sp: .4, vy: .9, s: .06, life: 1.1 });
+  toast('😆', 'あははは！ くすぐったいよ〜！', 'パパが おきて こたつに きたよ！');
+  if (!save.ev.papa) later(1.1, () => evOn('papa', 'papa2', 1));
+  count('papaTickle');
+  if (save.cnt.papaTickle === 1 || Math.random() < .35) {
+    later(1.4, () => { toast('🎁', 'パパの ポケットから なにか ポロッ！', ''); gotRare(); });
+  }
+  later(.85, () => papaWake(1));
+}
+// ねてるパパをタップ（目ざまし鳴動中や3回つんつんで起床、飲み物・みかん持ちにも反応）
+function papaUse() {
+  if (!papaHere()) return;
+  if (S.ring) {
+    sfx('papaLaugh', { pos: wp(F.papa), rate: 1.1 }); squash(F.papa, .18);
+    toast('⏰', 'うわっ！ もう朝か！？', '…なんだ、まだ夜かぁ（こたつへ いこう）');
+    papaWake(1); return;
+  }
+  if (H.held && (H.held.it.id === 'mug' || /^mikan\d$/.test(H.held.it.id))) {
+    squash(F.papa, .08); sfx('snore', { pos: wp(F.papa) });
+    toast('😋', 'むにゃ… いいにおい…', '「くすぐる」で おこしてから わたしてみよう！');
+    return;
+  }
+  S.papaPoke = (S.papaPoke || 0) + 1;
+  if (S.papaPoke >= 3) return papaTickle();
+  const s = pick(DT.NEGOTO); squash(F.papa, .06); sfx('snore', { pos: wp(F.papa) });
+  toast('💤', s, S.papaPoke === 2 ? 'もう1かい つんつん（または くすぐる）と おきるかも！' : 'パパの ねごと');
+  if (!save.ev.papa) later(1.5, () => evOn('papa', 'papa2', 1)); else say(pick(['papa', 'papa2']), 0);
+}
+// パパにマグカップの飲み物をあげる（全9種ごとにコメント、ひみつジュースで巨大化／ちびっこ化！）
+function papaDrink() {
+  if (!papaUpHere()) return;
+  if (!cup) { toast('☕', 'マグカップが からっぽだよ！', 'なかみを いれてから わたしてね'); return; }
+  const i = save.drink, d = DRINKS[i] || DRINKS[0];
+  cup = Math.max(0, cup - 1); liq();
+  sfx('sip', { pos: wp(F.papaUp), rate: .85 });
+  S.papaCheer = 2.2; S.papaBounce = 1;
+  glyphs(wp(F.papaUp).add(V3(0, .82, 0)), 10, i === 7 ? '★✦?' : '♥♪♨', { sp: .35, vy: .8, s: .06, life: 1.1 });
+  const msgs = [
+    'あったかココア、あまくて 最高だなあ！',
+    'おおっ、パパの 大すきな コーヒーだ！ ありがとう',
+    'さっぱり おいしい！ けんちゃん やさしいね',
+    'シュワシュワ〜！ パパも メロンソーダ すきだよ',
+    'ゴクゴク… ぷはー！ 元気が でたぞ！',
+    'あまくて ふわふわ！ けんちゃんと おそろいだね',
+    'あつあつ コーンスープ！ こたつに ぴったりだなあ',
+    'うーん、ふしぎな あじ… あれれ！？',
+    'わあ！ けんちゃんが かいた 日東こうちゃだ！ いいかおり〜'
+  ];
+  if (i === 7) {
+    const bigP = Math.random() < .5;
+    S.papaScaleT = bigP ? 1.52 : .48;
+    sfx(bigP ? 'slideUp' : 'slide', { pos: wp(F.papaUp) });
+    toast(bigP ? '🔺' : '🐜', bigP ? 'うわっ！ パパが 大きくなった！？' : 'あれっ！？ パパが ちっちゃくなった！', 'ひみつジュースの まほう！');
+    cancel(S.papaSzJ);
+    S.papaSzJ = later(10, () => { S.papaScaleT = 1; sfx(bigP ? 'slide' : 'slideUp', { pos: wp(F.papaUp) }); });
+  } else {
+    toast(d[3], msgs[i] || msgs[0], `パパに ${d[0]} を あげたよ`);
+  }
+  count('papa'); secretOn('papaTea'); checkAch();
+}
+// パパにみかんをあげる（手持ち優先、なければこたつのみかん）
+function papaMikan() {
+  if (!papaUpHere()) return;
+  let idx = -1;
+  if (H.held && /^mikan\d$/.test(H.held.it.id)) { idx = +H.held.it.id.slice(5); H.held = null; }
+  else idx = F.mikans.findIndex(m => m.visible);
+  if (idx < 0) { toast('🍊', 'みかん もう ないよ〜', 'すこし まつと また ふえるよ'); return; }
+  const m = F.mikans[idx], [x, y, z] = MIKAN_P[idx];
+  m.visible = false;
+  later(45, () => { F.kotatsu.add(m); m.position.set(x, y, z); m.rotation.set(0, 0, 0); m.visible = true; });
+  sfx('pop', { pos: wp(F.papaUp) }); sfx('sip', { pos: wp(F.papaUp), rate: 1.05, v: .65 });
+  S.papaCheer = 2.0; S.papaBounce = 1;
+  glyphs(wp(F.papaUp).add(V3(0, .82, 0)), 8, '🍊♥♪', { sp: .35, vy: .8, s: .06, life: 1.0 });
+  toast('🍊', pick(['もぐもぐ… こたつの みかん 最高！', 'あまくて おいしいね けんちゃん！', 'ありがとう！ パパ もう1こ たべたくなっちゃうな']), 'パパが にっこり');
+  count('papa'); if (Math.random() < .22) later(1.2, gotRare); checkAch();
+}
+// パパのたかいたかい！（天井付近まで持ち上げて部屋全体を見渡せる）
+async function papaHigh() {
+  if (S.busy || S.view || S.sit || S.inTub || P.lock || !papaUpHere()) return;
+  S.busy = 1; S.view = 1; S.papaCheer = 3.5; $('#hud').classList.add('off');
+  sfx('highUp', { pos: wp(F.papaUp) }); sfx('papaLaugh', { pos: wp(F.papaUp), v: .85 });
+  count('papa'); secretOn('papaHigh'); checkAch();
+  toast('🙌', 'たかいたかーい！！', 'てんじょうの ちかくから おへやが ぜんぶ 見えるよ！');
+  const bk = await camTo(.12, 2.08, 3.55, .06, -.34, 1.05, 68);
+  S.look = { y: 0, p: 0 };
+  let bouncing = 0;
+  UI.winbar('<div><button class="btn b" data-ag>🙌 もういっかい！</button><button class="btn p" data-o>おりる</button></div>', async b => {
+    if (b.dataset.ag !== undefined) {
+      if (bouncing) return;
+      bouncing = 1; S.papaCheer = 2.8;
+      sfx('highUp', { pos: wp(F.papaUp), rate: rnd(.96, 1.08) });
+      sfx('papaLaugh', { pos: wp(F.papaUp), v: .75 });
+      count('papa'); checkAch();
+      toast('🙌', pick(['うわーい！ もっと たかーく！', 'てんじょうに とどきそう！', 'スーパー たかいたかーい！']), '');
+      sparkle(V3(.12, 2.25, 3.1), 16);
+      await tween(.85, k => {
+        const lift = Math.sin(k * Math.PI) * .22;
+        P.fovT = 68 + lift * 24;
+        camOver(c => { c.position.set(.12, 2.08 + lift, 3.55); c.rotation.set(-.34, .06, 0); });
+      });
+      P.fovT = 68; bouncing = 0; return;
+    }
+    UI.winOff(); S.look = null; S.view = 0; P.fovT = 60;
+    await bk(); $('#hud').classList.remove('off');
+    S.busy = 0; S.papaCheer = .6; unstick();
+  });
+}
+// パパとじゃんけん勝負！（3勝ごとにパパからごほうびレアアイテム）
+function papaJankenPlay(me) {
+  const pa = Math.random() * 3 | 0, ic = ['✊', '✌️', '🖐️'], nm = ['グー', 'チョキ', 'パー'];
+  sfx('janken', { pos: wp(F.papaUp) }); S.papaBounce = 1; count('papa');
+  const r = (me - pa + 3) % 3;
+  if (r === 2) {
+    S.papaCheer = 2.4; jingle('fan'); UI.confetti(55); count('papaWin');
+    toast('🎉', `けんちゃんの かち！（${ic[me]} vs ${ic[pa]}）`, `パパは ${nm[pa]}！ つよいなあ（${save.cnt.papaWin}しょうめ）`, { gold: 1 });
+    if (save.cnt.papaWin % 3 === 0) later(1.2, () => { toast('🎁', 'パパから ごほうび！', '3しょう おめでとう'); gotRare(); });
+  } else if (r === 0) {
+    S.papaCheer = 1.2; jingle('good', { v: .6 });
+    toast('😄', `あいこ でしょ！（${ic[me]} vs ${ic[pa]}）`, '息ぴったりだね！ もう1かい やろう');
+  } else {
+    S.papaCheer = 1.4; sfx('papaLaugh', { pos: wp(F.papaUp), v: .8 });
+    toast('😆', `パパの かち！（${ic[me]} vs ${ic[pa]}）`, `パパは ${nm[pa]}！ つぎは まけないでね`);
+  }
+  checkAch();
+}
+function papaJanken() {
+  if (!papaUpHere()) return;
+  UI.choose('パパと じゃんけん！', [
+    { ic: '✊', n: 'グー', i: 0 },
+    { ic: '✌️', n: 'チョキ', i: 1 },
+    { ic: '🖐️', n: 'パー', i: 2 }
+  ], x => { UI.close(); later(.06, () => papaJankenPlay(x.i)); }, { m: 120 });
+}
+// パパのけいさんクイズ
+function papaQuiz() {
+  if (!papaUpHere()) return;
+  sfx('beep', { pos: wp(F.papaUp) }); S.papaCheer = 1.4; count('papa'); checkAch();
+  toast('🧮', 'よし、パパと けいさん しょうぶだ！', 'がんばってね けんちゃん！', { ms: 2200 });
+  later(.2, () => UI.quiz(pick(['d2', 'd3', 'd4', 'd5', 'd6', 'd7', 'd8', 'd9', 'mixA', 'div'])));
+}
+// パパとおはなし（今の服装・天気・おうちの出来事に合わせてほめてくれる）
+function papaTalk() {
+  if (!papaUpHere()) return;
+  const hat = HATS.find(x => x[0] === save.wear.hat), top = TOPS.find(x => x[0] === save.wear.top);
+  const wName = { rain: '雨', snow: '雪', thunder: 'かみなり' }[O.weather];
+  const pool = [
+    'けんちゃんが かいた 2078年の 家、パパ だーいすきだよ！',
+    '12×12＝144、金庫の ひみつは もう 見つけた？',
+    '日東こうちゃ いれてくれたら パパ うれしいなあ〜',
+    'たまには 274かいの 外階段から スカイツリーを 見てみようか！',
+    'こたつに 入ると ぽかぽかで つい ねむくなっちゃうね'
+  ];
+  if (hat && hat[0] !== 'none') pool.push(`その「${hat[1]}」、すごく にあってるよ！`);
+  if (top && top[0] !== 'red') pool.push(`きょうの「${top[1]}」の ふく、かっこいいなあ！`);
+  if (wName) pool.push(`そとは ${wName} だけど、おうちは あったかくて あんしんだね`);
+  if (save.cnt.brush) pool.push('洗面台で はみがき がんばったね！ ぴかぴかだぞ！');
+  if (save.cnt.washM) pool.push('洗濯機 まわしてくれて ありがとう！ いいにおい〜');
+  if (Object.keys(save.got).length >= 5) pool.push('たからものだな、いっぱい 集まって すごいね！');
+  sfx('papaLaugh', { pos: wp(F.papaUp), v: .65, rate: rnd(.96, 1.06) });
+  S.papaCheer = 1.6; S.papaBounce = .8; count('papa'); checkAch();
+  toast('👨', pick(pool), 'パパの おはなし');
+}
+// こたつで起きてるパパをタップ（飲み物・みかんを持っていれば直接渡せる！）
+function papaUpUse() {
+  if (!papaUpHere()) return;
+  if (H.held && H.held.it.id === 'mug') return papaDrink();
+  if (H.held && /^mikan\d$/.test(H.held.it.id)) return papaMikan();
+  const list = [
+    { ic: '🙌', n: 'たかいたかい！', f: papaHigh },
+    { ic: '✊', n: 'じゃんけん', f: papaJanken },
+    { ic: '🧮', n: 'けいさんクイズ', f: papaQuiz },
+    { ic: '☕', n: 'のみものを あげる', f: papaDrink },
+    { ic: '🍊', n: 'みかんを あげる', f: papaMikan },
+    { ic: '💬', n: 'おはなし', f: papaTalk }
+  ];
+  if (papaNight()) list.push({ ic: '🛏️', n: 'ベッドで ねる', f: () => papaWake(0) });
+  UI.choose('パパと あそぶ', list, x => { UI.close(); later(.06, x.f); }, { m: 120 });
+}
 async function sleepUse() { const b = F.bed, w = b.localToWorld(V3(0, 0, .72)); if (P.sleep) return; const q = b.rotation.y; count('sleep'); const n2 = items.has('num2'), bk = await camTo(w.x, 1.62, w.z, q, n2 ? -.1 : .35, 1.3); const pick2 = () => { const it = items.get('num2'); if (it) it.use(); const b = $('#winbar [data-n]'); b && b.remove(); };
   S.bunk = (x, y) => { const a = aim(x, y); if (!a || a.d > 2.2) return; if (a.it.id === 'num2') pick2(); else if (/^(gem|mido)/.test(a.it.id)) a.it.use(); };      // ベッドの上にいる間は 上の段の物を タップでひろえる
   UI.winbar(`<div>${n2 ? '<button class="btn p" data-n>2を ひろう</button>' : ''}<button class="btn${n2 ? '' : ' p'}" data-s>あさまで ねる</button><button class="btn" data-o>おりる</button></div>`, async e => { if (e.dataset.n !== undefined) return pick2(); S.bunk = null; UI.winOff(); if (e.dataset.s !== undefined) { S.lamp0 = S.lamp; if (S.lamp) pull(0, 1); await wait(.7); const o = document.createElement('div'); o.style.cssText = 'position:absolute;inset:0;background:#050309;opacity:0;transition:opacity .8s'; $('#fx').append(o); o.offsetWidth; o.style.opacity = 1; for (let i = 0; i < 3; i++) chirp([7, 4, 0][i], .4, i * .5); await wait(1.4); const m = T.min; T.min = 420; if (m >= 420) { if (++T.d > dim(T.y, T.m)) { T.d = 1; if (++T.m > 12) { T.m = 1; T.y++; } } } fired = {}; api.timeSet(); await wait(.8); o.style.opacity = 0; if (!S.lamp) pull(1, 1); later(1, () => o.remove()); jingle('good'); toast('🌅', 'おはよう！', `${T.m}月${T.d}日の あさだよ`); secretOn('sleep'); await wait(1); } await bk(); unstick(); }); }
@@ -885,8 +1082,8 @@ export function setup() {
   R0('kFridge', F.kitchen.fridge, { name: 'れいぞうこ', get useL() { return frV ? 'しめる' : 'あける'; }, box: [.5, 1.66, .56, 0, 0, 0], use: kFridge });
   drawElev(274); drawBathPanel(); drawWashLcd('たいきちゅう', 'コースを えらんでね');
   const w = F.wc; R0('wcsw', w.sw, { name: 'トイレの でんき', get useL() { return S.wc ? 'けす' : 'つける'; }, use() { S.wc ^= 1; sfx('swS', { pos: wp(w.sw) }); w.sw.children[w.sw.children.length - 1].rotation.x = S.wc ? .15 : -.15; } }); R0('lid', w.lid, { name: 'トイレ', useL: 'すわる', use: () => S.sit || sit(), use2L: 'ふた', use2: () => lidTo(lidV ? 0 : 1), can2: () => true, box: [.4, .3, .5, 0, -.15, .18] }); R0('flush', w.flush, { name: 'ながす レバー', useL: 'ながす', pad: .1, use: flushW }); R0('sink', w.sink, { name: '手あらい', get useL() { return S.stream ? 'とめる' : '手を あらう'; }, use: sink }); R0('roll', w.paper, { name: 'トイレットペーパー', useL: 'カラカラ', use: rollP }); R0('urinal', w.urinal, { name: '男子べんき', useL: 'シャー', use() { if (S.ur) return; S.ur = 1; sfx('tap', { pos: wp(w.urinal), v: .5 })?.stop(2.2); later(2.6, () => { sfx('beep', { pos: wp(w.urinal) }); sfx('flush', { pos: wp(w.urinal), rate: 1.5, v: .7 }); toast('✨', 'じどうで ながれます', '2078年の トイレ'); later(2.5, () => S.ur = 0); }); } });
-  R0('frame', F.frame, { name: 'けんちゃんの 絵', get useL() { return S.dood && S.glass ? 'もとに もどる' : '見る'; }, use() { if (S.dood && S.glass) api.doodle(); else UI.picture(!!save.got.glasses); } }); R0('cal', F.cal, { name: 'カレンダー', useL: '日づけ', hold: true, wall: true, wallfix: true, use() { UI.clockPanel(T); } }); R0('papa', F.papa, { name: 'パパ（ねてる）', useL: 'つんつん', soft: true, on: papaHere, use: papaUse }); R0('bunk', (() => { const g = group(); F.bed.add(g); return g; })(), { name: 'けんちゃんの ベッド', useL: 'のぼって ねる', soft: true, hl: null, box: [.88, .16, 1.84, 0, 1.24, 0], use: sleepUse }); R0('robo', F.robo, { name: 'そうじロボ 2078ごう', useL: 'はなす', use() { sfx('robo', { pos: wp(F.robo) }); const n = 2 + Math.random() * 98 | 0; toast('🤖', `${n} は ${isP(BigInt(n)) ? 'そすう' : factorS(n)} ロボ！`); S.rob = 1.5; } });
-  F.mikans.push(...[[.1, .47, .06], [.16, .47, .1], [.13, .52, .09], [-.2, .418, .1]].map(([x, y, z], i) => { const m = F.makeMikan(); m.position.set(x, y, z); F.kotatsu.add(m); const id = 'mikan' + i, eat = () => { sfx('pop'); sfx('sip', { rate: 1.3, v: .6 }); if (H.held && H.held.it.id === id) H.held = null; m.visible = false; toast('🍊', 'もぐもぐ… あまい！', '', { ms: 1600 }); count('mikan'); later(45, () => { F.kotatsu.add(m); m.position.set(x, y, z); m.rotation.set(0, 0, 0); m.visible = true; }); }; R0(id, m, { name: 'みかん', useL: 'たべる', hold: true, temp: true, use: eat, heldUse: eat, heldL: 'たべる' }); return m; }));
+  R0('frame', F.frame, { name: 'けんちゃんの 絵', get useL() { return S.dood && S.glass ? 'もとに もどる' : '見る'; }, use() { if (S.dood && S.glass) api.doodle(); else UI.picture(!!save.got.glasses); } }); R0('cal', F.cal, { name: 'カレンダー', useL: '日づけ', hold: true, wall: true, wallfix: true, use() { UI.clockPanel(T); } }); R0('papa', F.papa, { name: 'パパ（ねてる）', useL: 'つんつん', use2L: 'くすぐる', use2: papaTickle, can2: () => true, soft: true, on: papaHere, use: papaUse }); R0('papaUp', F.papaUp, { name: 'パパ', useL: 'あそぶ', use2L: 'たかいたかい', use2: papaHigh, can2: () => true, on: papaUpHere, box: [.48, .94, .48, 0, .47, 0], use: papaUpUse }); R0('bunk', (() => { const g = group(); F.bed.add(g); return g; })(), { name: 'けんちゃんの ベッド', useL: 'のぼって ねる', soft: true, hl: null, box: [.88, .16, 1.84, 0, 1.24, 0], use: sleepUse }); R0('robo', F.robo, { name: 'そうじロボ 2078ごう', useL: 'はなす', use() { sfx('robo', { pos: wp(F.robo) }); const n = 2 + Math.random() * 98 | 0; toast('🤖', `${n} は ${isP(BigInt(n)) ? 'そすう' : factorS(n)} ロボ！`); S.rob = 1.5; } });
+  F.mikans.push(...MIKAN_P.map(([x, y, z], i) => { const m = F.makeMikan(); m.position.set(x, y, z); F.kotatsu.add(m); const id = 'mikan' + i, eat = () => { sfx('pop'); sfx('sip', { rate: 1.3, v: .6 }); if (H.held && H.held.it.id === id) H.held = null; m.visible = false; toast('🍊', 'もぐもぐ… あまい！', '', { ms: 1600 }); count('mikan'); later(45, () => { F.kotatsu.add(m); m.position.set(x, y, z); m.rotation.set(0, 0, 0); m.visible = true; }); }; R0(id, m, { name: 'みかん', useL: 'たべる', hold: true, temp: true, use: eat, heldUse: eat, heldL: 'たべる' }); return m; }));
   // 家具（固定配置：もようがえは一旦なし。たからものだなは上段のクリーパーを邪魔しない高さに限定）
   R0('f_blockBox', F.blockBox, { name: 'ブロックばこ', useL: 'ブロックを とる', use: blockUI });
   R0('f_plant', F.plant, { name: 'うえき', useL: 'さわる', use() { squash(F.plant, .08); sfx('paper', { pos: wp(F.plant) }); if (Math.random() < .12) gem(scene, wp(F.plant).add(V3(-.25, .05, 0))); } });
@@ -1033,7 +1230,35 @@ export function tick(dt, t) {
   if (S.cook > 0) { S.cook = Math.max(0, S.cook - dt); if (S.cook <= 0) { F.kitchen.burnL.color.set(0x482218); F.kitchen.burnR.color.set(0x482218); } }
   F.kitchen.steam.forEach((s, i) => { const u = s.userData; u.p = (u.p + dt * .48) % 1; const k = u.p, left = i % 2 === 0; s.position.set((left ? 1.85 : 2.11) + Math.sin(k * 7 + i + t) * .025, (left ? .93 : 1.0) + k * .32, RM.R.z1 - .28 + Math.cos(k * 5 + t) * .02); s.scale.setScalar(.04 + k * .11); s.material.opacity = S.cook > 0 ? Math.sin(k * Math.PI) * clamp(S.cook / 2, 0, 1) * .5 * (U.uPaint.value > 50 ? 1 : 0) : 0; });
   S.spin && S.spin.forEach(o => { if (!o.parent) return S.spin.delete(o); o.rotation.y = t * 2; }); const cs = I.clock.userData; if (cs.sw > .01) { cs.sw *= Math.pow(.3, dt); I.clock.rotation.z = Math.sin(t * 5) * cs.sw * .09; S.dirty = Math.max(S.dirty, 1); } else if (cs.sw) { cs.sw = 0; I.clock.rotation.z = 0; }
-  const ph = papaHere(); F.papa.visible = ph; F.zzz.visible = ph; if (ph) { F.papa.scale.y = 1 + Math.sin(t * 1.9) * .012; const k = (t * .33) % 1; F.zzz.position.set(.1 + k * .15, .72 + k * .35, .6); F.zzz.material.opacity = Math.sin(k * Math.PI) * .8; F.zzz.scale.setScalar(.05 + k * .08); if ((zt -= dt) < 0) { zt = rnd(9, 20); const d = Math.hypot(P.x - F.bed.position.x, P.z - F.bed.position.z); if (d < 2.6) sfx('snore', { pos: wp(F.papa), v: .5 }); } }
+  if (!papaNight() && S.papaAwake) S.papaAwake = 0;
+  const ph = papaHere(), pu = papaUpHere();
+  F.papa.visible = ph; F.zzz.visible = ph;
+  F.papaUp.visible = pu; F.papaSolid.on = pu;
+  if (ph) { F.papa.scale.y = 1 + Math.sin(t * 1.9) * .012; const k = (t * .33) % 1; F.zzz.position.set(.1 + k * .15, .72 + k * .35, .6); F.zzz.material.opacity = Math.sin(k * Math.PI) * .8; F.zzz.scale.setScalar(.05 + k * .08); if ((zt -= dt) < 0) { zt = rnd(9, 20); const d = Math.hypot(P.x - F.bed.position.x, P.z - F.bed.position.z); if (d < 2.6) sfx('snore', { pos: wp(F.papa), v: .5 }); } }
+  if (pu) {
+    S.papaScale = lerp(S.papaScale, S.papaScaleT, Math.min(1, dt * 6));
+    if (S.papaBounce > 0) S.papaBounce = Math.max(0, S.papaBounce - dt * 2.2);
+    const bn = S.papaBounce > 0 ? Math.sin((1 - S.papaBounce) * 14) * S.papaBounce * .11 : 0;
+    const br = 1 + Math.sin(t * 2.1) * .012 + bn;
+    F.papaUp.scale.set(S.papaScale * (1 - bn * .5), S.papaScale * br, S.papaScale * (1 - bn * .5));
+    const u = F.papaUp.userData;
+    const dx = P.x - F.papaUp.position.x, dz = P.z - F.papaUp.position.z, dist = Math.hypot(dx, dz);
+    let ty = 0;
+    if (dist < 2.8) {
+      let dy = Math.atan2(dx, dz) - F.papaUp.rotation.y;
+      dy = Math.atan2(Math.sin(dy), Math.cos(dy));
+      ty = clamp(dy, -.8, .8);
+    }
+    u.head.rotation.y = lerp(u.head.rotation.y, ty, Math.min(1, dt * 5));
+    if (S.papaCheer > 0) {
+      S.papaCheer = Math.max(0, S.papaCheer - dt);
+      u.armL.rotation.x = lerp(u.armL.rotation.x, -2.55 + Math.sin(t * 14) * .22, Math.min(1, dt * 12));
+      u.armR.rotation.x = lerp(u.armR.rotation.x, -2.55 - Math.sin(t * 14) * .22, Math.min(1, dt * 12));
+    } else {
+      u.armL.rotation.x = lerp(u.armL.rotation.x, -.35 + Math.sin(t * 1.6) * .04, Math.min(1, dt * 6));
+      u.armR.rotation.x = lerp(u.armR.rotation.x, -.35 - Math.sin(t * 1.6) * .04, Math.min(1, dt * 6));
+    }
+  }
   // そうじロボ
   const o = F.robo; if (!S.busy) { if (S.rob > 0) { S.rob -= dt; o.rotation.y += dt * 8; } else if (rb.go) { const dx = rb.x - o.position.x, dz = rb.z - o.position.z, d = Math.hypot(dx, dz), a = Math.atan2(dx, dz); let e = a - o.rotation.y; e = Math.atan2(Math.sin(e), Math.cos(e)); o.rotation.y += clamp(e, -dt * 2, dt * 2); if (Math.abs(e) < .2) { const s = dt * .26, nx = o.position.x + dx / d * s, nz = o.position.z + dz / d * s; const bl = RM.solids.some(q => q.on && nx > q.x0 - .17 && nx < q.x1 + .17 && nz > q.z0 - .17 && nz < q.z1 + .17) || Math.hypot(nx - P.x, nz - P.z) < .38; if (bl || d < .05) { rb.go = 0; rb.t = rnd(.5, 4); } else { o.position.x = nx; o.position.z = nz; } } } else if ((rb.t -= dt) < 0) { rb.x = rnd(RM.R.x0 + .3, RM.R.x1 - .3); rb.z = rnd(RM.C.z1 + .35, RM.R.z1 - .85); rb.go = 1; } }
   // アバター（試着室のポーズ＆ファッションショーでくるっとターン＋ジャンプ！）
@@ -1064,4 +1289,4 @@ export function tick(dt, t) {
     setBgm(al > 4 ? 'day' : 'night');
   }
 }
-export { mi, blocks, printOut, combos, blockUI, wearUI, papaUse, hookUse, droneIn, butterfly, sit, drawerUse, fitShow, bathEnter, extYahho, vanSinkUse, vanFaceWash, vanSoapUse, vanBrushUse, vanDryerUse, vanMirUse, washDoorUse, washDetUse, washStart, washStop, washPanelUse };
+export { mi, blocks, printOut, combos, blockUI, wearUI, papaUse, papaTickle, papaWake, papaUpUse, papaDrink, papaMikan, papaHigh, papaJanken, papaJankenPlay, papaQuiz, papaTalk, hookUse, droneIn, butterfly, sit, drawerUse, fitShow, bathEnter, extYahho, vanSinkUse, vanFaceWash, vanSoapUse, vanBrushUse, vanDryerUse, vanMirUse, washDoorUse, washDetUse, washStart, washStop, washPanelUse };

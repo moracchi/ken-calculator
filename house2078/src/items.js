@@ -116,7 +116,7 @@ export const piPoster = group();
     rows.forEach((s, i) => text(g, s, W / 2, 148 + i * 52, 42, i === 0 ? '#c92e20' : '#2a241e', { max: W - 44 }));
   });
   piPoster.add(plane(w, h, mat(0xffffff, { map: pt, roughness: .85 }), 0, 0, .004), ball(.009, M.red, 0, h / 2 - .016, .008, 10, 8));
-  bake(piPoster); piPoster.add(wallShade(w, h, .015)); piPoster.rotation.z = -.045; add(piPoster, .88, 1.98, .002);
+  bake(piPoster); piPoster.add(sketch(w, h, [968, 138, 1142, 308], 0, 0, .008), wallShade(w, h, .015)); piPoster.rotation.z = -.045; add(piPoster, .88, 1.98, .002);
 }
 /* ===== 日東紅茶（パックが いっぱい 入った箱） ===== */
 export const teaBox = group();
@@ -160,7 +160,7 @@ export const teaBox = group();
       teaBox.add(pk);
     }
   }
-  bake(teaBox); teaBox.add(wallShade(w, h, .02)); add(teaBox, .88, 1.32, .002);
+  bake(teaBox); teaBox.add(sketch(w, h, [868, 342, 1122, 522], 0, h / 2, d + .005), wallShade(w, h, .02)); add(teaBox, .88, 1.32, .002);
 }
 /* ===== つくえの ティーパック 1こ（絵のマグカップ横） ===== */
 export const teaPack = group();

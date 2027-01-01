@@ -32,6 +32,54 @@ export const kotatsu = group(); export const mikans = [];
   const bk = mesh(new THREE.CylinderGeometry(.115, .08, .05, 20, 1, true), mat(0xb98a4e, { side: THREE.DoubleSide, roughness: .9 }), .12, .445, .08); kotatsu.add(bk, cyl(.08, .08, .006, mat(0xa87b40), .12, .423, .08)); bake(kotatsu); under(kotatsu, 1.5, 1.5);
   surf(.76, .04, .76, 0, .398, 0, 'table', kotatsu); F('kotatsu', 'こたつ', kotatsu, .42, 3.55, 0, .5, .5, .45);
 }
+/* 起きてこたつでくつろぐパパ（昼間、または夜に起こしたときに登場！） */
+export const papaUp = group(); export let papaSolid;
+{
+  const sk = mat(0xf0c39c, { roughness: .6 }), hr = cloth(0x201712), topM = cloth(0x3c5f93), panM = cloth(0x2b394e);
+  // 緑の座布団＋あぐら脚＋上半身
+  const body = group();
+  body.add(
+    box(.44, .05, .44, cloth(0x4c8a62), 0, .025, 0, { r: .022, seg: 2 }),
+    box(.36, .13, .26, panM, 0, .11, .04, { r: .045, seg: 2 }),
+    box(.34, .42, .21, topM, 0, .37, -.02, { r: .06, seg: 3 }),
+    cyl(.065, .072, .07, sk, 0, .60, -.01, 14)
+  );
+  bake(body); papaUp.add(body);
+  // 動く頭（メガネ・にっこり笑顔・鼻・ほっぺ）
+  const head = keep(group()); head.position.set(0, .62, -.01);
+  head.add(
+    ball(.14, sk, 0, .14, 0, 20, 14),
+    ball(.146, hr, 0, .175, -.025, 18, 12),
+    box(.25, .065, .08, hr, 0, .235, .075, { r: .025 }),
+    ball(.02, mat(0xe6ae84), 0, .13, .138, 10, 8)
+  );
+  // 優しいメガネ＋にっこり目＆口
+  for (const s of [-1, 1]) {
+    head.add(
+      mesh(new THREE.TorusGeometry(.032, .0042, 6, 16), M.black, s * .048, .155, .132),
+      box(.03, .005, .005, M.black, s * .048, .156, .134, { r: 0 }),
+      ball(.022, mat(0xf29a90), s * .082, .115, .112, 8, 6)
+    );
+  }
+  head.add(box(.034, .005, .005, M.black, 0, .155, .134, { r: 0 }));
+  const sm = mesh(new THREE.TorusGeometry(.032, .006, 6, 14, Math.PI), M.black, 0, .092, .128); sm.rotation.z = Math.PI;
+  head.add(sm);
+  bake(head); papaUp.add(head); papaUp.userData.head = head;
+  // 動く両腕（バンザイ・手を振る用）
+  const mkArm = s => {
+    const a = keep(group(
+      box(.095, .32, .10, topM, 0, -.14, 0, { r: .038, seg: 2 }),
+      ball(.048, sk, 0, -.31, 0, 10, 8)
+    ));
+    bake(a); a.position.set(s * .22, .53, -.01); a.rotation.set(-.35, 0, s * .14);
+    papaUp.add(a); return a;
+  };
+  papaUp.userData.armL = mkArm(-1); papaUp.userData.armR = mkArm(1);
+  papaUp.add(blob(.65, .65));
+  papaUp.visible = false;
+  add(papaUp, -.24, 0, 3.55, Math.PI / 2);
+  papaSolid = solid(-.46, -.02, 3.33, 3.77, 1.05); papaSolid.on = false;
+}
 export function makeMikan() { const g = group(ball(.036, mat(0xf58a1c, { roughness: .55 }), 0, .031, 0)); g.children[0].scale.y = .84; g.add(cyl(.005, .007, .005, M.midoL || (M.midoL = mat(0x3f7a35)), 0, .062, 0, 6)); return bake(g); }
 /* コレクションだな */
 export const shelf = group(); export const shelfSlots = [];
