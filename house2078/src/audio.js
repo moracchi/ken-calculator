@@ -237,6 +237,86 @@ def('bathFan', 3.0, () => {
   return t => sn(o(108)) * .22 + tri(o(216)) * .06 + l(nz()) * .75 + b(nz()) * .35;
 }, { loop: true, v: .14 });
 
+/* ---- 洗面台・洗濯機（歯みがき・うがい・ドライヤー・ドア・給水・回転洗い・脱水・完了音） ---- */
+// 歯みがきのシャカシャカ音（往復ブラシのこすれ）
+def('brush', 1.6, () => {
+  const b1 = bp(2600, 1.5), b2 = bp(5200, 2.2);
+  return t => {
+    const stroke = Math.abs(Math.sin(Math.PI * t * 5.2)) ** 1.3;
+    const shape = clamp(t / .08, 0, 1) * clamp((1.55 - t) / .15, 0, 1);
+    const x = nz();
+    return (b1(x, 2200 + stroke * 1400) * .9 + b2(x) * .55) * (.18 + stroke * .95) * shape;
+  };
+}, { v: .42 });
+// うがい（ガラガラ…ペッ！）
+def('gargle', 1.35, () => {
+  const o = osc(), a = bp(520, 3.2), b = bp(1280, 2.8);
+  const spit = bubbleDrop(1.06, 420, .025, .9, 7.5);
+  return t => {
+    if (t < .92) {
+      const m = .5 + .5 * sn(o(23 + 4 * Math.sin(t * 7)));
+      const e = clamp(t / .08, 0, 1) * clamp((.92 - t) / .1, 0, 1);
+      const x = nz() * .85 + tri(o(180 + m * 45)) * .25;
+      return (a(x, 420 + m * 240) * 1.1 + b(x, 1100 + m * 450) * .55) * e * (.45 + .55 * m);
+    }
+    const q = t - 1.02;
+    return q > 0 ? (bp(1800, 1.8)(nz()) * env(q, .005, .06) * 1.1 + spit(t)) : 0;
+  };
+}, { v: .52 });
+// ドライヤーの温風（ファンのうなり＋あたたかい風切り音）
+def('dryer', 2.8, () => {
+  const o = osc(), o2 = osc(), l = lp(1900), b = bp(780, 1.4), h = bp(3100, 1.8);
+  return t => {
+    const up = clamp(t / .35, 0, 1), dn = clamp((2.75 - t) / .4, 0, 1), k = up * dn;
+    const f = 140 + 185 * up - (1 - dn) * 130;
+    const x = nz();
+    return (tri(o(f)) * .22 + sn(o2(f * 2.01)) * .12 + l(x) * .85 + b(x, 650 + up * 260) * .6 + h(x) * .25) * k;
+  };
+}, { v: .46 });
+// 洗濯機ドラムドアの開閉（ガチャン・カチッ）
+def('washDoor', .45, () => {
+  const c1 = modes([[340, .035, 1.0], [920, .025, .65], [2150, .018, .4]], .02);
+  const c2 = modes([[1420, .02, .85], [2950, .014, .55], [4400, .01, .35]], .11);
+  const n = lp(1500);
+  return t => c1(t) + c2(t) + n(nz()) * env(t - .02, .001, .025) * 1.1;
+}, { v: .58 });
+// 洗濯機の給水（勢いよく水が入る音＋気泡）
+def('washFill', 2.4, () => {
+  const l = lp(1400), b = bp(880, 1.6), h = hp(2400);
+  const bs = Array.from({ length: 24 }, () => bubbleDrop(rnd(0, 2.3), rnd(260, 820), rnd(.015, .04), rnd(.2, .5), rnd(5, 9)));
+  let w = 0;
+  return t => {
+    w += (nz() - w) * .004;
+    let s = l(nz()) * .6 + b(nz(), 760 + w * 1200) * .75 + h(nz()) * .25;
+    for (const bb of bs) s += bb(t) * .35;
+    return s;
+  };
+}, { loop: true, v: .46 });
+// 洗濯機の回転洗い（モーターのうねり＋ジャブジャブ衣類が落ちる音）
+def('washSpin', 3.2, () => {
+  const o = osc(), w1 = bp(520, 1.3), w2 = bp(1550, 1.6), l = lp(240);
+  const bs = Array.from({ length: 18 }, () => bubbleDrop(rnd(.1, 3.0), rnd(240, 760), rnd(.018, .042), rnd(.18, .48), rnd(4, 8)));
+  return t => {
+    const cyc = Math.max(0, Math.sin(TAU * t / 1.6));
+    const slosh = Math.sin(TAU * t * 1.25) ** 2;
+    const x = nz();
+    let s = (tri(o(76 + cyc * 32)) * .32 + l(x) * .55) * (.35 + .65 * cyc);
+    s += (w1(x, 420 + slosh * 380) * .85 + w2(x, 1200 + slosh * 700) * .45) * (.25 + .75 * slosh) * cyc;
+    for (const bb of bs) s += bb(t) * .32;
+    return s;
+  };
+}, { loop: true, v: .48 });
+// 洗濯機の高速脱水（ウィーーンと高鳴るモーター＋軽快な振動音）
+def('washDry', 3.0, () => {
+  const o = osc(), o2 = osc(), b = bp(620, 2.2), l = lp(180);
+  return t => {
+    const f = 148 + 42 * Math.sin(TAU * t / 3);
+    const vib = .72 + .28 * Math.sin(TAU * t * 14);
+    const x = nz();
+    return (tri(o(f)) * .28 + sn(o2(f * 2.02)) * .16 + b(x, 520 + f * 1.4) * .52 + l(x) * .65) * vib;
+  };
+}, { loop: true, v: .44 });
+
 /* ---- 274階 外階段（鉄製非常扉・高層風・ガラス風鈴・手すり） ---- */
 def('ironDoorO', 1.15, () => {
   // パニックバーの「ガチャン！」＋重い鉄扉の金属共振＋油圧アームのわずかな軋み
@@ -342,11 +422,13 @@ const JING = {
   bathReady: 'E5 G#5 B5 E6 B5 G#5 A5 F#5 B5 E6',
   // 試着室ファッションショーのキラキラファンファーレ
   runway: 'C5 E5 G5 A5 C6 D6 E6 G6 C7',
+  // 洗濯機完了の電子チャイム（ピピピッ♪ピロリロリン♪）
+  washDone: 'C6 G5 E5 G5 C6 E6 G6 C7',
 };
 export function jingle(n, o = {}) {
   if (!ctx) return;
-  const s = JING[n].split(' '), d = o.d || ({ fan: .13, secret: .11, magic: .055, rare: .075, bathReady: .155, runway: .09 }[n] || .085);
-  const inst = n === 'bad' ? 'pn' : n === 'bathReady' ? 'ch' : 'mb';
+  const s = JING[n].split(' '), d = o.d || ({ fan: .13, secret: .11, magic: .055, rare: .075, bathReady: .155, runway: .09, washDone: .11 }[n] || .085);
+  const inst = n === 'bad' ? 'pn' : (n === 'bathReady' || n === 'washDone') ? 'ch' : 'mb';
   s.forEach((x, i) => {
     note(inst, nt(x), ctx.currentTime + i * d, .55 * (o.v || 1), bus.sfx);
     if (n === 'fan' || n === 'runway') note('pn', nt(x) + 12, ctx.currentTime + i * d, .35 * (o.v || 1), bus.sfx);

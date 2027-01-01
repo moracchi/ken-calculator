@@ -41,7 +41,8 @@ export const shelf = group(); export const shelfSlots = [];
   const t = canvasTex(700, 120, (g, W, H) => { g.fillStyle = '#efe0bd'; g.fillRect(0, 0, W, H); text(g, 'けんちゃんの たからもの', W / 2, H / 2 + 5, 56, '#5a2c14'); }); shelf.add(plane(.55, .092, mat(0xffffff, { map: t }), 0, 1.56, .1165)); bake(shelf); under(shelf, 1.5, .7);
   for (const y of [.051, .411, .771, 1.131]) surf(w - .06, .02, d - .02, 0, y - .01 + .002, 0, 'shelf', shelf); surf(w, .02, d, 0, 1.492, 0, 'shelf', shelf);
   for (let r = 0; r < 4; r++)for (let c = 0; c < 6; c++) shelfSlots.push([-.44 + c * .176, [1.132, .772, .412, .052][r], -.03]);
-  F('shelf', 'たからものだな', shelf, R.x1 - .15, 3.45, -Math.PI / 2, .56, .15, 1.6);
+  // ベッドの横（西壁沿い・東向き）へ配置
+  F('shelf', 'たからものだな', shelf, R.x0 + .15, 3.04, Math.PI / 2, .56, .15, 1.6);
 }
 /* ブロックばこ */
 export const blockBox = group(); export const BLOCKC = [0x9a6a3c, 0x7a7f86, 0x4aa84f, 0xe2574c, 0xf0c033, 0x3d8fd9, 0xf4f1ea, 0x8f5cc9];
@@ -52,9 +53,216 @@ export const plant = group(); { plant.add(cyl(.13, .1, .24, mat(0xd97b4a, { roug
 export const robo = group(); { robo.add(cyl(.15, .155, .07, M.white, 0, .045, 0, 36), cyl(.11, .11, .008, mat(0x2d3442, { roughness: .2 }), 0, .084, 0, 32), box(.19, .03, .02, M.black, 0, .045, .142, { r: .008 })); for (const s of [-1, 1]) robo.add(ball(.013, glow(0x74f3ff), s * .042, .062, .15, 10, 8)); robo.add(ball(.014, glow(0x74f3ff), 0, .088, 0, 10, 6)); const t = canvasTex(128, 128, (g) => { text(g, '2078', 64, 66, 46, '#9fe9ff'); }); const p = plane(.13, .13, mat(0xffffff, { map: t, transparent: true }), 0, .0885, .045); p.rotation.x = -Math.PI / 2; robo.add(p); bake(robo); under(robo, .42, .42); add(robo, .3, 0, 2.1); }
 /* 額：けんちゃんの元の絵 */
 export const frame = group(); { const w = 1.02, h = .72; for (const s of [-1, 1]) frame.add(box(w + .1, .05, .035, M.gold, 0, s * (h / 2 + .024), .017, { r: .01, seg: 2 }), box(.05, h, .035, M.gold, s * (w / 2 + .024), 0, .017, { r: .01, seg: 2 })); frame.add(plane(w, h, rawMat(0xffffff, { map: T.draw }), 0, 0, .008), box(.4, .06, .008, M.gold, 0, -h / 2 - .1, .004), plane(.38, .048, mat(0xffffff, { map: canvasTex(640, 84, (g, W, H) => { g.fillStyle = '#e8c25a'; g.fillRect(0, 0, W, H); text(g, 'けんちゃんハウス  さく：けんちゃん', W / 2, H / 2 + 3, 40, '#3a2408', { max: 610 }); }) }), 0, -h / 2 - .1, .0085)); bake(frame); frame.add(wallShade(w + .1, h + .1)); add(frame, -.72, 1.52, R.z1 - .001, Math.PI); }
-/* カレンダー */
-export const cal = group(); export let calTex; { calTex = canvasTex(512, 640); cal.add(plane(.3, .375, mat(0xffffff, { map: calTex, roughness: .8 }), 0, 0, .004), box(.3, .012, .012, M.steel, 0, .19, .004)); bake(cal); add(cal, R.x1 - .001, 1.52, 2.4, -Math.PI / 2); }
+/* カレンダー（試着室と洗濯機の間の壁） */
+export const cal = group(); export let calTex; { calTex = canvasTex(512, 640); cal.add(plane(.3, .375, mat(0xffffff, { map: calTex, roughness: .8 }), 0, 0, .004), box(.3, .012, .012, M.steel, 0, .19, .004)); bake(cal); add(cal, R.x1 - .001, 1.52, 2.02, -Math.PI / 2); }
 export function drawCal(y, m, d) { calTex.redraw((g, W, H) => { g.fillStyle = '#fbf6ea'; g.fillRect(0, 0, W, H); g.fillStyle = ['#7fb7e0', '#f2a7b5', '#f5b7cf', '#f7c6d9', '#6fbf73', '#7f9fd9', '#4aa3df', '#ffa63d', '#d9b14a', '#e0803a', '#b5723c', '#c9382f'][m - 1]; g.fillRect(0, 0, W, 130); text(g, `${y}年 ${m}月`, W / 2, 70, 66, '#fff'); const f = new Date(0); f.setFullYear(y, m - 1, 1); f.setHours(0); const s = f.getDay(), z = new Date(0); z.setFullYear(y, m, 0); const n = z.getDate(); '日月火水木金土'.split('').forEach((c, i) => text(g, c, 44 + i * 71, 168, 34, i ? i === 6 ? '#2a62c0' : '#444' : '#d03a2a')); for (let i = 1; i <= n; i++) { const c = (i + s - 1) % 7, r = (i + s - 1) / 7 | 0, x = 44 + c * 71, yy = 228 + r * 66; if (i === d) { g.fillStyle = '#ffe07a'; g.beginPath(); g.arc(x, yy, 31, 0, 7); g.fill(); } if (m === 12 && i === 12) { g.strokeStyle = '#d92a1c'; g.lineWidth = 6; g.beginPath(); g.arc(x, yy, 32, .3, 6.9); g.stroke(); } text(g, i, x, yy + 2, 38, c ? c === 6 ? '#2a62c0' : '#333' : '#d03a2a'); } if (m === 12) text(g, '12×12 が カギ！', W - 20, H - 26, 32, '#d92a1c', { a: 'right' }); }); }
+/* ===== 洗面台（お風呂のドアの左：z = 3.09..3.91, x = 1.90..2.38） ===== */
+export const vanity = {};
+{
+  const root = group(); add(root, R.x1 - .24, 0, 3.50, -Math.PI / 2);
+  vanity.root = root;
+  const g = group();
+  const cabM = mat(0xf4f1ea, { roughness: .35 }), woodM = M.desk, ceramic = mat(0xf9fbfc, { roughness: .14 }), bowlIn = mat(0xeaf2f6, { roughness: .12 });
+  const W = .82, D = .48, H = .78;
+  // 下部収納キャビネット（両開き扉＋シルバー取っ手＋けこみ）
+  g.add(
+    box(W - .04, .08, D - .06, M.dark, 0, .04, -.02, { r: .004 }),
+    box(W, H - .08, D - .02, woodM, 0, .08 + (H - .08) / 2, -.01, { r: .006 }),
+    box(.38, .60, .018, cabM, -.20, .42, D / 2 - .004, { r: .006 }),
+    box(.38, .60, .018, cabM, .20, .42, D / 2 - .004, { r: .006 }),
+    box(.016, .16, .018, M.metal, -.045, .52, D / 2 + .012, { r: .005 }),
+    box(.016, .16, .018, M.metal, .045, .52, D / 2 + .012, { r: .005 })
+  );
+  // 洗面カウンター天板＋くぼみボウル（左右の縁・前後の縁・底面で立体ボウルを形成）
+  g.add(
+    box(W + .01, .035, .07, ceramic, 0, H + .018, D / 2 - .035, { r: .008 }),      // 前縁
+    box(W + .01, .035, .13, ceramic, 0, H + .018, -D / 2 + .065, { r: .008 }),     // 奥縁（蛇口台）
+    box(.17, .035, D - .18, ceramic, -.325, H + .018, .02, { r: .008 }),           // 左カウンター
+    box(.17, .035, D - .18, ceramic, .325, H + .018, .02, { r: .008 }),            // 右カウンター
+    // ボウル内壁＆底
+    box(.50, .02, .30, bowlIn, 0, H - .075, .02, { r: .004 }),
+    box(.50, .10, .02, bowlIn, 0, H - .025, .165, { r: .004 }),
+    box(.50, .10, .02, bowlIn, 0, H - .025, -.115, { r: .004 }),
+    box(.02, .10, .30, bowlIn, -.245, H - .025, .02, { r: .004 }),
+    box(.02, .10, .30, bowlIn, .245, H - .025, .02, { r: .004 }),
+    // 排水口＋バックガードパネル
+    cyl(.026, .026, .006, M.metal, 0, H - .063, .01, 18),
+    cyl(.016, .016, .008, M.black, 0, H - .062, .01, 14),
+    box(W, .24, .018, ceramic, 0, H + .15, -D / 2 + .009, { r: .004 })
+  );
+  // 曲線メッキ蛇口＋温水/冷水ハンドル
+  g.add(
+    cyl(.022, .026, .045, M.metal, 0, H + .055, -.175, 16),
+    tube([[0, H + .07, -.175], [0, H + .22, -.175], [0, H + .265, -.11], [0, H + .21, -.045]], .012, M.metal, 20),
+    cyl(.016, .016, .024, M.metal, .055, H + .065, -.175, 12),
+    box(.065, .012, .016, M.metal, .078, H + .082, -.16, { r: .004 }),
+    ball(.005, M.red, .045, H + .074, -.158, 8, 6), ball(.005, M.blue, .065, H + .074, -.158, 8, 6)
+  );
+  // サイドタオルハンガー（お風呂側・右側面）＋水色フェイスタオル
+  g.add(
+    cyl(.008, .008, .26, M.metal, W / 2 + .028, .66, .02, 10).rotateX(Math.PI / 2),
+    box(.035, .02, .02, M.metal, W / 2 + .012, .66, -.10), box(.035, .02, .02, M.metal, W / 2 + .012, .66, .14),
+    box(.024, .28, .21, cloth(0x7ac4e8, .98), W / 2 + .03, .53, .02, { r: .012, seg: 2 })
+  );
+  // 上部鏡キャビネット枠＋左右小物ポケット＋タオル＆ボトル装飾
+  const mw = .52, mh = .68, my = 1.45, mz = -.125;
+  g.add(
+    box(W, .82, .12, cabM, 0, my, -D / 2 + .06, { r: .006 }),
+    box(mw + .04, mh + .04, .02, M.metal, 0, my, mz + .004, { r: .005 }),
+    // 左ポケット（たたみタオル・小瓶）
+    box(.13, .016, .11, M.white, -.34, 1.16, -.14), box(.13, .016, .11, M.white, -.34, 1.44, -.14),
+    box(.10, .055, .09, cloth(0x8ed6f2), -.34, 1.195, -.14, { r: .016 }),
+    cyl(.022, .024, .10, mat(0xffc0d4, { roughness: .25 }), -.35, 1.50, -.14, 12),
+    cyl(.016, .018, .08, mat(0x9ce2b4, { roughness: .25 }), -.30, 1.49, -.15, 12),
+    // 右ポケット（ドライヤー掛け用フック板）
+    box(.13, .016, .11, M.white, .34, 1.44, -.14),
+    box(.02, .05, .04, M.metal, .34, 1.24, -.11, { r: .004 })
+  );
+  // 鏡の上のLEDバーライト
+  vanity.ledM = glow(0xfff8e6);
+  const led = keep(box(.56, .024, .035, vanity.ledM, 0, my + mh / 2 + .055, -.085, { r: .006 }));
+  root.add(led);
+  // 洗面ボウル内の水流＆たまる水面
+  vanity.stream = keep(cyl(.0075, .01, .24, mat(0xbfe8f8, { transparent: true, opacity: .75, roughness: .05 }), 0, H + .08, -.045, 10));
+  vanity.stream.visible = false; root.add(vanity.stream);
+  vanity.water = keep(mesh(new THREE.PlaneGeometry(.46, .26), mat(0x9ee0f8, { transparent: true, opacity: .68, roughness: .06 }), 0, H - .05, .02));
+  vanity.water.rotation.x = -Math.PI / 2; vanity.water.visible = false; root.add(vanity.water);
+  // 泡ハンドソープ（左カウンター）
+  const soap = keep(group(
+    cyl(.036, .04, .095, mat(0xffffff, { roughness: .25 }), 0, .048, 0, 16),
+    cyl(.037, .038, .032, mat(0x5ac4f0, { roughness: .3 }), 0, .048, 0, 16),
+    cyl(.011, .013, .032, M.white, 0, .11, 0, 12),
+    box(.018, .014, .042, M.white, 0, .13, .015, { r: .004 })
+  ));
+  bake(soap); soap.position.set(-.32, H + .035, .04); root.add(soap); vanity.soap = soap;
+  // 歯ブラシ立て＆カラフル歯ブラシ2本＆歯みがき粉＆うがいコップ（右カウンター）
+  const br = keep(group());
+  // うがいコップ
+  br.add(mesh(new THREE.CylinderGeometry(.034, .028, .078, 18, 1, true), mat(0x7fd4f6, { roughness: .25, side: THREE.DoubleSide }), -.045, .039, .02), cyl(.028, .028, .006, mat(0x7fd4f6), -.045, .003, .02, 16));
+  // 歯ブラシスタンド＋歯ブラシ2本（青・緑）＋歯みがき粉
+  br.add(cyl(.028, .03, .072, M.white, .03, .036, -.01, 16));
+  const tb1 = group(box(.008, .135, .008, mat(0x2d84e8), 0, .068, 0, { r: .003 }), box(.012, .024, .014, M.white, 0, .128, .006, { r: .002 }));
+  tb1.position.set(.02, .015, -.01); tb1.rotation.z = .14; br.add(tb1);
+  const tb2 = group(box(.008, .135, .008, mat(0x46b868), 0, .068, 0, { r: .003 }), box(.012, .024, .014, M.white, 0, .128, .006, { r: .002 }));
+  tb2.position.set(.042, .015, -.015); tb2.rotation.z = -.16; br.add(tb2);
+  br.add(box(.028, .095, .018, mat(0xf6f6f6), .03, .06, .042, { r: .006 }), cyl(.009, .009, .016, M.red, .03, .008, .042, 10));
+  bake(br); br.position.set(.31, H + .035, .03); root.add(br); vanity.brush = br;
+  // ドライヤー（鏡の右横フック）
+  const dr = keep(group(
+    cyl(.034, .03, .13, mat(0xf26d85, { roughness: .28 }), 0, .03, 0, 16).rotateX(Math.PI / 2),
+    cyl(.026, .032, .028, M.black, 0, .03, .072, 14).rotateX(Math.PI / 2),
+    cyl(.015, .013, .11, mat(0xf26d85, { roughness: .28 }), 0, -.035, -.018, 12).rotateX(-.22),
+    ball(.006, M.white, 0, -.015, .002, 8, 6)
+  ));
+  bake(dr); dr.position.set(.34, 1.24, -.06); dr.rotation.y = -.25; root.add(dr); vanity.dryer = dr;
+  // インタラクションアンカー（蛇口・鏡）
+  vanity.sink = keep(group()); vanity.sink.position.set(0, H + .08, 0); root.add(vanity.sink);
+  vanity.mirror = keep(group()); vanity.mirror.position.set(0, my, -.11); root.add(vanity.mirror);
+  // 鏡 Reflector のワールド位置 [x, y, z, w, h]（東壁に背を向けて西向き）
+  vanity.mhole = [R.x1 - .24 - (-.112), my, 3.50, mw, mh];
+  bake(g); root.add(g); root.add(blob(W + .2, D + .2));
+  solid(R.x1 - .50, R.x1, 3.08, 3.92, 1.90);
+}
+/* ===== 洗濯機（洗面台のとなり・左：z = 2.28..2.94, x = 1.78..2.38） ===== */
+export const washer = {};
+{
+  const root = group(); add(root, R.x1 - .30, 0, 2.61, -Math.PI / 2);
+  washer.root = root;
+  const g = group();
+  const W = .64, D = .58, H = .96;
+  const panM = mat(0xeaecef, { roughness: .4 }), bodyM = mat(0xf7f8fa, { roughness: .24 }), trimM = mat(0xdfe4ea, { roughness: .32 }), darkIn = mat(0x28303a, { roughness: .45 });
+  // 防水パン＆排水ホース（振動しない土台）
+  g.add(
+    box(W + .06, .036, D + .04, panM, 0, .018, 0, { r: .008 }),
+    box(W + .02, .022, D, mat(0xd8dde3), 0, .026, 0, { r: .004 }),
+    tube([[-.22, .04, -.26], [-.28, .03, -.26], [-.31, .03, -.16]], .016, mat(0xcfd4da), 10, 6)
+  );
+  bake(g); root.add(g); root.add(blob(W + .24, D + .24));
+  // 洗濯機本体（脱水時にブルブル振動するグループ）
+  const body = keep(group()); root.add(body); washer.body = body;
+  const bg = group();
+  bg.add(
+    // 下部ボディ（ドラム窓の周囲を構成）
+    box(W, .80, D - .04, bodyM, 0, .436, -.02, { r: .022, seg: 2 }),
+    // 上部斜め操作パネル枠
+    box(W, .16, D - .12, bodyM, 0, .90, -.06, { r: .018, seg: 2 }),
+    box(W - .02, .14, .10, trimM, 0, .90, .20, { r: .014, seg: 2 }).rotateX(-.38),
+    // 左上の洗剤ケース引き出し線
+    box(.16, .09, .016, bodyM, -.20, .90, .248, { r: .005 }).rotateX(-.38),
+    // ドラム槽の暗い奥面（丸窓の奥）
+    cyl(.205, .205, .06, darkIn, 0, .49, .242, 28).rotateX(Math.PI / 2),
+    // ドラム周囲のゴムパッキン
+    mesh(new THREE.TorusGeometry(.205, .016, 10, 28), mat(0x525a64, { roughness: .7 }), 0, .49, .27)
+  );
+  bake(bg); body.add(bg);
+  // ドラム内イルミLEDリング（コース色に合わせて光る！）
+  washer.drumLightM = glow(0x283444);
+  body.add(keep(mesh(new THREE.TorusGeometry(.192, .009, 8, 26), washer.drumLightM, 0, .49, .265)));
+  // 回転ドラム（中のステンレス羽根＋色とりどりの洗濯物＋泡がぐるぐる回る！）
+  const drum = keep(group()); drum.position.set(0, .49, .258); body.add(drum); washer.drum = drum;
+  for (let i = 0; i < 3; i++) {
+    const a = i * Math.PI * 2 / 3;
+    drum.add(box(.022, .07, .025, M.steel, Math.cos(a) * .15, Math.sin(a) * .15, -.005).rotateZ(a));
+  }
+  const clothes = [
+    [0xd8432f, -.07, -.05, .09, .065], [0x2f69b5, .06, -.06, .085, .06],
+    [0xf0c033, 0, .06, .095, .055], [0x3f9a57, -.08, .05, .075, .055],
+    [0xf284a8, .08, .03, .065, .05], [0xf6f2e8, .01, -.01, .08, .055]
+  ];
+  clothes.forEach(([c, cx, cy, cw, ch], i) => {
+    const cl = box(cw, ch, .04, cloth(c, .95), cx, cy, .004, { r: .018, seg: 2 });
+    cl.rotation.z = i * .7;
+    drum.add(cl);
+  });
+  // 洗濯中のモコモコ泡（運転中に表示・洗剤投入で拡大！）
+  const foams = keep(group());
+  const fm = mat(0xffffff, { transparent: true, opacity: .88, roughness: .45 });
+  for (let i = 0; i < 16; i++) {
+    const a = i * 2.399, r = .03 + (i % 5) * .034;
+    const fb = ball(.024 + (i % 3) * .01, fm, Math.cos(a) * r, Math.sin(a) * r, .018, 10, 8);
+    fb.userData = { ph: i * 1.1 };
+    foams.add(fb);
+  }
+  foams.visible = false; drum.add(foams); washer.foams = foams;
+  // 開閉式・透明丸窓ドア（左端ヒンジ）
+  const doorPivot = keep(group()); doorPivot.position.set(-.22, .49, .282); body.add(doorPivot); washer.doorPivot = doorPivot;
+  const dg = group();
+  dg.add(
+    mesh(new THREE.TorusGeometry(.215, .022, 12, 32), M.metal, .22, 0, 0),
+    mesh(new THREE.TorusGeometry(.192, .012, 10, 28), M.black, .22, 0, .008),
+    box(.024, .11, .022, M.metal, .42, 0, .018, { r: .006 })
+  );
+  bake(dg);
+  const wGlass = keep(mesh(new THREE.CircleGeometry(.188, 28), mat(0xcce8f8, { transparent: true, opacity: .24, roughness: .06, side: THREE.DoubleSide }), .22, 0, .012));
+  wGlass.userData.noline = true;
+  doorPivot.add(dg, wGlass);
+  // 上部デジタル液晶パネル＆スタートLED
+  washer.lcdTex = canvasTex(384, 128);
+  const lcd = keep(plane(.24, .08, glow(0xffffff, { map: washer.lcdTex, toneMapped: false }), .04, .91, .258));
+  lcd.rotation.x = -.38; body.add(lcd);
+  washer.ledM = glow(0x3dff8a);
+  body.add(keep(ball(.012, washer.ledM, .22, .915, .254, 10, 8)));
+  washer.panel = keep(group()); washer.panel.position.set(0, .88, .10); body.add(washer.panel);
+  // 洗濯機の上のランドリーラック（洗剤・柔軟剤・洗濯かご）
+  const det = keep(group());
+  det.add(
+    box(.64, .024, .26, M.desk, 0, -.12, 0, { r: .005 }),
+    box(.02, .16, .20, M.steel, -.26, -.20, -.03), box(.02, .16, .20, M.steel, .26, -.20, -.03),
+    // 洗剤ボトル（青）＋柔軟剤ボトル（ピンク）＋漂白剤（白）
+    box(.085, .17, .065, mat(0x2e82db, { roughness: .3 }), -.22, -.02, .01, { r: .012 }),
+    cyl(.018, .02, .035, M.white, -.22, .08, .01, 12),
+    box(.078, .155, .062, mat(0xf48cb2, { roughness: .3 }), -.11, -.028, .01, { r: .012 }),
+    cyl(.016, .018, .03, M.white, -.11, .064, .01, 12),
+    // 洗濯かご（木目調バスケット＋畳んだタオル）
+    box(.28, .16, .20, mat(0xd4b282, { roughness: .8 }), .13, -.028, .01, { r: .014 }),
+    box(.24, .045, .16, cloth(0xf7f5ee), .13, .055, .01, { r: .014 }),
+    box(.22, .04, .15, cloth(0x88ccf0), .13, .092, .01, { r: .014 })
+  );
+  bake(det); det.position.set(0, 1.56, -.14); root.add(det); washer.detergent = det;
+  // 洗濯機の天板（奥側）にも小物を置ける＋当たり判定（斜め操作パネル手前は空ける）
+  surf(.42, .04, W - .04, R.x1 - .21, H - .02, 2.61, 'table');
+  solid(R.x1 - .62, R.x1, 2.26, 2.96, 1.05);
+}
 /* ===== トイレの中 ===== */
 export const wc = {}; const addT = (o, ...a) => { add(o, ...a); toilet.add(o); };
 {
