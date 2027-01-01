@@ -1,4 +1,4 @@
-@font-face{font-family:MPR;src:url(font.woff2) format("woff2");font-weight:800;font-display:swap}
+@font-face{font-family:MPR;src:url(font.woff2?v=2) format("woff2");font-weight:800;font-display:swap}
 :root{--pap:#fbf6e8;--ink:#33241a;--soft:#7b6553;--red:#cf3222;--blue:#2a5fa8;--wood:#8a4e26;--woodd:#5b2f14;--plate:#eedcb5;--grn:#3a9a48;--yel:#ffd451;--line:#3a3532;
  --f:MPR,"Hiragino Maru Gothic ProN","Hiragino Sans","Yu Gothic","Noto Sans CJK JP",sans-serif;--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px);--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px)}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}

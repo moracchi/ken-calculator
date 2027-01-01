@@ -1,6 +1,6 @@
-// 絵には うつっていない ところ：ベッド、こたつ、たな、かがみ、トイレの中 など
+// 絵には うつっていない ところ：ベッド、こたつ、たな、かがみ、トイレ、キッチン、試着室、お風呂、274階エレベーター＆外階段
 import { THREE, scene, M, T, mat, rawMat, glow, box, cyl, ball, plane, tube, group, bake, keep, mesh, canvasTex, text, rr, V3, U, rnd, sketch } from './core.js';
-import { R, TO, HALL, solid, surf, blob, toilet, hall, wallShade } from './room.js';
+import { R, TO, HALL, FIT, BATH, EXT, EXT_D, solid, surf, blob, toilet, hall, fit, bath, ext, wallShade } from './room.js';
 import { add } from './items.js';
 export const furn = {};
 /** 動かせる家具。half=[横半分,奥行半分] が あたり判定 */
@@ -19,17 +19,16 @@ export const bed = group(); export const papa = group(); export let zzz;
   bed.add(box(.5, .09, .28, cloth(0xffffff), 0, 1.34, L / 2 - .24, { r: .04, seg: 3 }), box(.5, .09, .28, cloth(0xdfe8f2), 0, .44, L / 2 - .24, { r: .04, seg: 3 }));
   const ft = canvasTex(256, 256, (g, w) => { g.fillStyle = '#4a9d5b'; g.fillRect(0, 0, w, w); for (let i = 0; i < 8; i++)for (let j = 0; j < 8; j++) { g.fillStyle = ['#4a9d5b', '#5cb36c', '#3f8a50', '#6fc27e'][(i * 3 + j * 5) % 4]; g.fillRect(i * 32, j * 32, 32, 32); } }); ft.wrapS = ft.wrapT = THREE.RepeatWrapping;
   bed.add(box(W - .1, .08, 1.24, mat(0xffffff, { map: ft, roughness: .95 }), 0, 1.33, -.26, { r: .035, seg: 3, s: 2 }));
-  // パパ（ふとんの ふくらみ）
-  const fu = cloth(0x3c5f93); papa.add(box(W - .1, .07, 1.3, fu, 0, .43, -.24, { r: .03, seg: 3 })); const b = ball(.5, fu, 0, .44, -.2); b.scale.set(.52, .42, 1.12); papa.add(b); const hd = ball(.1, mat(0xf0c39c, { roughness: .6 }), 0, .53, .62); const hair = ball(.105, cloth(0x201712), 0, .55, .64); hair.scale.set(1, .85, 1); papa.add(hd, hair); const nose = ball(.018, mat(0xeab48c), 0, .635, .58); papa.add(nose); for (const s of [-1, 1]) papa.add(box(.032, .005, .005, M.black, s * .036, .625, .575, { r: 0 })); bake(papa); keep(papa); bake(bed); bed.add(papa); 
+  const fu = cloth(0x3c5f93); papa.add(box(W - .1, .07, 1.3, fu, 0, .43, -.24, { r: .03, seg: 3 })); const b = ball(.5, fu, 0, .44, -.2); b.scale.set(.52, .42, 1.12); papa.add(b); const hd = ball(.1, mat(0xf0c39c, { roughness: .6 }), 0, .53, .62); const hair = ball(.105, cloth(0x201712), 0, .55, .64); hair.scale.set(1, .85, 1); papa.add(hd, hair); const nose = ball(.018, mat(0xeab48c), 0, .635, .58); papa.add(nose); for (const s of [-1, 1]) papa.add(box(.032, .005, .005, M.black, s * .036, .625, .575, { r: 0 })); bake(papa); keep(papa); bake(bed); bed.add(papa);
   zzz = keep(new THREE.Sprite(new THREE.SpriteMaterial({ map: canvasTex(128, 128, g => text(g, 'Z', 64, 68, 100, '#dff0ff', { stroke: '#4a6fa0', lw: 14 })), transparent: true, depthWrite: false }))); zzz.scale.setScalar(.12); zzz.raycast = () => { }; bed.add(zzz); under(bed, 1.3, 2.3);
-  const s1 = surf(W - .1, .04, L - .1, 0, 1.36, 0, 'bed', bed); F('bed', 'にだんベッド', bed, R.x0 + .5, 4.68, 0, .5, .98, 1.7);
+  surf(W - .1, .04, L - .1, 0, 1.36, 0, 'bed', bed); F('bed', 'にだんベッド', bed, R.x0 + .5, 4.68, 0, .5, .98, 1.7);
 }
 /* ラグ と こたつ */
 export const kotatsu = group(); export const mikans = [];
 {
   const t = canvasTex(512, 512, (g, W) => { const c = ['#c9503f', '#e9b44c', '#f2e2c0', '#4f8f6b', '#f2e2c0', '#3f6fa3']; c.forEach((k, i) => { g.fillStyle = k; g.beginPath(); g.arc(256, 256, 254 - i * 40, 0, 7); g.fill(); }); g.fillStyle = 'rgba(0,0,0,.05)'; for (let i = 0; i < 6000; i++) g.fillRect(rnd(W), rnd(W), 2, 5); });
   const rug = mesh(new THREE.CylinderGeometry(.92, .92, .012, 48), [cloth(0xa8412f), mat(0xffffff, { map: t, roughness: 1 }), cloth(0x333333)], .42, .007, 3.55); rug.userData.noline = true; scene.add(rug);
-  kotatsu.add(box(.78, .035, .78, M.desk, 0, .4, 0, { r: .012, seg: 3 }), box(.7, .03, .7, M.post, 0, .372, 0)); const f = cloth(0xd9694f); const q = new THREE.CylinderGeometry(.5, .72, .33, 4, 6, true), p = q.attributes.position; for (let i = 0; i < p.count; i++) { const a = Math.atan2(p.getZ(i), p.getX(i)), y = p.getY(i); const k = 1 + Math.sin(a * 16) * .02 * (.17 - y) * 3; p.setX(i, p.getX(i) * k); p.setZ(i, p.getZ(i) * k); } q.computeVertexNormals(); const fm = mat(0xffffff, { roughness: 1, side: THREE.DoubleSide, map: canvasTex(256, 128, (g, W, H) => { g.fillStyle = '#c95a45'; g.fillRect(0, 0, W, H); g.strokeStyle = '#f0d9a8'; g.lineWidth = 5; for (let i = 0; i <= 8; i++) { g.beginPath(); g.moveTo(i * 32, 0); g.lineTo(i * 32, H); g.moveTo(0, i * 32); g.lineTo(W, i * 32); g.stroke(); } g.fillStyle = '#ffffff30'; for (let i = 0; i < 8; i += 2) g.fillRect(i * 32, 0, 32, H); }) }); fm.map.wrapS = fm.map.wrapT = THREE.RepeatWrapping; fm.map.repeat.set(4, 1.4); const sk = mesh(q, fm, 0, .2, 0); sk.rotation.y = Math.PI / 4; kotatsu.add(sk);
+  kotatsu.add(box(.78, .035, .78, M.desk, 0, .4, 0, { r: .012, seg: 3 }), box(.7, .03, .7, M.post, 0, .372, 0)); const q = new THREE.CylinderGeometry(.5, .72, .33, 4, 6, true), p = q.attributes.position; for (let i = 0; i < p.count; i++) { const a = Math.atan2(p.getZ(i), p.getX(i)), y = p.getY(i); const k = 1 + Math.sin(a * 16) * .02 * (.17 - y) * 3; p.setX(i, p.getX(i) * k); p.setZ(i, p.getZ(i) * k); } q.computeVertexNormals(); const fm = mat(0xffffff, { roughness: 1, side: THREE.DoubleSide, map: canvasTex(256, 128, (g, W, H) => { g.fillStyle = '#c95a45'; g.fillRect(0, 0, W, H); g.strokeStyle = '#f0d9a8'; g.lineWidth = 5; for (let i = 0; i <= 8; i++) { g.beginPath(); g.moveTo(i * 32, 0); g.lineTo(i * 32, H); g.moveTo(0, i * 32); g.lineTo(W, i * 32); g.stroke(); } g.fillStyle = '#ffffff30'; for (let i = 0; i < 8; i += 2) g.fillRect(i * 32, 0, 32, H); }) }); fm.map.wrapS = fm.map.wrapT = THREE.RepeatWrapping; fm.map.repeat.set(4, 1.4); const sk = mesh(q, fm, 0, .2, 0); sk.rotation.y = Math.PI / 4; kotatsu.add(sk);
   const bk = mesh(new THREE.CylinderGeometry(.115, .08, .05, 20, 1, true), mat(0xb98a4e, { side: THREE.DoubleSide, roughness: .9 }), .12, .445, .08); kotatsu.add(bk, cyl(.08, .08, .006, mat(0xa87b40), .12, .423, .08)); bake(kotatsu); under(kotatsu, 1.5, 1.5);
   surf(.76, .04, .76, 0, .398, 0, 'table', kotatsu); F('kotatsu', 'こたつ', kotatsu, .42, 3.55, 0, .5, .5, .45);
 }
@@ -68,18 +67,237 @@ export const wc = {}; const addT = (o, ...a) => { add(o, ...a); toilet.add(o); }
   wc.water = mesh(new THREE.CircleGeometry(.1, 28), mat(0x9fd4e8, { roughness: .05, transparent: true, opacity: .85 }), cx, .255, z + .46); wc.water.rotation.x = -Math.PI / 2; toilet.add(wc.water); const sw = canvasTex(128, 128, g => { g.translate(64, 64); g.strokeStyle = '#ffffff'; g.lineWidth = 5; for (let k = 0; k < 4; k++) { g.beginPath(); for (let a = 0; a < 5; a += .2) g.lineTo(Math.cos(a + k * 1.57) * a * 12, Math.sin(a + k * 1.57) * a * 12); g.stroke(); } }); wc.swirl = mesh(new THREE.CircleGeometry(.1, 28), new THREE.MeshBasicMaterial({ map: sw, transparent: true, opacity: 0 }), cx, .257, z + .46); wc.swirl.rotation.x = -Math.PI / 2; toilet.add(wc.swirl);
   const lid = wc.lid = group(); { const l = mesh(new THREE.CylinderGeometry(.18, .18, .02, 32), p, 0, .006, .2); l.scale.set(1, 1, 1.28); lid.add(l); lid.position.set(cx, .42, z + .24); lid.rotation.x = 0; toilet.add(lid); }
   const fl = wc.flush = group(box(.06, .02, .03, M.metal, 0, 0, 0, { r: .006 }), cyl(.012, .012, .03, M.metal, -.03, 0, -.012).rotateX(Math.PI / 2)); fl.position.set(cx + .235, .66, z + .15); toilet.add(fl);
-  // 手あらい
   const s = wc.sink = group(), sx = TO.x0 + .19, sz = -.98; const b2 = lathe([[.0, .0], [.05, .01], [.12, .05], [.17, .13], [.175, .145], [.155, .145], [.11, .075], [.04, .045], [0, .045]], 1, 1.1); b2.position.y = .66; s.add(b2, cyl(.045, .06, .66, p, -.04, .33, 0), box(.1, .05, .3, p, -.13, .78, 0, { r: .02 })); s.add(tube([[-.13, .8, 0], [-.13, .95, 0], [-.08, .98, 0], [-.02, .95, 0], [-.015, .92, 0]], .011, M.metal, 20), cyl(.018, .02, .03, M.metal, -.13, .815, .07), box(.05, .01, .014, M.metal, -.12, .833, .07)); bake(s); addT(s, sx, 0, sz);
   wc.stream = cyl(.007, .009, .19, mat(0xbfe6f5, { transparent: true, opacity: .7, roughness: .05 }), sx - .015, .815, sz, 10); wc.stream.visible = false; toilet.add(wc.stream);
   wc.mirror = group(); wc.mirror.add(box(.02, .54, .44, M.metal, 0, 0, 0, { r: .006 })); addT(wc.mirror, TO.x0 + .012, 1.32, sz); wc.mhole = [TO.x0 + .024, 1.32, sz, .4, .5];
-  // 小べんき
   const u = wc.urinal = group(); { const q = lathe([[.12, 0], [.15, .08], [.155, .3], [.15, .5], [.12, .62], [.05, .66], [0, .66]], 1, .8); q.geometry = new THREE.LatheGeometry([[.12, 0], [.15, .06], [.16, .3], [.15, .5], [.12, .6], [.05, .65], [0, .66]].map(a => new THREE.Vector2(...a)), 28, Math.PI * .72, Math.PI * 1.56); q.material = mat(0xf7f8f6, { roughness: .12, side: THREE.DoubleSide }); const bt = cyl(.13, .1, .03, p, 0, .015, 0, 28); u.add(q, bt, box(.28, .72, .05, p, 0, .36, -.12, { r: .02 }), box(.05, .03, .02, M.metal, 0, .74, -.1), ball(.008, glow(0xff4040), 0, .74, -.088, 8, 6)); bake(u); } addT(u, TO.x1 - .15, .42, -.62, -Math.PI / 2);
-  // 紙・でんきスイッチ・まど
   const tp = wc.paper = group(), r = keep(group(cyl(.05, .05, .1, mat(0xffffff, { roughness: 1 }), 0, 0, 0).rotateZ(Math.PI / 2), cyl(.018, .018, .104, mat(0xb8956a), 0, 0, 0).rotateZ(Math.PI / 2), box(.1, .0015, .02, mat(0xe4e4e4), 0, .0505, 0, { r: 0 }))); tp.add(r, box(.13, .02, .06, M.metal, 0, .062, -.02, { r: .004 })); const sh = keep(plane(.1, .12, mat(0xffffff, { side: THREE.DoubleSide, roughness: 1 }), 0, -.06, .05)); sh.geometry.translate(0, -.0, 0); tp.add(sh); wc.roll = r; wc.sheet = sh; addT(tp, TO.x1 - .07, .72, -1.45, -Math.PI / 2);
   wc.sw = group(box(.07, .11, .008, M.white, 0, 0, 0), keep(box(.03, .05, .012, M.cream, 0, 0, .006))); addT(wc.sw, TO.x0 + .006, 1.25, -.3, Math.PI / 2);
   wc.lampM = glow(0x554a3c); const l = cyl(.12, .12, .05, wc.lampM, cx, TO.h - .02, -1.0); toilet.add(l);
   const pos = canvasTex(360, 480, (g, W, H) => { g.fillStyle = '#fff8e6'; g.fillRect(0, 0, W, H); g.strokeStyle = '#1247a8'; g.lineWidth = 12; g.strokeRect(10, 10, W - 20, H - 20); text(g, 'トイレの', W / 2, 74, 46, '#1247a8'); text(g, 'おやくそく', W / 2, 130, 46, '#1247a8'); ['1 ながす', '2 手をあらう', '3 でんきをけす', '？ 3かい ながすと…'].forEach((s, i) => text(g, s, 38, 206 + i * 66, i > 2 ? 28 : 36, i > 2 ? '#c4402c' : '#333', { a: 'left', max: 300 })); }); const po = plane(.24, .32, mat(0xffffff, { map: pos, roughness: .8 }), cx, 1.5, z + .002); toilet.add(po);
   solid(cx - .22, cx + .22, z, z + .7, .8); solid(TO.x0, sx + .16, sz - .19, sz + .19, .9); solid(TO.x1 - .28, TO.x1, -.78, -.46, 1.2); solid(TO.x0 - .1, TO.x0, z, -.12); solid(TO.x1, TO.x1 + .1, z, -.12);
+}
+/* ===== 試着室の中（大型女優ミラー・ハンガーラック・帽子棚・スツール・ファッションショー盤） ===== */
+export const fitRoom = {};
+{
+  const g = group(), { x0, x1, z0, z1 } = FIT, cz = (z0 + z1) / 2;
+  // 東壁の大型全身女優ミラー（x = x1 - .03, z = 1.30）
+  const mw = .82, mh = 1.52, my = .94, mx = x1 - .035;
+  const fM = M.gold, bM = M.dark;
+  const mf = keep(group(
+    box(.03, mh + .12, .055, fM, mx, my, cz - mw / 2 - .025, { r: .008 }),
+    box(.03, mh + .12, .055, fM, mx, my, cz + mw / 2 + .025, { r: .008 }),
+    box(.03, .055, mw + .12, fM, mx, my + mh / 2 + .028, cz, { r: .008 }),
+    box(.03, .055, mw + .12, fM, mx, my - mh / 2 - .028, cz, { r: .008 }),
+    box(.015, mh, mw, bM, mx + .018, my, cz, { r: 0 })
+  ));
+  bake(mf); fit.add(mf); fitRoom.mirrorFrame = mf;
+  // 女優ミラーの電球12個（色変更対応）
+  fitRoom.bulbM = glow(0xfff5d8);
+  const bulbs = group();
+  for (let i = 0; i < 4; i++) {
+    const by = my - .56 + i * .37;
+    bulbs.add(ball(.02, fitRoom.bulbM, mx - .022, by, cz - mw / 2 - .025, 10, 8), ball(.02, fitRoom.bulbM, mx - .022, by, cz + mw / 2 + .025, 10, 8));
+  }
+  for (let i = 0; i < 4; i++) {
+    const bz = cz - .3 + i * .2;
+    bulbs.add(ball(.02, fitRoom.bulbM, mx - .022, my + mh / 2 + .028, bz, 10, 8));
+  }
+  fit.add(keep(bulbs));
+  fitRoom.mhole = [mx - .016, my, cz, mw, mh];
+  fitRoom.mirror = keep(group()); fitRoom.mirror.position.set(mx - .02, my, cz); fit.add(fitRoom.mirror);
+  // ハンガーラック（北壁 z = z0 + .18, x = 2.74..3.76）
+  const rx0 = 2.78, rx1 = 3.74, rcx = (rx0 + rx1) / 2, rz = z0 + .22;
+  g.add(
+    box(rx1 - rx0 + .1, .035, .32, M.desk, rcx, .018, rz, { r: .006 }),
+    cyl(.014, .014, 1.56, M.metal, rx0, .79, rz, 12),
+    cyl(.014, .014, 1.56, M.metal, rx1, .79, rz, 12),
+    cyl(.014, .014, rx1 - rx0 + .06, M.metal, rcx, 1.56, rz, 12).rotateZ(Math.PI / 2)
+  );
+  // ハンガーに掛かったカラフルな服たち（触ると揺れる！）
+  const hg = keep(group()); hg.position.set(rcx, 1.56, rz);
+  const cols = [0xd8432f, 0x2f69b5, 0xf0c033, 0x3f9a57, 0xf8f3eb, 0x23262e, 0xffc83d];
+  cols.forEach((c, i) => {
+    const hx = -.40 + i * .132;
+    const h1 = group();
+    h1.add(
+      tube([[0, 0, 0], [0, -.04, 0], [0, -.09, -.11]], .004, M.metal, 6, 4),
+      tube([[0, -.04, 0], [0, -.09, .11]], .004, M.metal, 6, 4),
+      box(.042, .44, .26, cloth(c, .9), 0, -.32, 0, { r: .018, seg: 2 })
+    );
+    h1.position.set(hx, 0, 0);
+    h1.rotation.z = rnd(-.04, .04);
+    hg.add(h1);
+  });
+  fit.add(hg); fitRoom.hangers = hg;
+  fitRoom.rack = keep(group()); fitRoom.rack.position.set(rcx, .95, rz); fit.add(fitRoom.rack);
+  solid(rx0 - .06, rx1 + .06, z0, rz + .18, 1.65);
+  // 帽子ディスプレイ棚（南壁 z = z1 - .17, x = 3.16..3.86）
+  const hcx = 3.52, hz = z1 - .16;
+  const hs = keep(group(
+    box(.72, .026, .26, M.desk, 0, -.27, 0, { r: .005 }),
+    box(.72, .026, .26, M.desk, 0, .23, 0, { r: .005 }),
+    box(.025, .64, .24, M.post, -.34, -.03, 0), box(.025, .64, .24, M.post, .34, -.03, 0),
+    mesh(new THREE.SphereGeometry(.09, 16, 8, 0, 7, 0, 1.57), mat(0x1f7fd0), -.2, -.25, 0),
+    cyl(.14, .145, .01, mat(0xe3c069), .18, -.25, 0), cyl(.07, .085, .06, mat(0xe3c069), .18, -.22, 0),
+    mesh(new THREE.ConeGeometry(.08, .2, 16), mat(0x3b2a63), -.18, .34, 0), cyl(.13, .13, .01, mat(0x3b2a63), -.18, .25, 0),
+    cyl(.075, .07, .045, M.gold, .18, .27, 0, 16)
+  ));
+  bake(hs); hs.position.set(hcx, 1.15, hz); fit.add(hs); fitRoom.hatShelf = hs;
+  // 試着用の丸スツール（南西寄り x = 2.86, z = 1.80）
+  const stx = 2.86, stz = 1.82;
+  g.add(cyl(.17, .17, .065, cloth(0xe46b68), stx, .40, stz, 24), cyl(.15, .15, .02, M.trim, stx, .36, stz, 20));
+  for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + .4; g.add(cyl(.014, .011, .36, M.post, stx + Math.cos(a) * .11, .18, stz + Math.sin(a) * .11, 8)); }
+  solid(stx - .20, stx + .20, stz - .20, z1, .48);
+  // 入口のくつぬぎマット＆ちいさな靴
+  g.add(cyl(.22, .22, .008, cloth(0x528068), 2.74, .005, 1.23, 24));
+  // ファッションショー＆スポットライト操作パネル（西壁内側の南側 x = x0 + .02, z = 1.82, y = 1.24）
+  const spT = canvasTex(256, 320, (q, W, H) => {
+    q.fillStyle = '#282230'; q.fillRect(0, 0, W, H);
+    q.strokeStyle = '#ffd56b'; q.lineWidth = 8; q.strokeRect(6, 6, W - 12, H - 12);
+    text(q, 'ランウェイ', W / 2, 42, 34, '#ffe68a');
+    [['✨ ショー', '#e64d68'], ['🎲 おまかせ', '#3e8ae0'], ['💡 ライト', '#e8a830']].forEach(([l, c], i) => {
+      q.fillStyle = c; rr(q, 24, 76 + i * 74, W - 48, 56, 14); q.fill();
+      text(q, l, W / 2, 104 + i * 74, 30, '#fff');
+    });
+  });
+  fitRoom.panel = keep(group(box(.024, .34, .27, M.black, 0, 0, 0, { r: .006 }), plane(.25, .31, glow(0xffffff, { map: spT, toneMapped: false }), .013, 0, 0).rotateY(Math.PI / 2)));
+  fitRoom.panel.position.set(x0 + .02, 1.24, 1.84);
+  fit.add(fitRoom.panel);
+  bake(g); fit.add(g);
+}
+/* ===== お風呂の中（バスタブ・波打ちお湯・アヒル隊・ゆず・あわ・シャワー・湯桶・入浴剤・給湯リモコン） ===== */
+export const bathRoom = {};
+{
+  const g = group(), { x0, x1, z0, z1 } = BATH;
+  const tubM = mat(0xf7fafb, { roughness: .12 }), tubIn = mat(0xe8f4f8, { roughness: .15 });
+  // ゆったり大型バスタブ（東側 x = 4.00..5.12, z = 3.22..5.56, 高さ 0.56）
+  const tx0 = 4.00, tx1 = 5.12, tz0 = 3.22, tz1 = 5.56, tcx = (tx0 + tx1) / 2, tcz = (tz0 + tz1) / 2, tW = tx1 - tx0, tD = tz1 - tz0, tH = .56;
+  const tb = keep(group(
+    box(tW, .08, tD, tubIn, tcx, .04, tcz, { r: 0 }),                              // 底
+    box(.09, tH, tD, tubM, tx0 + .045, tH / 2, tcz, { r: .022, seg: 2 }),          // 手前の縁
+    box(.09, tH, tD, tubM, tx1 - .045, tH / 2, tcz, { r: .022, seg: 2 }),          // 奥の縁
+    box(tW, tH, .10, tubM, tcx, tH / 2, tz0 + .05, { r: .022, seg: 2 }),           // 北の縁
+    box(tW, tH, .10, tubM, tcx, tH / 2, tz1 - .05, { r: .022, seg: 2 }),           // 南の縁
+    // 浴槽の蛇口（北壁寄り）＋給湯口
+    tube([[tx0 + .28, tH + .08, tz0 + .03], [tx0 + .28, tH + .14, tz0 + .08], [tx0 + .28, tH + .13, tz0 + .18]], .015, M.metal, 14),
+    cyl(.026, .028, .04, M.metal, tx0 + .28, tH + .08, tz0 + .02).rotateX(Math.PI / 2),
+    cyl(.032, .032, .012, M.metal, tx0 + .10, .28, tz0 + .42).rotateZ(Math.PI / 2)
+  ));
+  bake(tb); bath.add(tb); bathRoom.tubBody = tb;
+  // 浴槽へのお湯はり水流（蛇口から水位0.20まで届く長さ）
+  bathRoom.fillStream = keep(cyl(.012, .018, .50, mat(0xd8f4ff, { transparent: true, opacity: .78, roughness: .05 }), tx0 + .28, .44, tz0 + .18, 12));
+  bathRoom.fillStream.visible = false; bath.add(bathRoom.fillStream);
+  // 波打つリアルタイム水面（色・波・水位を game.js で毎フレーム更新）
+  const wGeo = new THREE.PlaneGeometry(tW - .18, tD - .20, 10, 18); wGeo.rotateX(-Math.PI / 2);
+  bathRoom.waterM = mat(0x7dd4f0, { transparent: true, opacity: .78, roughness: .06, dyn: 1 });
+  const wMesh = keep(mesh(wGeo, bathRoom.waterM, tcx, .47, tcz));
+  wMesh.userData.noline = true; wMesh.userData.baseY = Float32Array.from(wGeo.attributes.position.array);
+  bath.add(wMesh); bathRoom.water = wMesh;
+  bathRoom.tub = keep(group()); bathRoom.tub.position.set(tcx, .42, tcz); bath.add(bathRoom.tub);
+  solid(tx0 - .02, x1, tz0 - .02, tz1 + .02, .64);
+  // 湯面に浮かぶアヒル隊（親アヒル1羽＋子アヒル2羽）
+  bathRoom.ducks = [];
+  [[tcx - .05, tcz - .18, 1.15, .4], [tcx + .14, tcz + .34, .72, 2.2], [tcx - .16, tcz + .52, .68, 4.1]].forEach(([dx, dz, sc, ry], i) => {
+    const dk = makeDuck(); dk.scale.setScalar(sc); dk.position.set(dx, .46, dz); dk.rotation.y = ry;
+    dk.userData = { bx: dx, bz: dz, ph: i * 2.1, hop: 0 };
+    bath.add(keep(dk)); bathRoom.ducks.push(dk);
+  });
+  // ゆず湯用のゆず6個（ゆず湯モードで表示！）
+  const yuzuG = keep(group()); const ym = mat(0xf6c424, { roughness: .42 }), yst = mat(0x4b7a2c);
+  [[-.22, -.65], [.18, -.45], [-.15, .10], [.22, .25], [-.05, .68], [.16, -.82]].forEach(([ox, oz], i) => {
+    const yz = group(ball(.044, ym, 0, 0, 0, 14, 10), cyl(.005, .007, .008, yst, 0, .042, 0, 6));
+    yz.position.set(tcx + ox, .47, tcz + oz); yz.userData = { ph: i * 1.3, by: .47 };
+    yuzuG.add(yz);
+  });
+  yuzuG.visible = false; bath.add(yuzuG); bathRoom.yuzus = yuzuG;
+  // あわぶろ用のモコモコ泡（あわぶろモードで表示！）
+  const foamG = keep(group()); const fm = mat(0xffffff, { roughness: .55, transparent: true, opacity: .92 });
+  for (let i = 0; i < 34; i++) {
+    const fx = tcx + rnd(-.38, .38), fz = tcz + rnd(-.92, .92), fr = rnd(.045, .095);
+    const fb = ball(fr, fm, fx, .48 + rnd(-.01, .02), fz, 10, 8);
+    fb.scale.y = .58; fb.userData = { ph: i * .9, by: fb.position.y };
+    foamG.add(fb);
+  }
+  foamG.visible = false; bath.add(foamG); bathRoom.foams = foamG;
+  // 浴槽から立ち上るふわふわ湯気14個
+  bathRoom.steam = [];
+  const stT = canvasTex(64, 64, q => { const l = q.createRadialGradient(32, 32, 0, 32, 32, 32); l.addColorStop(0, 'rgba(255,255,255,.48)'); l.addColorStop(1, 'rgba(255,255,255,0)'); q.fillStyle = l; q.fillRect(0, 0, 64, 64); });
+  for (let i = 0; i < 14; i++) {
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: stT, transparent: true, depthWrite: false, opacity: 0 }));
+    sp.raycast = () => { }; sp.userData = { p: i / 14, ox: rnd(-.35, .35), oz: rnd(-.85, .85) };
+    bathRoom.steam.push(sp); bath.add(keep(sp));
+  }
+  // 洗い場（北壁 z = z0 + .02, x = 2.72..3.88）：カウンター・鏡・シャワー・カラン
+  const ax = 3.30, az = z0 + .16;
+  g.add(
+    box(1.12, .045, .28, M.white, ax, .42, az, { r: .01 }),
+    box(.06, .42, .24, M.white, ax - .48, .21, az), box(.06, .42, .24, M.white, ax + .48, .21, az),
+    // 浴室くもり止め風ミラー（装飾）
+    box(.56, .74, .016, M.metal, ax, 1.16, z0 + .018, { r: .006 }),
+    plane(.52, .70, mat(0xcce2ec, { roughness: .08, metalness: .72 }), ax, 1.16, z0 + .028)
+  );
+  // 混合水栓（カラン）＋シャワーバー＋ホース＋ヘッド（視線ハイライト対応）
+  const shHead = keep(group(
+    box(.24, .045, .07, M.metal, ax, .56, z0 + .06, { r: .01 }),
+    cyl(.014, .014, .18, M.metal, ax, .56, z0 + .15).rotateX(Math.PI / 2),
+    cyl(.012, .012, .88, M.metal, ax + .34, 1.24, z0 + .08, 12),
+    tube([[ax + .10, .54, z0 + .08], [ax + .26, .28, z0 + .14], [ax + .38, .66, z0 + .16], [ax + .34, 1.48, z0 + .14]], .009, M.white, 18, 6),
+    cyl(.042, .018, .08, M.white, ax + .34, 1.54, z0 + .20, 16).rotateX(1.15)
+  ));
+  bake(shHead); bath.add(shHead); bathRoom.showerHead = shHead;
+  // シャワーの水流（シャワーONで出る！）
+  const shS = keep(group());
+  for (let i = 0; i < 9; i++) {
+    const a = i * Math.PI * 2 / 9, r = i === 0 ? 0 : .026;
+    const beam = cyl(.0035, .014, 1.48, mat(0xd0f0ff, { transparent: true, opacity: .55, roughness: .05 }), ax + .34 + Math.cos(a) * r, .80, z0 + .34 + Math.sin(a) * r, 6);
+    beam.rotation.x = .22; shS.add(beam);
+  }
+  shS.visible = false; bath.add(shS); bathRoom.showerStream = shS;
+  bathRoom.shower = keep(group()); bathRoom.shower.position.set(ax + .28, 1.25, z0 + .18); bath.add(bathRoom.shower);
+  solid(ax - .58, ax + .58, z0, z0 + .32, .55);
+  // シャンプー・リンス・ボディソープ（カウンター上）
+  const shp = keep(group());
+  [[0x3a94e0, -.12, 'S'], [0xf088a8, 0, 'R'], [0x58c47a, .12, 'B']].forEach(([c, ox]) => {
+    shp.add(box(.065, .14, .055, mat(c, { roughness: .3 }), ox, .07, 0, { r: .012 }), cyl(.008, .008, .04, M.white, ox, .155, 0), box(.016, .012, .045, M.white, ox, .178, .014, { r: .003 }));
+  });
+  shp.position.set(ax - .32, .445, az + .01); bath.add(shp); bathRoom.shampoo = shp;
+  // ケロリン風の黄色い湯桶（床の上：触るとカコーン！）
+  const oke = keep(group());
+  const yM = mat(0xf6cf28, { roughness: .28, side: THREE.DoubleSide });
+  oke.add(mesh(new THREE.CylinderGeometry(.115, .098, .11, 24, 1, true), yM, 0, .055, 0), cyl(.098, .098, .008, yM, 0, .005, 0, 24));
+  oke.add(mesh(new THREE.CircleGeometry(.104, 20), mat(0x9ce2f8, { transparent: true, opacity: .7 }), 0, .078, 0).rotateX(-Math.PI / 2));
+  oke.position.set(3.04, 0, 3.68); bath.add(oke); bathRoom.oke = oke;
+  // ヒノキの木製風呂イス
+  const hiW = mat(0xe6c794, { roughness: .55 });
+  g.add(box(.28, .035, .20, hiW, 3.48, .26, 3.74, { r: .008 }), box(.035, .26, .19, hiW, 3.36, .13, 3.74, { r: .005 }), box(.035, .26, .19, hiW, 3.60, .13, 3.74, { r: .005 }));
+  solid(3.30, 3.66, 3.60, 3.88, .32);
+  // 入浴剤ボトルラック（南壁 z = z1 - .10, x = 3.24, y = 1.05）
+  const sr = keep(group());
+  sr.add(box(.64, .025, .14, M.white, 0, 0, 0, { r: .005 }));
+  [[0x7dd4f0, -.25], [0xf6c424, -.15], [0xffffff, -.05], [0x48b86a, .05], [0xff9eb8, .15], [0xb47aff, .25]].forEach(([c, ox]) => {
+    sr.add(cyl(.026, .028, .095, mat(c, { roughness: .22 }), ox, .06, 0, 12), cyl(.018, .018, .018, M.white, ox, .115, 0, 10));
+  });
+  sr.position.set(3.22, 1.02, z1 - .08); bath.add(sr); bathRoom.salts = sr;
+  // デジタル給湯リモコン（南壁 z = z1 - .02, x = 3.78, y = 1.24）
+  bathRoom.panelTex = canvasTex(256, 176);
+  bathRoom.panel = keep(group(box(.24, .165, .024, M.white, 0, 0, 0, { r: .008 }), plane(.215, .142, glow(0xffffff, { map: bathRoom.panelTex, toneMapped: false }), 0, 0, -.013).rotateY(Math.PI)));
+  bathRoom.panel.position.set(3.78, 1.24, z1 - .018); bath.add(bathRoom.panel);
+  // 浴室照明・換気扇スイッチ（西壁入口わき x = x0 + .02, z = 3.96, y = 1.24）
+  const bswT = canvasTex(192, 256, (q, W, H) => {
+    q.fillStyle = '#f4f6f8'; q.fillRect(0, 0, W, H); q.strokeStyle = '#9aa8b4'; q.lineWidth = 8; q.strokeRect(4, 4, W - 8, H - 8);
+    text(q, 'おふろ', W / 2, 36, 30, '#2a4a68');
+    q.fillStyle = '#ffd966'; rr(q, 24, 62, W - 48, 72, 12); q.fill(); text(q, '💡 ライト', W / 2, 98, 28, '#2b2010');
+    q.fillStyle = '#8ad4ea'; rr(q, 24, 152, W - 48, 72, 12); q.fill(); text(q, '🌀 かんき', W / 2, 188, 28, '#143040');
+  });
+  bathRoom.sw = keep(group(box(.02, .22, .16, M.white, 0, 0, 0, { r: .005 }), plane(.14, .20, mat(0xffffff, { map: bswT, roughness: .4 }), .011, 0, 0).rotateY(Math.PI / 2)));
+  bathRoom.sw.position.set(x0 + .018, 1.24, 3.94); bath.add(bathRoom.sw);
+  // 天井の換気扇（羽根が回転！）
+  g.add(box(.32, .024, .32, M.white, 3.25, BATH.h - .012, 4.35, { r: .006 }), cyl(.11, .11, .016, M.black, 3.25, BATH.h - .018, 4.35, 18));
+  const fan = keep(group());
+  for (let i = 0; i < 4; i++) { const bl = box(.19, .006, .042, M.steel, 0, 0, 0); bl.rotation.y = i * Math.PI / 4; fan.add(bl); }
+  fan.position.set(3.25, BATH.h - .022, 4.35); bath.add(fan); bathRoom.fan = fan;
+  bake(g); bath.add(g);
 }
 /* ===== キッチン（トイレの 向かいがわ：z = 5.12..5.70, x = 0.46..2.36） ===== */
 export const kitchen = {};
@@ -87,59 +305,46 @@ export const kitchen = {};
   const g = group(), kz = R.z1, topY = .86;
   const tile = canvasTex(256, 256, (q, W) => { q.fillStyle = '#dce4e8'; q.fillRect(0, 0, W, W); q.fillStyle = '#f8fbfc'; for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { rr(q, i * 64 + 3, j * 64 + 3, 58, 58, 4); q.fill(); } }); tile.wrapS = tile.wrapT = THREE.RepeatWrapping;
   const cabM = mat(0xf4efe6, { roughness: .42 }), topM = mat(0xdde2e6, { roughness: .22, metalness: .55 });
-  // システムキッチン本体（x = 0.96..2.36, d = 0.56）
   const kw = 1.4, kx = 1.66, kd = .56, kzc = kz - kd / 2;
   g.add(box(kw, topY - .03, kd, cabM, kx, (topY - .03) / 2, kzc, { r: .006 }));
   g.add(box(kw + .02, .034, kd + .02, topM, kx, topY - .015, kzc - .005, { r: .006 }));
-  // 下扉の線と取っ手（3枚）
   for (let i = 0; i < 3; i++) {
     const dx = 1.19 + i * .47;
     g.add(box(.44, .7, .016, M.drawer, dx, .43, kz - kd - .006, { r: .004, s: .8 }), box(.12, .014, .016, M.metal, dx, .72, kz - kd - .022, { r: .004 }));
   }
-  // タイル壁（バックスプラッシュ）
   const bs = plane(kw, .82, mat(0xffffff, { map: tile, roughness: .28 }), kx, topY + .41, kz - .006); bs.rotation.y = Math.PI; g.add(bs);
-  // 吊り戸棚（左側）＋換気扇レンジフード（右側コンロ上）＋手元LED
   g.add(box(.74, .54, .34, cabM, 1.33, 1.96, kz - .17, { r: .008 }), box(.34, .48, .012, M.white, 1.15, 1.96, kz - .345, { r: .004 }), box(.34, .48, .012, M.white, 1.51, 1.96, kz - .345, { r: .004 }));
   g.add(box(.66, .014, .04, glow(0xfff4d8), 1.33, 1.685, kz - .28, { r: .004 }));
   g.add(box(.64, .18, .44, M.steel, 2.02, 1.78, kz - .22, { r: .006 }), box(.36, .46, .26, M.steel, 2.02, 2.1, kz - .13, { r: .006 }), box(.58, .012, .04, glow(0xfff4d8), 2.02, 1.685, kz - .32, { r: .004 }));
-  // 流し（シンク：左側 x = 1.30）
   const sx = 1.30, sz = kzc;
   g.add(box(.46, .012, .38, mat(0x7c848c, { roughness: .25, metalness: .7 }), sx, topY + .002, sz, { r: .004 }), box(.4, .014, .32, mat(0x464e56, { roughness: .35, metalness: .6 }), sx, topY + .004, sz, { r: .004 }));
   g.add(cyl(.02, .024, .04, M.metal, sx, topY + .02, kz - .08), tube([[sx, topY + .03, kz - .08], [sx, topY + .24, kz - .08], [sx, topY + .28, kz - .15], [sx, topY + .23, kz - .22]], .011, M.metal, 18));
   g.add(cyl(.026, .028, .12, mat(0x45b86a, { roughness: .3 }), sx - .26, topY + .06, kz - .11), box(.06, .028, .04, mat(0xffd23a, { roughness: .9 }), sx - .2, topY + .015, kz - .1));
   kitchen.stream = keep(cyl(.007, .01, .21, mat(0xbfe8f8, { transparent: true, opacity: .75, roughness: .05 }), sx, topY + .115, kz - .22, 10)); kitchen.stream.visible = false; scene.add(kitchen.stream);
   kitchen.sink = keep(group()); kitchen.sink.position.set(sx, topY + .08, sz); scene.add(kitchen.sink);
-  // コンロ（2口IH：右側 x = 1.98）＋フライパン（目玉焼き）＋おなべ
   const cx2 = 1.98, cz2 = kzc;
   g.add(box(.56, .016, .44, M.black, cx2, topY + .009, cz2, { r: .006 }));
   kitchen.burnL = glow(0x482218); kitchen.burnR = glow(0x482218);
   const r1 = keep(mesh(new THREE.RingGeometry(.055, .078, 28), kitchen.burnL, cx2 - .13, topY + .019, cz2 + .02)); r1.rotation.x = -Math.PI / 2;
   const r2 = keep(mesh(new THREE.RingGeometry(.048, .068, 28), kitchen.burnR, cx2 + .13, topY + .019, cz2 - .03)); r2.rotation.x = -Math.PI / 2;
-  // フライパン＋めだまやき
   const pan = group(cyl(.105, .092, .034, mat(0x23262c, { roughness: .35, metalness: .6 }), 0, .017, 0, 24), cyl(.096, .086, .006, mat(0x16181c, { roughness: .3 }), 0, .022, 0, 24), box(.024, .014, .14, mat(0x2a2420, { roughness: .5 }), 0, .03, -.16, { r: .005 }));
   pan.add(cyl(.058, .06, .006, M.white, .01, .027, 0, 20), ball(.024, mat(0xffaa14, { roughness: .25 }), .015, .034, .005, 14, 10)); pan.children[4].scale.y = .55;
   pan.position.set(cx2 - .13, topY + .019, cz2 + .02); g.add(pan);
-  // 赤いおなべ（右コンロ）
   g.add(cyl(.078, .074, .095, M.red, cx2 + .13, topY + .066, cz2 - .03, 24), cyl(.082, .082, .012, M.metal, cx2 + .13, topY + .116, cz2 - .03, 24), ball(.014, M.black, cx2 + .13, topY + .13, cz2 - .03, 10, 8));
   kitchen.stove = keep(group()); kitchen.stove.position.set(cx2, topY + .06, cz2); scene.add(kitchen.stove);
-  // 冷蔵庫（x = 0.46..0.94, 左どなり）
-  const fx = .70, fw = .46, fd = .54, fh = 1.66, fz = kz - fd / 2;
+  const fx = .70, fw = .46, fd = .54, fz = kz - fd / 2;
   const fM = mat(0xf6f2e8, { roughness: .22 }), fIn = mat(0xdce6ee, { roughness: .4 });
-  g.add(box(fw, .56, fd, fM, fx, .28, fz, { r: .012 }), box(.28, .016, .02, M.metal, fx, .51, kz - fd - .015, { r: .005 })); // 冷凍庫（下段）
-  // 冷蔵室本体（上段：開けると中身が見える！）
+  g.add(box(fw, .56, fd, fM, fx, .28, fz, { r: .012 }), box(.28, .016, .02, M.metal, fx, .51, kz - fd - .015, { r: .005 }));
   g.add(box(fw, 1.06, .04, fM, fx, 1.11, kz - .02, { r: .004 }), box(.035, 1.06, fd - .04, fM, fx - fw / 2 + .018, 1.11, fz + .02, { r: .004 }), box(.035, 1.06, fd - .04, fM, fx + fw / 2 - .018, 1.11, fz + .02, { r: .004 }), box(fw, .04, fd, fM, fx, 1.64, fz, { r: .01 }), box(fw - .06, .02, fd - .08, fIn, fx, .94, fz + .02), box(fw - .06, .02, fd - .08, fIn, fx, 1.28, fz + .02));
-  // 冷蔵庫の中身（ぎゅうにゅう・プリン・りんご・ケーキ）
   g.add(box(.07, .17, .07, mat(0x2f7dd4, { roughness: .4 }), fx - .11, 1.04, fz + .02, { r: .004 }), box(.07, .05, .07, M.white, fx - .11, 1.14, fz + .02, { r: .003 }));
   g.add(cyl(.032, .04, .05, mat(0xffe066, { roughness: .3 }), fx + .02, .98, fz + .01, 16), cyl(.031, .033, .012, mat(0x6b3214, { roughness: .2 }), fx + .02, 1.008, fz + .01, 16));
   g.add(ball(.038, M.red, fx + .12, .99, fz + .02, 14, 10), cyl(.052, .054, .06, M.white, fx, 1.32, fz + .02, 20), ball(.014, M.red, fx, 1.36, fz + .02, 10, 8));
-  // 冷蔵庫の開閉ドア（左ちょうつがい）
   const fdoor = keep(group()); fdoor.position.set(fx - fw / 2, 1.11, kz - fd);
   const memo = canvasTex(128, 128, (q, W, H) => { q.fillStyle = '#fff3a8'; q.fillRect(0, 0, W, H); text(q, 'おやつ', W / 2, 46, 30, '#3a2818'); text(q, 'プリン★', W / 2, 92, 28, '#c83424'); });
   const mp = plane(.11, .11, mat(0xffffff, { map: memo, roughness: .8 }), fw * .52, .18, -.024); mp.rotation.y = Math.PI;
   fdoor.add(box(fw, 1.05, .04, fM, fw / 2, 0, 0, { r: .01 }), box(.018, .28, .022, M.metal, fw - .04, -.06, -.03, { r: .005 }), mp, ball(.012, M.blue, fw * .52, .23, -.028, 10, 8));
   bake(fdoor); kitchen.fdoor = fdoor; scene.add(fdoor);
   kitchen.fridge = keep(group()); kitchen.fridge.position.set(fx, .85, fz); scene.add(kitchen.fridge);
-  // キッチンの湯気スプライト
   kitchen.steam = [];
   const stT = canvasTex(64, 64, q => { const l = q.createRadialGradient(32, 32, 0, 32, 32, 32); l.addColorStop(0, 'rgba(255,255,255,.55)'); l.addColorStop(1, 'rgba(255,255,255,0)'); q.fillStyle = l; q.fillRect(0, 0, 64, 64); });
   for (let i = 0; i < 8; i++) { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: stT, transparent: true, depthWrite: false, opacity: 0 })); sp.raycast = () => { }; sp.userData.p = i / 8; kitchen.steam.push(sp); scene.add(sp); }
@@ -147,62 +352,78 @@ export const kitchen = {};
   surf(kw, .06, kd, kx, topY - .03, kzc, 'desk');
   solid(.46, R.x1, kz - .58, kz, 1.72);
 }
-/* ===== 274かいの エレベーター と かいだん（出口の そと） ===== */
+/* ===== 274かいの エレベーター（屋内廊下）＆ 外階段（一度外に出る鉄骨階段） ===== */
 export const elev = {}; export const stairs = {};
 {
+  // 1) 屋内廊下のエレベーター（そのまま維持）
   const g = group(), z0 = HALL.z0, ecx = .45;
-  // 274F フロア案内プレート（玄関ホール右壁＆ロビー壁）
-  const fp = canvasTex(384, 240, (q, W, H) => { q.fillStyle = '#1f2836'; q.fillRect(0, 0, W, H); q.strokeStyle = '#d4b46a'; q.lineWidth = 10; q.strokeRect(8, 8, W - 16, H - 16); text(q, '274F', W / 2, 92, 114, '#ffe594'); text(q, '274かい  エレベーター・かいだん', W / 2, 186, 26, '#e6eef8', { max: W - 40 }); });
+  const fp = canvasTex(384, 240, (q, W, H) => { q.fillStyle = '#1f2836'; q.fillRect(0, 0, W, H); q.strokeStyle = '#d4b46a'; q.lineWidth = 10; q.strokeRect(8, 8, W - 16, H - 16); text(q, '274F', W / 2, 92, 114, '#ffe594'); text(q, '274かい  エレベーター・そとかいだん', W / 2, 186, 24, '#e6eef8', { max: W - 36 }); });
   const fpM = mat(0xffffff, { map: fp, roughness: .35 });
   const sign1 = plane(.46, .28, fpM, HALL.vx1 - .005, 1.56, -1.25); sign1.rotation.y = -Math.PI / 2; g.add(sign1);
   const sign2 = plane(.48, .3, fpM, -.212, 1.56, -3.2); sign2.rotation.y = Math.PI / 2; g.add(sign2);
-  // エレベーターの枠（x = 0..0.90, y = 0..2.02, z = -4.50）
   const stM = mat(0x9ca4ae, { roughness: .28, metalness: .78 });
   g.add(box(.07, 2.06, .1, stM, -.02, 1.03, z0 + .01, { r: .004 }), box(.07, 2.06, .1, stM, .92, 1.03, z0 + .01, { r: .004 }), box(1.02, .08, .1, stM, ecx, 2.06, z0 + .01, { r: .004 }));
-  // 階数デジタル表示（外＆かご内）
   elev.indTex = canvasTex(256, 96); elev.inTex = canvasTex(256, 96);
   g.add(box(.42, .14, .03, M.black, ecx, 2.2, z0 + .02, { r: .006 }));
   const indO = keep(plane(.36, .105, glow(0xffffff, { map: elev.indTex, toneMapped: false }), ecx, 2.2, z0 + .038));
   const indI = keep(plane(.32, .095, glow(0xffffff, { map: elev.inTex, toneMapped: false }), ecx, 2.06, HALL.ez0 + .035));
-  // スライドする両開きドア
   const dM = mat(0xbcc3cc, { roughness: .25, metalness: .82 });
   elev.doorL = keep(box(.452, 2.01, .035, dM, .225, 1.005, z0 - .02, { r: .003 }));
   elev.doorR = keep(box(.452, 2.01, .035, dM, .675, 1.005, z0 - .02, { r: .003 }));
   elev.solid = solid(-.08, .98, z0 - .08, z0 + .06, 2.3);
-  // 呼び出しボタン（ドア右わき）
   elev.callLamp = glow(0x554822);
   elev.call = keep(group(box(.09, .2, .02, stM, 0, 0, 0, { r: .005 }), ball(.018, elev.callLamp, 0, .035, .014, 12, 8), ball(.018, glow(0x444448), 0, -.035, .014, 12, 8)));
   elev.call.position.set(1.06, 1.08, z0 + .012);
-  // かご内の階数ボタンパネル
   const panT = canvasTex(192, 320, (q, W, H) => { q.fillStyle = '#252a32'; q.fillRect(0, 0, W, H); text(q, 'エレベーター', W / 2, 34, 24, '#ffd978', { max: 170 }); ['300F 屋上', '275F', '274F ★', '100F', '1F'].forEach((s, i) => { q.fillStyle = i === 2 ? '#e6a82e' : '#3c4552'; rr(q, 18, 62 + i * 48, W - 36, 38, 10); q.fill(); text(q, s, W / 2, 81 + i * 48, 22, i === 2 ? '#1e1608' : '#fff', { max: 145 }); }); });
   elev.panel = keep(group(box(.02, .36, .22, stM, 0, 0, 0, { r: .005 }), plane(.19, .32, mat(0xffffff, { map: panT, roughness: .35 }), -.012, 0, 0).rotateY(-Math.PI / 2)));
   elev.panel.position.set(HALL.ex1 - .015, 1.12, HALL.ez0 + .68);
-  // 階段（右側：上り275Fへ & 下り273Fへ）
-  const stC = mat(0xc4c7cc, { roughness: .72 }), stN = mat(0x525862, { roughness: .6 }), railM = mat(0x7c8490, { roughness: .3, metalness: .8 });
-  // 上り階段（z = -2.10..-3.24, x = 1.56..2.58, 6段のぼれる！）
+  bake(g); hall.add(g, indO, indI, elev.doorL, elev.doorR, elev.call, elev.panel);
+
+  // 2) 屋外の鉄骨外階段（ext グループ内）
+  const eg = group();
+  const stepM = mat(0x646e7a, { roughness: .42, metalness: .65 }), noseM = mat(0xd8b238, { roughness: .55 }), beamM = mat(0x464f5a, { roughness: .4, metalness: .72 }), railM = mat(0xa2acb8, { roughness: .3, metalness: .78 });
+  // 上り外階段（南東側 z = -3.20..-2.18, x = 2.62..4.34：踏面0.20m×6段＋踊り場で y = 1.12 まで滑らかに登れる！）
   for (let i = 0; i < 6; i++) {
-    const sx = 1.56 + i * .17, sy = (i + 1) * .16;
-    g.add(box(.175, sy, 1.12, stC, sx + .085, sy / 2, -2.66, { r: .002 }), box(.024, .01, 1.12, stN, sx + .012, sy + .002, -2.66, { r: 0 }));
-    solid(sx, sx + .18, -3.22, -2.08, sy);
+    const sx = 2.62 + i * .20, sy = (i + 1) * .16;
+    eg.add(box(.205, .045, 1.00, stepM, sx + .10, sy - .022, -2.69, { r: .003 }), box(.02, .01, 1.00, noseM, sx + .01, sy + .003, -2.69, { r: 0 }));
+    solid(sx, sx + .20, -3.20, -2.16, sy);
   }
-  // 踊り場上の続きの階段案内（275Fへ：頭がぶつからない高さに配置）
-  const upT = canvasTex(256, 128, (q, W, H) => { q.fillStyle = '#1f6a42'; q.fillRect(0, 0, W, H); q.strokeStyle = '#fff'; q.lineWidth = 8; q.strokeRect(6, 6, W - 12, H - 12); text(q, '↑ 275F', W / 2, H / 2 + 4, 64, '#ffe885'); });
-  const upP = plane(.46, .23, mat(0xffffff, { map: upT, roughness: .4 }), 2.575, 1.85, -2.66); upP.rotation.y = -Math.PI / 2; g.add(upP);
-  // 下り階段（z = -3.32..-4.46, x = 1.56..2.58, 273Fへ下る吹き抜け）
-  for (let i = 0; i < 9; i++) {
-    const sx = 1.56 + i * .12, sy = -(i + 1) * .17;
-    g.add(box(.13, .16, 1.12, stC, sx + .065, sy, -3.9, { r: .002 }), box(.02, .01, 1.12, stN, sx + .01, sy + .082, -3.9, { r: 0 }));
+  // 最上段踊り場（x = 3.82..4.34, y = 1.12）
+  eg.add(box(.54, .08, 1.04, stepM, 4.09, 1.08, -2.69, { r: .004 }));
+  solid(3.82, 4.38, -3.22, -2.14, 1.12);
+  // 上り階段のささら桁（斜め鉄骨フレーム）＆斜め安全手すり
+  for (const rz of [-3.20, -2.18]) {
+    eg.add(tube([[2.58, .04, rz], [3.84, 1.08, rz]], .04, beamM, 8));
+    eg.add(tube([[2.58, .94, rz], [3.84, 1.98, rz], [4.34, 1.98, rz]], .02, railM, 12));
+    for (let i = 0; i < 6; i++) eg.add(cyl(.01, .01, .92, railM, 2.62 + i * .24, .48 + i * .20, rz, 6));
   }
-  // 中央仕切り＆安全手すり（下り口に落ちないガード）
-  g.add(box(1.12, 1.1, .08, mat(0xd8dbe0, { roughness: .6 }), 2.06, .55, -3.28, { r: .006 }));
-  g.add(tube([[1.54, .88, -3.28], [2.52, 1.72, -3.28]], .018, railM, 12), tube([[1.54, .88, -2.1], [2.52, 1.72, -2.1]], .018, railM, 12));
-  g.add(box(.04, .92, 1.18, railM, 1.54, .46, -3.9, { r: .004 }), box(.05, .05, 1.2, railM, 1.54, .92, -3.9, { r: .006 }));
-  solid(1.50, 2.60, -4.50, -3.26, 1.6);
-  // 階段サインプレート（274F かいだん：↑275F / ↓273F）
-  const stT = canvasTex(384, 256, (q, W, H) => { q.fillStyle = '#1f6a42'; q.fillRect(0, 0, W, H); q.strokeStyle = '#eef8f0'; q.lineWidth = 10; q.strokeRect(8, 8, W - 16, H - 16); text(q, '274F かいだん', W / 2, 56, 46, '#fff'); text(q, '↑ 275F へ', W / 2, 134, 42, '#ffe885'); text(q, '↓ 273F へ', W / 2, 200, 42, '#cdefff'); });
-  stairs.sign = keep(group(box(.02, .34, .5, mat(0x1f6a42, { roughness: .7 }), 0, 0, 0, { r: .005 }), plane(.48, .32, mat(0xffffff, { map: stT, roughness: .78 }), -.012, 0, 0).rotateY(-Math.PI / 2)));
-  stairs.sign.position.set(HALL.x1 - .015, 1.78, -3.88);
-  bake(g); hall.add(g, indO, indI, elev.doorL, elev.doorR, elev.call, elev.panel, stairs.sign);
+  // 下り外階段（北東側 z = -4.50..-3.48, x = 2.76..4.32：273Fへ下りていく鉄骨階段）
+  for (let i = 0; i < 11; i++) {
+    const sx = 2.76 + i * .14, sy = -(i + 1) * .17;
+    eg.add(box(.15, .04, 1.00, stepM, sx + .075, sy, -3.99, { r: .002 }), box(.02, .008, 1.00, noseM, sx + .01, sy + .022, -3.99, { r: 0 }));
+  }
+  for (const rz of [-4.50, -3.48]) eg.add(tube([[2.72, -.02, rz], [4.30, -1.90, rz]], .038, beamM, 8));
+  // 下り口＆上り踊り場北側に落ちない安全ガード手すり（高さ2.5で踊り場からも絶対に越えない）
+  eg.add(box(.04, .98, 1.12, railM, 2.74, .49, -3.98, { r: .004 }), box(.05, .05, 1.14, railM, 2.74, .98, -3.98, { r: .006 }));
+  solid(2.60, 4.40, -4.55, -3.22, 2.5);
+  const stT = canvasTex(384, 256, (q, W, H) => { q.fillStyle = '#185e3c'; q.fillRect(0, 0, W, H); q.strokeStyle = '#eef8f0'; q.lineWidth = 10; q.strokeRect(8, 8, W - 16, H - 16); text(q, '274F そとかいだん', W / 2, 54, 40, '#fff'); text(q, '↑ 275F（おくじょう方面）', W / 2, 130, 30, '#ffe885', { max: 350 }); text(q, '↓ 273F（1Fまで 4368だん）', W / 2, 198, 28, '#cdefff', { max: 350 }); });
+  stairs.sign = keep(group(box(.02, .34, .54, mat(0x185e3c, { roughness: .6 }), 0, 0, 0, { r: .005 }), plane(.51, .31, mat(0xffffff, { map: stT, roughness: .5 }), -.012, 0, 0).rotateY(-Math.PI / 2)));
+  stairs.sign.position.set(EXT.x1 - .04, 2.15, -2.69);
+  // 274F 展望＆「ヤッホー！」スポット（北側手すり）
+  const yhT = canvasTex(320, 144, (q, W, H) => { q.fillStyle = '#1a385c'; q.fillRect(0, 0, W, H); q.strokeStyle = '#ffe17a'; q.lineWidth = 8; q.strokeRect(6, 6, W - 12, H - 12); text(q, '274F てんぼう', W / 2, 46, 36, '#ffe58a'); text(q, '📣 ヤッホー！', W / 2, 102, 38, '#fff'); });
+  stairs.yahho = keep(group(box(.38, .18, .02, mat(0x1a385c, { roughness: .4 }), 0, 0, 0, { r: .005 }), plane(.35, .155, mat(0xffffff, { map: yhT, roughness: .4 }), 0, 0, .012)));
+  stairs.yahho.position.set(2.26, 1.06, EXT.z0 + .06);
+  // 軒先の江戸風鈴（274階の風でゆらゆら揺れてチリリリン♪）
+  const ch = keep(group());
+  const glB = mesh(new THREE.SphereGeometry(.045, 16, 12, 0, 7, 0, 2.15), mat(0x88e0ff, { transparent: true, opacity: .68, roughness: .08, side: THREE.DoubleSide }), 0, -.08, 0);
+  const strip = plane(.034, .16, mat(0xf45b5b, { side: THREE.DoubleSide, roughness: .75 }), 0, -.22, 0);
+  ch.add(cyl(.002, .002, .12, M.white, 0, -.04, 0, 6), glB, ball(.009, M.white, 0, -.12, 0, 8, 6), strip);
+  ch.position.set(2.24, 2.60, -2.35);
+  stairs.chime = ch;
+  // 外階段マリンランプのスイッチ（非常扉の北側わき x = 1.79, z = -4.02）
+  stairs.lampSw = keep(group(box(.024, .13, .08, M.steel, 0, 0, 0, { r: .004 }), box(.016, .045, .035, M.red, .014, 0, 0, { r: .003 })));
+  stairs.lampSw.position.set(EXT.x0 + .015, 1.24, -4.02);
+  bake(eg); ext.add(eg, stairs.sign, stairs.yahho, stairs.chime, stairs.lampSw);
 }
 /* アヒル */
 export function makeDuck() { const y = mat(0xffd21f, { roughness: .4 }), g = group(ball(.05, y, 0, .04, 0), ball(.033, y, .028, .095, 0), ball(.017, y, -.05, .06, 0), box(.022, .01, .024, mat(0xff7a1a), .064, .09, 0, { r: .004 })); g.children[0].scale.set(1.15, .8, .9); for (const s of [-1, 1]) g.add(ball(.0055, M.black, .049, .104, s * .017, 8, 6)); return bake(g); }

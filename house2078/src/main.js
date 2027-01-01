@@ -53,17 +53,22 @@ let playing = false, T0 = performance.now(), t = 0, still = 0; export function f
 export function step(dt) {
   if (rz || (want && want !== dpr)) { rz = 0; dpr = want || dpr; size(); }
   t += dt; U.uTime.value = t; runJobs(dt); A.movePlayer(dt, t); A.applyCam(t); if (S.view && S.look) { camera.rotation.y += S.look.y; camera.rotation.x += S.look.p; camera.updateMatrixWorld(); } if (playing) { A.updateAct(dt, t); GM.tick(dt, t); drawActs(); } else GM.applyLight(dt, t); const H0 = rd.domElement.height; updateFx(dt, H0 * .9); O.updateOut(dt, 1, t);
-  const z = camera.position.z, x = camera.position.x, inWC = z < -.02 && x >= RM.TO.x0 - .05 && z > RM.TO.z0 - .05, inHall = z < -.02 && !inWC;
+  const z = camera.position.z, x = camera.position.x, cz = RM.zoneAt(x, z);
+  const inWC = cz === 'wc', inExt = cz === 'ext', inHall = cz === 'hall', inFit = cz === 'fit', inBath = cz === 'bath';
   RM.toilet.visible = inWC || (RM.door.rotation.y > .01 && !S.view);
-  RM.hall.visible = inHall || (RM.exitDoor.rotation.y > .01 && !S.view);
-  rd.info.reset(); const near = (S.view && z < .5) || (z > -.02 && z < RM.C.z0 + .22);
-  if (near) { O.setPx(H0 / 760); O.pane.visible = false; rd.autoClear = false; rd.clear(); rd.render(O.oscene, camera); rd.clearDepth(); rd.render(scene, camera); rd.autoClear = true; } else { O.pane.visible = z > -.02; if (U.uPaint.value > 50 || U.uPaint.value > -.5) O.drawWindow(rd, t, O.setPx); rd.render(scene, camera); }
+  RM.hall.visible = inHall || inExt || (RM.exitDoor.rotation.y > .01 && !S.view);
+  RM.ext.visible = inExt || inHall;
+  RM.fit.visible = inFit || RM.fitCurtain.scale.z < .98;
+  RM.bath.visible = inBath || Math.abs(RM.bathDoor.position.z - RM.BATH_D.z) > .01;
+  rd.info.reset();
+  const near = (S.view && z < .5) || (cz === 'room' && z < RM.C.z0 + .22) || inExt || inHall;
+  if (near) { O.setPx(H0 / 760); O.pane.visible = false; rd.autoClear = false; rd.clear(); rd.render(O.oscene, camera); rd.clearDepth(); rd.render(scene, camera); rd.autoClear = true; } else { O.pane.visible = cz === 'room'; if (U.uPaint.value > 50 || U.uPaint.value > -.5) O.drawWindow(rd, t, O.setPx); rd.render(scene, camera); }
   SND.tickAudio(dt);
 }
 const tv = V3(0, 0, 0);
 /* ---------- はじまり ---------- */
 async function boot() {
-  await Promise.all(loading); api.quality(); mkMirror(F.mirrorHole.w, F.mirrorHole.h, 0, F.mirrorHole.y, .001, 0, F.mirror, 220); const [mx, my, mz, mw, mh] = F.wc.mhole; mkMirror(mw, mh, mx, my, mz, Math.PI / 2, RM.toilet, 200); mirrors.forEach(m => m.visible = save.set.q !== '0');
+  await Promise.all(loading); api.quality(); mkMirror(F.mirrorHole.w, F.mirrorHole.h, 0, F.mirrorHole.y, .001, 0, F.mirror, 220); const [mx, my, mz, mw, mh] = F.wc.mhole; mkMirror(mw, mh, mx, my, mz, Math.PI / 2, RM.toilet, 200); const [fx, fy, fz, fw, fh] = F.fitRoom.mhole; mkMirror(fw, fh, fx, fy, fz, -Math.PI / 2, RM.fit, 240); mirrors.forEach(m => m.visible = save.set.q !== '0');
   GM.setup(); scene.updateMatrixWorld(true); addLines(scene); U.uPaint.value = -1; U.uPO.value.set(0, 1.2, 0); setLines(false); setLines(true); step(.016); GM.skyNow(); step(.016); const go = $('#go'); go.disabled = false; go.textContent = '絵の 中に はいる'; requestAnimationFrame(frame); go.onclick = enter; SND.prep(); window.__H = { step, A, GM, UI, O, I, F, RM, SND, U, save, rd, camera, scene, THREE };
 }
 async function enter() {

@@ -1,7 +1,7 @@
-// 音：ぜんぶ その場で計算して作る（木・金属・水・ばくはつ…）。声だけ voice.mp3
+// 音：ぜんぶ その場で計算して作る（木・金属・水・布・浴室残響・高層風・山びこ…）。声だけ voice.mp3
 import { save, camera, clamp, rnd, pick, V3, later } from './core.js';
 import VO from './voice-data.js';
-let ctx, bus = {}, rev, SR = 44100; const B = {}, D = {};
+let ctx, bus = {}, rev, bathRev, revG, bathG, vBathG, echoIn, SR = 44100; const B = {}, D = {};
 const TAU = Math.PI * 2;
 /* ---- 小さなDSP ---- */
 const nz = () => Math.random() * 2 - 1;
@@ -12,15 +12,27 @@ const env = (t, a, d) => t < 0 ? 0 : t < a ? t / a : Math.exp(-(t - a) / d);
 const modes = (l, t0 = 0) => t => { t -= t0; if (t < 0) return 0; let s = 0; for (const [f, d, a] of l) s += Math.sin(TAU * f * t) * Math.exp(-t / d) * a; return s; };
 const osc = () => { let p = 0; return f => { p += f / SR; p -= Math.floor(p); return p; }; };
 const sq = p => p < .5 ? 1 : -1, tri = p => 4 * Math.abs(p - .5) - 1, sn = p => Math.sin(TAU * p);
+// 物理的な気泡（ミナエルト共鳴：泡が水面へ近づくにつれ周波数が上昇する）
+const bubbleDrop = (t0, f0, dur, amp, rise = 6.5) => t => { const q = t - t0; if (q < 0 || q > dur * 5) return 0; const ph = f0 * (q + .5 * rise * q * q); return Math.sin(TAU * ph) * Math.exp(-q / dur) * (1 - Math.exp(-q * 260)) * amp; };
 const def = (n, dur, mk, o = {}) => { D[n] = { dur, mk, ...o }; };
 function buf(n) {
   if (B[n]) return B[n]; const d = D[n], N = Math.ceil(d.dur * SR), b = new AudioBuffer({ length: N, numberOfChannels: 1, sampleRate: SR }), a = b.getChannelData(0), f = d.mk(); let mx = 0;
   for (let i = 0; i < N; i++) { const v = f(i / SR, i) || 0; a[i] = v; if (Math.abs(v) > mx) mx = Math.abs(v); }
   const g = (d.v || .6) / (mx || 1), fade = Math.min(N, SR * .02 | 0); for (let i = 0; i < N; i++) a[i] *= g; if (d.loop) { const x = Math.min(N >> 2, SR * .4 | 0); for (let i = 0; i < x; i++) { const k = i / x; a[i] = a[i] * Math.sqrt(k) + a[N - x + i] * Math.sqrt(1 - k); } const c = new AudioBuffer({ length: N - x, numberOfChannels: 1, sampleRate: SR }); c.getChannelData(0).set(a.subarray(0, N - x)); return B[n] = c; } for (let i = 0; i < fade; i++) a[N - 1 - i] *= i / fade; return B[n] = b;
 }
-/* ---- 足音・木 ---- */
+/* ---- 足音・床材ごとの音（木・タイル・ラグ・カーペット・濡れタイル・鉄骨階段） ---- */
 const wood = (f, d = .05, k = 1) => { const m = modes([[f, d, 1], [f * 1.53, d * .7, .55], [f * 2.41, d * .45, .35], [f * 3.9, d * .25, .2]]), l = lp(1800); return t => (m(t) + l(nz()) * env(t, .001, .012) * 2.2 * k); };
-for (let i = 0; i < 4; i++) { def('step' + i, .28, () => { const a = wood(92 + i * 11, .045, .7), b = wood(150 + i * 17, .03, .5), c = bp(620 + i * 130, 9); return t => a(t) + b(t - .035 - i * .006) * .5 * (t > .035) + c(nz()) * env(t - .02, .01, .03) * .5; }, { v: .3 }); def('tile' + i, .2, () => { const a = modes([[310 + i * 30, .02, 1], [880, .012, .6]]), l = hp(1500); return t => a(t) + l(nz()) * env(t, .001, .012) * .8; }, { v: .22 }); def('rug' + i, .22, () => { const l = lp(380 + i * 40); return t => l(nz()) * env(t, .008, .04); }, { v: .28 }); }
+for (let i = 0; i < 4; i++) {
+  def('step' + i, .28, () => { const a = wood(92 + i * 11, .045, .7), b = wood(150 + i * 17, .03, .5), c = bp(620 + i * 130, 9); return t => a(t) + b(t - .035 - i * .006) * .5 * (t > .035) + c(nz()) * env(t - .02, .01, .03) * .5; }, { v: .3 });
+  def('tile' + i, .2, () => { const a = modes([[310 + i * 30, .02, 1], [880, .012, .6]]), l = hp(1500); return t => a(t) + l(nz()) * env(t, .001, .012) * .8; }, { v: .22 });
+  def('rug' + i, .22, () => { const l = lp(380 + i * 40); return t => l(nz()) * env(t, .008, .04); }, { v: .28 });
+  // 試着室ふかふかカーペットの足音（柔らかい踏み込み＋わずかな繊維スレ）
+  def('carpet' + i, .22, () => { const l = lp(260 + i * 28), h = bp(2100 + i * 180, 2); return t => l(nz()) * env(t, .01, .048) * 1.3 + h(nz()) * env(t - .015, .012, .03) * .18; }, { v: .24 });
+  // お風呂の濡れたタイル足音（硬いタイルのコツッ＋水膜が離れるピチャッ）
+  def('wetStep' + i, .26, () => { const a = modes([[290 + i * 26, .022, .9], [820 + i * 40, .014, .55]]), s = bp(2400 + i * 260, 2.8), bb = bubbleDrop(.028, 720 + i * 110, .012, .32, 7); return t => a(t) + s(nz()) * env(t - .018, .004, .035) * 1.2 + bb(t); }, { v: .28 });
+  // 274階 外階段の鉄骨・縞鋼板の足音（カンッ・ゴツンという鋼板の響き）
+  def('metalStep' + i, .32, () => { const f0 = 158 + i * 14, m = modes([[f0, .09, 1], [f0 * 2.13, .065, .7], [f0 * 4.28, .04, .45], [1480 + i * 130, .028, .35], [2750 + i * 190, .018, .22]]), r = modes([[3200 + i * 240, .012, .25]], .028), l = bp(900, 1.8); return t => m(t) + r(t) + l(nz()) * env(t, .001, .015) * .9; }, { v: .38 });
+}
 def('creak', .7, () => { const o = osc(), a = bp(700, 12), b = bp(1240, 14); return t => { const f = 62 + 30 * Math.sin(t * 5) + nz() * 6, p = o(f); const x = (p < .1 ? 1 : 0) - .1; return (a(x) + b(x) * .7) * Math.sin(Math.PI * t / .7); }; }, { v: .16 });
 /* ---- レバー・ひきだし・ドア ---- */
 const lev = up => () => { const thunk = modes([[58, .16, 1.3], [97, .1, .8], [171, .07, .5]], .16), cl = modes([[1180, .05, .5], [1893, .07, .35], [2870, .04, .25], [4210, .03, .15]], .16), rat = [0, .035, .068, .1, .128].map(q => modes([[1500 + q * 3000, .012, .4], [2600, .008, .3]], q)), n = lp(2600), hum = osc(), h2 = osc(); return t => { let s = thunk(t) + cl(t) * .75 + n(nz()) * env(t - .16, .001, .03) * 1.6; for (const r of rat) s += r(t) * .5; if (up) { const e = env(t - .22, .12, .5); s += (tri(hum(100)) * .25 + sn(h2(200 + Math.min(1, t) * 30)) * .1) * e; s += modes([[3300, .3, .05], [4950, .2, .03]], .2)(t); } else s += sn(hum(Math.max(24, 120 - t * 130))) * env(t - .18, .02, .25) * .4; return s; }; };
@@ -30,6 +42,243 @@ def('drawerO', .8, draw(true), { v: .55 }); def('drawerC', .75, draw(false), { v
 def('doorO', 1.3, () => { const l = modes([[720, .02, .7], [1650, .025, .5], [2900, .02, .4]]), l2 = modes([[520, .03, .8], [1320, .02, .5]], .09), o = osc(), a = bp(620, 14), b = bp(1100, 16), c = bp(1800, 14), n = lp(500); return t => { const x0 = clamp((t - .2) / .85, 0, 1), e = Math.sin(Math.PI * x0) ** .7 * (t > .2), p = o(38 + 46 * x0 + 18 * Math.sin(t * 9) + nz() * 5), x = (p < .08 ? 1 : 0) - .08; return l(t) * .6 + l2(t) * .6 + (a(x) + b(x) * .8 + c(x) * .4) * e * 1.6 + n(nz()) * e * .25; }; }, { v: .5 });
 def('doorC', .9, () => { const th = modes([[66, .13, 1.5], [118, .09, .9], [205, .05, .5]], .16), cl = modes([[900, .02, .6], [1900, .02, .5], [3100, .015, .3]], .2), n = lp(900), w = lp(300); return t => w(nz()) * env(t, .12, .06) * 1.4 + th(t) + cl(t) + n(nz()) * env(t - .16, .001, .04) * 2; }, { v: .75 });
 def('knock', .6, () => { const a = wood(210, .05), b = wood(222, .05), c = wood(205, .05); return t => a(t) * (t < .18) + (t > .18 ? b(t - .18) * (t < .36) : 0) + (t > .36 ? c(t - .36) : 0); }, { v: .6 });
+
+/* ---- 試着室（カーテン・ハンガー・衣擦れ・ファスナー・シャッター・拍手） ---- */
+const mkCurtain = open => () => {
+  const dur = open ? .78 : .88;
+  const rings = [];
+  for (let i = 0; i < 11; i++) {
+    const k = i / 10, t0 = .05 + (open ? k * k * .52 : Math.sqrt(k) * .62) + rnd(-.012, .012);
+    const f = 3100 + i * 240 + rnd(-180, 180);
+    rings.push(modes([[f, .022, .5], [f * 1.62, .014, .32], [f * 2.41, .009, .18]], Math.max(.02, t0)));
+  }
+  const slide = bp(2400, 1.8), cloth = bp(720, 1.1), rail = bp(5200, 4.5), stop = modes([[460, .035, .6], [1350, .02, .45], [2950, .015, .3]], dur - .08);
+  let w = 0;
+  return t => {
+    const k = clamp(t / dur, 0, 1), e = Math.sin(Math.PI * k) ** .75 * (t < dur ? 1 : 0);
+    w += (nz() - w) * .025;
+    let s = (slide(nz(), open ? 1800 + k * 2100 : 3400 - k * 1400) * .55 + cloth(nz(), 520 + k * 380) * .8 + rail(nz()) * .25) * e * (.75 + w * 2.2);
+    for (const r of rings) s += r(t) * .48;
+    return s + stop(t) * .55;
+  };
+};
+def('curtainO', .95, mkCurtain(true), { v: .52 });
+def('curtainC', 1.05, mkCurtain(false), { v: .5 });
+def('hanger', .85, () => {
+  const hits = [
+    modes([[1420, .045, .8], [2680, .03, .55], [4310, .018, .35], [610, .025, .4]], .02),
+    modes([[1560, .04, .7], [2890, .025, .45], [4620, .016, .3]], .14),
+    modes([[1340, .035, .5], [2480, .022, .35], [3980, .014, .22]], .27),
+    modes([[1490, .03, .3], [2720, .018, .2]], .42),
+  ];
+  const cl = bp(1100, 1.4);
+  return t => { let s = cl(nz()) * env(t, .02, .14) * .32; for (const h of hits) s += h(t); return s; };
+}, { v: .48 });
+def('rustle', .95, () => {
+  const a = bp(920, 1.2), b = bp(2750, 1.6), l = lp(420);
+  let w = 0;
+  return t => {
+    w += (nz() - w) * .018;
+    const p1 = Math.sin(Math.PI * clamp(t / .36, 0, 1)) * (t < .36 ? 1 : 0);
+    const p2 = Math.sin(Math.PI * clamp((t - .28) / .52, 0, 1)) * (t > .28 && t < .8 ? 1 : 0);
+    const e = Math.max(p1 * .85, p2);
+    return (a(nz(), 850 + w * 900) * .8 + b(nz(), 2400 + w * 1800) * .65 + l(nz()) * .3) * e;
+  };
+}, { v: .42 });
+def('zipper', .68, () => {
+  const o = osc(), b1 = bp(3200, 3.2), b2 = bp(5800, 4);
+  const startC = modes([[1900, .015, .5], [3600, .01, .35]], .01), endC = modes([[2200, .022, .7], [4100, .015, .45]], .54);
+  return t => {
+    const on = t > .04 && t < .55 ? Math.sin(Math.PI * (t - .04) / .51) ** .35 : 0;
+    const rate = 55 + 95 * clamp((t - .04) / .5, 0, 1);
+    const tooth = o(rate) < .18 ? 1 : 0;
+    const z = (tooth * (.65 + .35 * nz()) + nz() * .18) * on;
+    return startC(t) + endC(t) + b1(z, 2800 + t * 2400) * 1.1 + b2(z) * .55;
+  };
+}, { v: .38 });
+def('shutter', .48, () => {
+  const c1 = modes([[1650, .012, .9], [3400, .009, .7], [5800, .006, .5], [320, .018, .6]], .005);
+  const c2 = modes([[1920, .014, 1], [3950, .01, .8], [6400, .007, .55], [410, .015, .5]], .072);
+  const n1 = hp(1800), o = osc(), m = bp(900, 3);
+  return t => {
+    const w = t > .14 && t < .38 ? (tri(o(240 + (t - .14) * 320)) * .16 + m(nz(), 850 + (t - .14) * 900) * .12) * Math.sin(Math.PI * (t - .14) / .24) : 0;
+    return c1(t) + c2(t) + n1(nz()) * (env(t - .005, .001, .012) + env(t - .072, .001, .014)) * .9 + w;
+  };
+}, { v: .52 });
+def('applause', 2.5, () => {
+  const claps = [];
+  for (let i = 0; i < 44; i++) {
+    const t0 = .05 + (i / 44) * 2.0 + rnd(-.04, .04);
+    claps.push([Math.max(0, t0), rnd(950, 2150), rnd(.012, .024), rnd(.4, 1.0)]);
+  }
+  const f1 = bp(1250, 1.4), f2 = bp(2450, 1.8);
+  return t => {
+    let e = 0;
+    for (const [q, f, d, a] of claps) {
+      const dt = t - q;
+      if (dt > 0 && dt < .09) e += (env(dt, .001, d) + env(dt - .011, .001, d * .7) * .5) * a;
+    }
+    const shape = clamp(t / .2, 0, 1) * clamp((2.45 - t) / .7, 0, 1);
+    const x = nz();
+    return (f1(x) * .9 + f2(x) * .55) * Math.min(2.2, e) * shape;
+  };
+}, { v: .38 });
+
+/* ---- お風呂（引き戸・入水・かき混ぜ・シャワー・お湯はり・桶・泡・アヒル・換気扇・水滴環境音） ---- */
+const mkSlideDoor = open => () => {
+  const dur = open ? .72 : .64;
+  const roll = bp(380, 1.6), alu = bp(1450, 4.5), rail = bp(3200, 3), o = osc();
+  const latch = modes([[1120, .025, .65], [2380, .018, .45], [520, .03, .5]], .015);
+  const endTh = modes([[115, .07, 1.1], [240, .05, .7], [860, .025, .45], [1780, .018, .3]], dur - .04);
+  return t => {
+    const k = clamp((t - .06) / (dur - .1), 0, 1), on = t > .06 && t < dur - .04 ? Math.sin(Math.PI * k) ** .6 : 0;
+    const wheel = .65 + .35 * sn(o(16 + 12 * Math.sin(Math.PI * k)));
+    const x = nz();
+    return latch(t) * (open ? .9 : .35) + (roll(x, 340 + k * 140) * 1.1 + alu(x) * .55 + rail(x) * .25) * on * wheel + endTh(t) * (open ? .65 : 1.15);
+  };
+};
+def('slideDoorO', .92, mkSlideDoor(true), { v: .56 });
+def('slideDoorC', .85, mkSlideDoor(false), { v: .62 });
+def('bathSplash', 1.65, () => {
+  const o = osc(), l = lp(420), m = bp(950, 1.1), h = hp(2400);
+  const bs = [];
+  for (let i = 0; i < 22; i++) bs.push(bubbleDrop(rnd(.08, 1.25), rnd(220, 950), rnd(.016, .048), rnd(.18, .55), rnd(4, 9)));
+  return t => {
+    let s = sn(o(125 * Math.exp(-t * 6.5) + 42)) * env(t, .006, .19) * 1.3;
+    s += l(nz(), 220 + 680 * Math.exp(-t * 3.2)) * env(t, .012, .38) * 1.6;
+    s += m(nz(), 650 + 1300 * Math.exp(-t * 2.5)) * env(t - .02, .03, .45) * 1.1;
+    s += h(nz()) * env(t - .03, .02, .28) * .55;
+    for (const b of bs) s += b(t) * .45;
+    return Math.tanh(s * .9);
+  };
+}, { v: .8 });
+def('bathSlosh', .95, () => {
+  const b1 = bp(620, 1.4), b2 = bp(1850, 1.6), l = lp(360);
+  const bs = Array.from({ length: 10 }, () => bubbleDrop(rnd(.05, .72), rnd(340, 1100), rnd(.012, .032), rnd(.15, .45), rnd(5, 10)));
+  return t => {
+    const w1 = Math.sin(Math.PI * clamp(t / .42, 0, 1)) * (t < .42 ? 1 : 0);
+    const w2 = Math.sin(Math.PI * clamp((t - .34) / .5, 0, 1)) * (t > .34 && t < .84 ? 1 : 0);
+    const e = Math.max(w1, w2 * .85);
+    let s = (b1(nz(), 520 + e * 650) * 1.1 + b2(nz(), 1600 + e * 1200) * .65 + l(nz()) * .5) * e;
+    for (const b of bs) s += b(t) * .45;
+    return s;
+  };
+}, { v: .62 });
+def('shower', 3.4, () => {
+  const h = hp(1500), l = lp(7200), mid = bp(2400, .9), low = bp(310, 1.5);
+  const drops = Array.from({ length: 130 }, () => [rnd(3.3), rnd(1400, 4800), rnd(.003, .009), rnd(.08, .28)]);
+  let w = 0;
+  return t => {
+    w += (nz() - w) * .003;
+    let s = l(h(nz())) * .48 + mid(nz(), 2200 + w * 1400) * .42 + low(nz()) * .36;
+    for (const [q, f, d, a] of drops) if (t > q && t < q + .05) s += Math.sin(TAU * f * (t - q)) * Math.exp(-(t - q) / d) * a;
+    return s;
+  };
+}, { loop: true, v: .42 });
+def('bathFill', 2.8, () => {
+  const l = lp(650), b = bp(460, 1.8), h = bp(1950, 1.4);
+  const bs = Array.from({ length: 42 }, () => bubbleDrop(rnd(0, 2.7), rnd(170, 680), rnd(.018, .052), rnd(.25, .65), rnd(3.5, 7.5)));
+  let w = 0;
+  return t => {
+    w += (nz() - w) * .004;
+    let s = l(nz()) * .75 + b(nz(), 380 + w * 900) * .85 + h(nz(), 1700 + w * 1600) * .35;
+    for (const bb of bs) s += bb(t) * .42;
+    return s;
+  };
+}, { loop: true, v: .52 });
+// 銭湯・お風呂名物の桶「カコーン！」（空洞プラスチック＆木桶の響き）
+def('oke', .78, () => {
+  const m1 = modes([[392, .16, 1.15], [776, .11, .78], [1285, .07, .48], [2160, .04, .28], [3380, .022, .15]], .005);
+  const m2 = modes([[404, .11, .52], [798, .07, .35], [1310, .04, .2]], .155); // カ・コーンの軽いバウンド
+  const hit = lp(1400);
+  return t => m1(t) + m2(t) + hit(nz()) * (env(t - .005, .001, .012) * 1.1 + env(t - .155, .001, .009) * .45);
+}, { v: .72 });
+def('bubble', .62, () => {
+  const bs = [
+    bubbleDrop(.02, 420, .022, .75, 8.5),
+    bubbleDrop(.11, 610, .018, .65, 9.5),
+    bubbleDrop(.21, 520, .02, .7, 8.0),
+    bubbleDrop(.32, 790, .015, .6, 10.5),
+    bubbleDrop(.41, 980, .012, .5, 11.0),
+  ];
+  return t => { let s = 0; for (const b of bs) s += b(t); return s; };
+}, { v: .48 });
+def('pump', .36, () => {
+  const c = modes([[820, .012, .5], [1900, .008, .3]], .01), a = bp(1800, 2.2), o = osc();
+  return t => c(t) + a(nz(), 1400 + t * 2800) * env(t - .03, .015, .07) * 1.1 + (t > .06 && t < .2 ? sn(o(280 + (t - .06) * 900)) * env(t - .06, .01, .04) * .45 : 0);
+}, { v: .42 });
+def('squeakDuck', .38, () => {
+  const o = osc(), a = bp(1180, 4.2), b = bp(2420, 4.5);
+  return t => {
+    const k = clamp(t / .32, 0, 1);
+    const f = 520 + 480 * Math.sin(Math.PI * k ** .75) - k * 140;
+    const x = 2 * o(f) - 1;
+    return (a(x, 1050 + 550 * Math.sin(Math.PI * k)) + b(x, 2200 + 700 * Math.sin(Math.PI * k)) * .55) * Math.sin(Math.PI * k) ** .55;
+  };
+}, { v: .46 });
+def('bathAmb', 6.0, () => {
+  const l = lp(180), w1 = bp(360, 2);
+  // 静かなお風呂に時折落ちる水滴「ポチャン…ピチョン…」
+  const drops = [
+    bubbleDrop(.85, 760, .018, .65, 10.5),
+    bubbleDrop(2.35, 940, .015, .52, 11.5),
+    bubbleDrop(4.15, 680, .021, .72, 9.5),
+    bubbleDrop(4.24, 1180, .011, .28, 12.0),
+  ];
+  return t => {
+    const sl = .55 + .45 * Math.sin(TAU * t / 3);
+    let s = l(nz()) * .32 + w1(nz(), 310 + 90 * Math.sin(TAU * t / 6)) * .12 * sl;
+    for (const d of drops) s += d(t) * .9;
+    return s;
+  };
+}, { loop: true, v: .22 });
+def('bathFan', 3.0, () => {
+  const o = osc(), l = lp(380), b = bp(240, 2.5);
+  return t => sn(o(108)) * .22 + tri(o(216)) * .06 + l(nz()) * .75 + b(nz()) * .35;
+}, { loop: true, v: .14 });
+
+/* ---- 274階 外階段（鉄製非常扉・高層風・ガラス風鈴・手すり） ---- */
+def('ironDoorO', 1.15, () => {
+  // パニックバーの「ガチャン！」＋重い鉄扉の金属共振＋油圧アームのわずかな軋み
+  const bar = modes([[520, .035, .95], [1180, .03, .7], [2340, .02, .5], [3850, .014, .3]], .02);
+  const bar2 = modes([[440, .04, .85], [980, .028, .55], [1920, .018, .35]], .09);
+  const body = modes([[88, .18, 1.3], [176, .12, .75], [342, .07, .4]], .08);
+  const o = osc(), c1 = bp(520, 14), c2 = bp(960, 16), air = lp(650);
+  return t => {
+    const x0 = clamp((t - .22) / .78, 0, 1), e = Math.sin(Math.PI * x0) ** .7 * (t > .22 ? 1 : 0);
+    const x = (o(34 + 32 * x0 + 12 * Math.sin(t * 7)) < .09 ? 1 : 0) - .09;
+    return bar(t) + bar2(t) + body(t) * .65 + (c1(x) + c2(x) * .6) * e * .7 + air(nz()) * e * .35;
+  };
+}, { v: .68 });
+def('ironDoorC', .92, () => {
+  const closeAir = bp(1200, 1.4);
+  const slam = modes([[62, .22, 1.8], [118, .14, 1.1], [238, .09, .7], [510, .05, .45], [1320, .03, .38], [2680, .02, .22]], .26);
+  const latch = modes([[1480, .025, .65], [2950, .018, .45]], .31);
+  const n = lp(1100);
+  return t => closeAir(nz()) * (t < .26 ? Math.sin(Math.PI * t / .26) * .35 : 0) + slam(t) + latch(t) + n(nz()) * env(t - .26, .001, .045) * 1.9;
+}, { v: .82 });
+def('highWind', 7.0, () => {
+  // 274階の超高層ビル風：重低音のうねり＋手すりを抜けるホイッスル成分
+  const low = lp(220), mid = bp(420, 1.8), wh1 = bp(740, 10), wh2 = bp(1120, 12);
+  return t => {
+    const g1 = .58 + .42 * Math.sin(TAU * t / 7) + .18 * Math.sin(TAU * t * 2 / 7 + 1.1);
+    const g2 = .5 + .5 * Math.sin(TAU * t / 3.5 + .6);
+    const x = nz();
+    return low(x) * 1.9 * g1 + mid(x, 340 + 200 * g1) * .85 * g1 + (wh1(x, 620 + 260 * g2) * .42 + wh2(x, 980 + 280 * g1) * .22) * g2;
+  };
+}, { loop: true, v: .34 });
+// 江戸風鈴（透明ガラスの繊細な倍音）
+def('chime', 2.4, () => {
+  const ring = (t0, a = 1) => modes([[2680, .75, 1 * a], [4195, .48, .55 * a], [6380, .28, .35 * a], [8950, .14, .2 * a], [2692, .7, .45 * a]], t0);
+  const r1 = ring(.02, 1), r2 = ring(.32, .78), r3 = ring(.58, .52), r4 = ring(1.05, .36);
+  return t => r1(t) + r2(t) + r3(t) + r4(t);
+}, { v: .42 });
+def('railHit', .68, () => {
+  const m = modes([[486, .22, 1], [1345, .14, .65], [2615, .07, .35], [4120, .03, .18]], .005);
+  const n = lp(1800);
+  return t => m(t) + n(nz()) * env(t - .005, .001, .01) * .8;
+}, { v: .52 });
+
 /* ---- ボタン・時計 ---- */
 def('key', .09, () => { const c = modes([[1900, .006, .7], [3300, .004, .5]]), o = osc(); return t => c(t) + (t < .05 ? sq(o(2093)) * .12 * env(t, .002, .03) : 0) + modes([[240, .012, .6]])(t); }, { v: .35 });
 def('key2', .16, () => { const o = osc(); return t => sq(o(t < .05 ? 1568 : 2093)) * env(t, .002, .06); }, { v: .2 });
@@ -80,39 +329,126 @@ def('quack', .5, () => { const o = osc(), a = bp(1100, 3), b = bp(2300, 4); retu
 def('dial', .06, () => modes([[2300, .006, 1], [3900, .005, .5], [700, .01, .5]]), { v: .28 }); def('safeO', 1.4, () => { const a = lev(true)(), o = osc(), b = bp(500, 10); return t => a(t) * .8 + (t > .5 ? b((o(50 + t * 30) < .1 ? 1 : 0) - .1) * Math.sin(Math.PI * clamp((t - .5) / .85, 0, 1)) * 2 : 0); }, { v: .6 });
 def('crayon', 1.1, () => { const b = bp(2600, 1.2), l = lp(700); return t => { const k = Math.abs(Math.sin(t * 17)); return (b(nz(), 1700 + 1800 * k) * k + l(nz()) * .2) * Math.sin(Math.PI * t / 1.1) ** .4; }; }, { v: .25 });
 /* ---- 音楽のつぶ ---- */
-def('mb', 2.2, () => { const m = modes([[523.25, .7, 1], [1046.5, .32, .3], [2093 * 1.01, .14, .22], [3140, .06, .12]]), l = lp(3000); return t => m(t) + l(nz()) * env(t, .001, .003) * .4; }, { v: .5 }); def('pn', 2.6, () => { const f = 261.63, l = []; for (let k = 1; k < 9; k++) l.push([f * k * (1 + k * k * .0002), 1.5 / k, 1 / k ** 1.5]); const m = modes(l), n = lp(900); return t => m(t) * Math.min(1, t / .004) + n(nz()) * env(t, .002, .01) * .4; }, { v: .5 }); def('bs', 1.6, () => { const o = osc(); return t => (sn(o(65.4)) + tri((t * 65.4) % 1) * .2) * env(t, .01, .5); }, { v: .55 });
+def('mb', 2.2, () => { const m = modes([[523.25, .7, 1], [1046.5, .32, .3], [2093 * 1.01, .14, .22], [3140, .06, .12]]), l = lp(3000); return t => m(t) + l(nz()) * env(t, .001, .003) * .4; }, { v: .5 });
+// 給湯器「おふろがわきました」用の澄んだ電子チャイム音色
+def('ch', 1.4, () => { const m = modes([[523.25, .42, 1], [1046.5, .24, .45], [1568, .12, .24], [2637, .05, .12]]); return t => m(t) * Math.min(1, t / .003); }, { v: .48 });
+def('pn', 2.6, () => { const f = 261.63, l = []; for (let k = 1; k < 9; k++) l.push([f * k * (1 + k * k * .0002), 1.5 / k, 1 / k ** 1.5]); const m = modes(l), n = lp(900); return t => m(t) * Math.min(1, t / .004) + n(nz()) * env(t, .002, .01) * .4; }, { v: .5 }); def('bs', 1.6, () => { const o = osc(); return t => (sn(o(65.4)) + tri((t * 65.4) % 1) * .2) * env(t, .01, .5); }, { v: .55 });
 const N0 = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 }; export const nt = s => { const m = /([A-G])([#b]?)(\d)/.exec(s); return N0[m[1]] + (m[2] === '#' ? 1 : m[2] === 'b' ? -1 : 0) + (m[3] - 5) * 12; };
-const JING = { get: 'E5 G5 C6', num: 'C5 E5 G5 B5 C6', rare: 'C5 E5 G5 C6 E6 G6 C7', secret: 'G5 F#5 D#5 A4 G#4 E5 G#5 C6', good: 'G5 C6', bad: 'E4 D#4', fan: 'C5 C5 C5 E5 G5 E5 G5 C6 E6 C6 G6', ach: 'G5 A5 B5 D6 G6', magic: 'C5 D5 E5 G5 A5 C6 D6 E6 G6 A6 C7', down: 'G5 E5 C5 G4' };
-export function jingle(n, o = {}) { if (!ctx) return; const s = JING[n].split(' '), d = o.d || ({ fan: .13, secret: .11, magic: .055, rare: .075 }[n] || .085); s.forEach((x, i) => { note(n === 'bad' ? 'pn' : 'mb', nt(x), ctx.currentTime + i * d, .55 * (o.v || 1), bus.sfx); if (n === 'fan') note('pn', nt(x) + 12, ctx.currentTime + i * d, .35, bus.sfx); }); }
+const JING = {
+  get: 'E5 G5 C6', num: 'C5 E5 G5 B5 C6', rare: 'C5 E5 G5 C6 E6 G6 C7', secret: 'G5 F#5 D#5 A4 G#4 E5 G#5 C6',
+  good: 'G5 C6', bad: 'E4 D#4', fan: 'C5 C5 C5 E5 G5 E5 G5 C6 E6 C6 G6', ach: 'G5 A5 B5 D6 G6',
+  magic: 'C5 D5 E5 G5 A5 C6 D6 E6 G6 A6 C7', down: 'G5 E5 C5 G4',
+  // お風呂がわきました電子メロディ（澄んだチャイム）
+  bathReady: 'E5 G#5 B5 E6 B5 G#5 A5 F#5 B5 E6',
+  // 試着室ファッションショーのキラキラファンファーレ
+  runway: 'C5 E5 G5 A5 C6 D6 E6 G6 C7',
+};
+export function jingle(n, o = {}) {
+  if (!ctx) return;
+  const s = JING[n].split(' '), d = o.d || ({ fan: .13, secret: .11, magic: .055, rare: .075, bathReady: .155, runway: .09 }[n] || .085);
+  const inst = n === 'bad' ? 'pn' : n === 'bathReady' ? 'ch' : 'mb';
+  s.forEach((x, i) => {
+    note(inst, nt(x), ctx.currentTime + i * d, .55 * (o.v || 1), bus.sfx);
+    if (n === 'fan' || n === 'runway') note('pn', nt(x) + 12, ctx.currentTime + i * d, .35 * (o.v || 1), bus.sfx);
+  });
+}
 export function note(b, semi, at, v, to = bus.bgm) { if (!ctx) return; const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = buf(b); s.playbackRate.value = 2 ** ((semi + (b === 'pn' ? 12 : b === 'bs' ? 36 : 0)) / 12); g.gain.value = v; s.connect(g).connect(to); s.start(at); }
-/* ---- 出力 ---- */
+/* ---- 出力・空間音響（木造ルーム・浴室タイル残響・274階山びこエコー） ---- */
 let dead = 0; export function unlock() { if (dead) return; try { unlock0(); } catch (e) { dead = 1; ctx = null; console.error(e); } }
 function unlock0() {
   if (ctx) { if (ctx.state !== 'running') ctx.resume(); return; }
   try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) { }
   ctx = new (window.AudioContext || window.webkitAudioContext)(); const cp = ctx.createDynamicsCompressor(); cp.threshold.value = -14; cp.ratio.value = 5; cp.connect(ctx.destination);
-  for (const b of ['sfx', 'bgm', 'voice', 'amb']) { bus[b] = ctx.createGain(); bus[b].connect(cp); } rev = ctx.createConvolver(); const R = ctx.sampleRate, L = R * .75 | 0, ir = ctx.createBuffer(2, L, R); for (let c = 0; c < 2; c++) { const a = ir.getChannelData(c), f = lp(4200); for (let i = 0; i < L; i++) a[i] = f(nz()) * Math.exp(-i / R / .13) * (i < R * .004 ? 0 : 1); } try { rev.buffer = ir; } catch (e) { } const rg = ctx.createGain(); rg.gain.value = .5; bus.sfx.connect(rev); rev.connect(rg).connect(cp); applyVol(); ctx.resume(); const s = ctx.createBufferSource(); s.buffer = ctx.createBuffer(1, 1, SR); s.connect(ctx.destination); s.start(); nextAt = ctx.currentTime + .3;
+  for (const b of ['sfx', 'bgm', 'voice', 'amb']) { bus[b] = ctx.createGain(); bus[b].connect(cp); }
+  const R = ctx.sampleRate;
+  // 1) 木造ルームリバーブ
+  rev = ctx.createConvolver();
+  { const L = R * .75 | 0, ir = ctx.createBuffer(2, L, R); for (let c = 0; c < 2; c++) { const a = ir.getChannelData(c), f = lp(4200); for (let i = 0; i < L; i++) a[i] = f(nz()) * Math.exp(-i / R / .13) * (i < R * .004 ? 0 : 1); } try { rev.buffer = ir; } catch (e) { } }
+  revG = ctx.createGain(); revG.gain.value = .48; bus.sfx.connect(rev); rev.connect(revG).connect(cp);
+  // 2) 浴室タイル専用リバーブ（明瞭な初期反射＋艶やかに長く響くワンワン残響）
+  bathRev = ctx.createConvolver();
+  {
+    const L = R * 1.45 | 0, ir = ctx.createBuffer(2, L, R);
+    const taps = [[.007, .85], [.013, .72], [.019, .62], [.026, .52], [.035, .44], [.044, .36]];
+    for (let c = 0; c < 2; c++) {
+      const a = ir.getChannelData(c), fHi = lp(5600), fLo = bp(380, .85);
+      for (let i = 0; i < L; i++) {
+        const t = i / R, x = nz();
+        a[i] = (fHi(x) * Math.exp(-t / .34) * .55 + fLo(x) * Math.exp(-t / .52) * .65) * (t < .005 ? 0 : 1);
+      }
+      for (const [dt, amp] of taps) {
+        const idx = Math.min(L - 1, Math.round((dt + c * .0017) * R));
+        a[idx] += amp * (c ? .92 : 1);
+      }
+    }
+    try { bathRev.buffer = ir; } catch (e) { }
+  }
+  bathG = ctx.createGain(); bathG.gain.value = 0; bus.sfx.connect(bathRev); bathRev.connect(bathG).connect(cp);
+  vBathG = ctx.createGain(); vBathG.gain.value = 0; bus.voice.connect(vBathG); vBathG.connect(bathRev);
+  // 3) 274階 外階段の山びこディレイ（左右に揺れながら遠くへ遠ざかる）
+  echoIn = ctx.createGain(); echoIn.gain.value = .62;
+  const dL = ctx.createDelay(1.5), dR = ctx.createDelay(1.5), fbL = ctx.createGain(), fbR = ctx.createGain(), efL = ctx.createBiquadFilter(), efR = ctx.createBiquadFilter();
+  dL.delayTime.value = .44; dR.delayTime.value = .63; fbL.gain.value = .46; fbR.gain.value = .44;
+  efL.type = efR.type = 'lowpass'; efL.frequency.value = 1850; efR.frequency.value = 1550;
+  const pL = ctx.createStereoPanner ? ctx.createStereoPanner() : null, pR = ctx.createStereoPanner ? ctx.createStereoPanner() : null;
+  if (pL && pR) { pL.pan.value = -.55; pR.pan.value = .55; echoIn.connect(dL).connect(efL).connect(pL).connect(cp); echoIn.connect(dR).connect(efR).connect(pR).connect(cp); }
+  else { echoIn.connect(dL).connect(efL).connect(cp); echoIn.connect(dR).connect(efR).connect(cp); }
+  efL.connect(fbL).connect(dR); efR.connect(fbR).connect(dL);
+  applyVol(); ctx.resume(); const s = ctx.createBufferSource(); s.buffer = ctx.createBuffer(1, 1, SR); s.connect(ctx.destination); s.start(); nextAt = ctx.currentTime + .3;
+}
+// 空間ごとの残響特性をリアルタイム切替（room / fit / bath / wc / hall / ext）
+let curSpace = 'room';
+const SPACES = {
+  room: [.46, 0, 0],
+  fit: [.13, 0, 0],     // カーテン＆絨毯の静かな試着室
+  bath: [.08, .82, .62], // タイル張りのワンワン響くお風呂（声も響く！）
+  wc: [.32, .28, .22],
+  hall: [.54, .22, .14],
+  ext: [.06, 0, 0],     // 274階の吹き抜け屋外（ドライで開放的）
+};
+export function setSpace(z) {
+  if (!ctx || curSpace === z) return;
+  curSpace = z;
+  const [r, b, vb] = SPACES[z] || SPACES.room, t = ctx.currentTime;
+  revG.gain.setTargetAtTime(r, t, .14);
+  bathG.gain.setTargetAtTime(b, t, .14);
+  vBathG.gain.setTargetAtTime(vb, t, .14);
 }
 export function applyVol() { if (!ctx) return; const s = save.set, t = ctx.currentTime; bus.sfx.gain.setTargetAtTime(s.sfx, t, .05); bus.bgm.gain.setTargetAtTime(s.bgm * .34, t, .05); bus.voice.gain.setTargetAtTime(s.voice, t, .05); bus.amb.gain.setTargetAtTime(s.amb, t, .05); }
 export const running = () => ctx && ctx.state === 'running';
 document.addEventListener('visibilitychange', () => { if (!ctx) return; if (document.hidden) ctx.suspend(); else ctx.resume(); });
 const tmp = V3(0, 0, 0); let live = 0;
-/** 音を鳴らす。pos を渡すと、その場所から聞こえる */
+/** 音を鳴らす。pos を渡すと、その場所から聞こえる。echo:山びこ / bath:浴室残響上乗せ / lpf:こもり */
 export function sfx(n, o = {}) {
-  if (!ctx || ctx.state !== 'running' || live > 30) return null; const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = buf(n); s.loop = !!D[n].loop; s.playbackRate.value = o.rate || 1; let v = o.v ?? 1, out = g; g.gain.value = v;
-  if (o.pos) { const p = ctx.createStereoPanner ? ctx.createStereoPanner() : null; tmp.copy(o.pos).applyMatrix4(camera.matrixWorldInverse); const d = tmp.length(); g.gain.value = v / (1 + Math.max(0, d - 1) * .38); if (p) { p.pan.value = clamp(tmp.x / (d + .4) * .75, -.8, .8); g.connect(p); out = p; } }
-  s.connect(g); out.connect(o.bus ? bus[o.bus] : bus.sfx); s.start(ctx.currentTime + (o.at || 0)); live++; s.onended = () => live--; const h = { stop(f = .05) { try { g.gain.setTargetAtTime(0, ctx.currentTime, f / 3); s.stop(ctx.currentTime + f + .02); } catch (e) { } }, vol(x) { g.gain.setTargetAtTime(x, ctx.currentTime, .12); }, src: s }; return h;
+  if (!ctx || ctx.state !== 'running' || live > 34 || !D[n]) return null; const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = buf(n); s.loop = !!D[n].loop; s.playbackRate.value = o.rate || 1; let v = o.v ?? 1, out = g; g.gain.value = v;
+  let flt = null;
+  if (o.lpf) { flt = ctx.createBiquadFilter(); flt.type = 'lowpass'; flt.frequency.value = o.lpf; g.connect(flt); out = flt; }
+  if (o.pos) { const p = ctx.createStereoPanner ? ctx.createStereoPanner() : null; tmp.copy(o.pos).applyMatrix4(camera.matrixWorldInverse); const d = tmp.length(); g.gain.value = v / (1 + Math.max(0, d - 1) * .38); if (p) { p.pan.value = clamp(tmp.x / (d + .4) * .75, -.8, .8); out.connect(p); out = p; } }
+  s.connect(g); out.connect(o.bus ? bus[o.bus] : bus.sfx);
+  if (o.echo && echoIn) out.connect(echoIn);
+  let bg = null;
+  if (o.bath && bathRev && curSpace !== 'bath') { bg = ctx.createGain(); bg.gain.value = .45; out.connect(bg).connect(bathRev); }
+  s.start(ctx.currentTime + (o.at || 0)); live++;
+  s.onended = () => { live--; try { s.disconnect(); g.disconnect(); flt && flt.disconnect(); bg && bg.disconnect(); if (out !== g && out !== flt) out.disconnect(); } catch (e) { } };
+  const h = { stop(f = .05) { try { g.gain.setTargetAtTime(0, ctx.currentTime, f / 3); s.stop(ctx.currentTime + f + .02); } catch (e) { } }, vol(x) { g.gain.setTargetAtTime(x, ctx.currentTime, .12); }, lpf(f) { if (flt) flt.frequency.setTargetAtTime(f, ctx.currentTime, .15); }, src: s }; return h;
 }
-/* 環境音（ずっと鳴る） */
-const am = {}; export function ambient(n, v) { if (!ctx || ctx.state !== 'running') return; if (!am[n]) { if (v < .01) return; am[n] = sfx(n, { v: 0, bus: 'amb' }); if (!am[n]) return; } if (Math.abs((am[n].cur ?? -1) - v) > .01) { am[n].cur = v; am[n].vol(v); } }
+/* 環境音（ずっと鳴る。lpf指定でドアの開閉による遮音・開放感を表現できる） */
+const am = {};
+export function ambient(n, v, lpfHz) {
+  if (!ctx || ctx.state !== 'running') return;
+  if (!am[n]) { if (v < .01) return; am[n] = sfx(n, { v: 0, bus: 'amb', lpf: lpfHz || 16000 }); if (!am[n]) return; }
+  const prev = am[n].cur ?? -1;
+  if (Math.abs(prev - v) > .01 || (v === 0 && prev > 0)) { am[n].cur = v; am[n].vol(v); }
+  if (lpfHz && Math.abs((am[n].hz ?? -1) - lpfHz) > 40) { am[n].hz = lpfHz; am[n].lpf(lpfHz); }
+}
 /* ---- 声 ---- */
 let vb = null, vcur = null, vlast = -99, vfile = null; const vc = {};
-export function loadVoice() { if (!vfile) vfile = fetch('voice.mp3').then(r => r.ok ? r.arrayBuffer() : null).then(b => { vb = b; }).catch(() => { vfile = null; }); return vfile; }
+export function loadVoice() { if (!vfile) vfile = fetch('voice.mp3?v=2').then(r => r.ok ? r.arrayBuffer() : null).then(b => { vb = b; }).catch(() => { vfile = null; }); return vfile; }
 export let voiceHook = { on() { } };
-/** pri: 0=ひかえめ(20秒あける) 1=ふつう 2=かならず */
-export async function say(k, pri = 1) {
+/** pri: 0=ひかえめ(20秒あける) 1=ふつう 2=かならず  o.echo=true で274階の山びこ！ */
+export async function say(k, pri = 1, o = {}) {
   if (!ctx || !VO[k] || save.set.voice <= 0 || ctx.state !== 'running') return 0; const now = ctx.currentTime; if (pri < 2 && (now - vlast < (pri ? 5 : 22) || vcur)) return 0; vlast = now; if (!vb) await loadVoice(); if (!vb) return 0;
-  if (!vc[k]) { const [o, l] = VO[k]; try { vc[k] = await ctx.decodeAudioData(vb.slice(o, o + l)); } catch (e) { return 0; } } if (vcur) { try { vcur.stop(); } catch (e) { } } const s = ctx.createBufferSource(); s.buffer = vc[k]; s.connect(bus.voice); s.start(); vcur = s; duck = 1; s.onended = () => { if (vcur === s) { vcur = null; duck = 0; } }; vlast = ctx.currentTime + VO[k][2]; voiceHook.on(k); return VO[k][2];
+  if (!vc[k]) { const [of, l] = VO[k]; try { vc[k] = await ctx.decodeAudioData(vb.slice(of, of + l)); } catch (e) { return 0; } } if (vcur) { try { vcur.stop(); } catch (e) { } } const s = ctx.createBufferSource(); s.buffer = vc[k]; s.connect(bus.voice); if (o.echo && echoIn) s.connect(echoIn); s.start(); vcur = s; duck = 1; s.onended = () => { if (vcur === s) { vcur = null; duck = 0; } }; vlast = ctx.currentTime + VO[k][2]; voiceHook.on(k); return VO[k][2];
 }
 let duck = 0;
 /* ---- BGM：オルゴールとピアノ。昼と夜で曲がかわる ---- */

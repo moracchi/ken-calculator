@@ -63,16 +63,32 @@ const VERT = `
 #endif
 `;
 /* ---------- 軽い照明 ----------
-   本物の影や反射は計算しない。頂点ごとに 6つの灯りを足すだけなので、とても軽い。
+   本物の影や反射は計算しない。頂点ごとに灯りを足すだけなので、とても軽い。
    灯りの数は変わらないので、途中でシェーダーを作り直して止まることもない。 */
-const NL = 7, z3 = () => new THREE.Vector3(), zc = () => new THREE.Color(0);
-export const LU = { uLp: { value: Array.from({ length: NL }, z3) }, uLc: { value: Array.from({ length: NL }, zc) }, uLd: { value: Array.from({ length: NL }, () => new THREE.Vector2(4, 1.7)) }, uHs: { value: zc() }, uHg: { value: zc() }, uSd: { value: new THREE.Vector3(0, -1, 0) }, uLamp: { value: 1 } };
-const VLIT = `uniform vec3 uLp[${NL}],uLc[${NL}]; uniform vec2 uLd[${NL}]; uniform vec3 uHs,uHg,uSd; varying vec3 vLit;
+const NL = 10, z3 = () => new THREE.Vector3(), zc = () => new THREE.Color(0);
+export const LU = { uLp: { value: Array.from({ length: NL }, z3) }, uLc: { value: Array.from({ length: NL }, zc) }, uLd: { value: Array.from({ length: NL }, () => new THREE.Vector2(4, 1.7)) }, uHs: { value: zc() }, uHg: { value: zc() }, uExtS: { value: new THREE.Color(0x5577aa) }, uExtG: { value: new THREE.Color(0x283244) }, uSd: { value: new THREE.Vector3(0, -1, 0) }, uLamp: { value: 1 } };
+const VLIT = `uniform vec3 uLp[${NL}],uLc[${NL}]; uniform vec2 uLd[${NL}]; uniform vec3 uHs,uHg,uExtS,uExtG,uSd; varying vec3 vLit;
 vec3 litAt(vec3 p,vec3 n){
- float behind=step(p.z,-.1); float inWC=behind*step(1.19,p.x)*step(-2.05,p.z); float inHall=behind*(1.-inWC); float inRoom=1.-behind;
+ float behind=step(p.z,-.1);
+ float inWC=behind*step(1.19,p.x)*step(p.x,2.52)*step(-2.05,p.z);
+ float inExt=behind*step(p.z,-2.04)*smoothstep(1.65,1.79,p.x);
+ float inHall=behind*(1.-inWC)*(1.-inExt);
+ float east=(1.-behind)*smoothstep(2.37,2.51,p.x);
+ float inFit=east*step(p.z,2.55);
+ float inBath=east*step(2.55,p.z);
+ float inRoom=(1.-behind)*(1.-east);
  float in1=(p.y<.885&&p.z<1.245&&p.z>.725&&p.x>-1.89&&p.x<.82&&!(n.z>.5&&p.z>1.2))?mix(.26,.78,smoothstep(.73,1.2,p.z)):1.;
- vec3 r=inHall>.5?mix(vec3(.34,.35,.38),vec3(.56,.58,.62),.5*n.y+.5):mix(uHg,uHs,.5*n.y+.5)*mix(.45,1.,smoothstep(.1,.7,in1));
- for(int i=0;i<${NL};i++){ float on=i==5?inWC:(i==6?inHall:inRoom*in1); vec3 v=uLp[i]-p; float d=max(length(v),.05); v/=d; float k=clamp(1.-pow(d/uLd[i].x,4.),0.,1.); float a=min(pow(d,-uLd[i].y),12.)*k*k*max((dot(n,v)+.12)/1.12,0.); if(i==0) a*=smoothstep(.287,.8,dot(-v,uSd)); r+=uLc[i]*a*on; }
+ float ny=.5*n.y+.5;
+ vec3 aRoom=mix(uHg,uHs,ny)*mix(.45,1.,smoothstep(.1,.7,in1));
+ vec3 aHall=mix(vec3(.34,.35,.38),vec3(.56,.58,.62),ny);
+ vec3 aFit=mix(vec3(.32,.27,.23),vec3(.52,.47,.42),ny);
+ vec3 aBath=mix(vec3(.26,.31,.33),vec3(.44,.50,.52),ny);
+ vec3 aExt=mix(uExtG,uExtS,ny);
+ vec3 r=aRoom*(inRoom+inWC)+aHall*inHall+aFit*inFit+aBath*inBath+aExt*inExt;
+ for(int i=0;i<${NL};i++){
+  float on=i==5?inWC:(i==6?inHall:(i==7?inFit:(i==8?inBath:(i==9?inExt:inRoom*in1))));
+  vec3 v=uLp[i]-p; float d=max(length(v),.05); v/=d; float k=clamp(1.-pow(d/uLd[i].x,4.),0.,1.); float a=min(pow(d,-uLd[i].y),12.)*k*k*max((dot(n,v)+.12)/1.12,0.); if(i==0) a*=smoothstep(.287,.8,dot(-v,uSd)); r+=uLc[i]*a*on;
+ }
  return r; }
 `;
 const FLIT = {
