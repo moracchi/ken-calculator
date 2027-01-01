@@ -42,6 +42,7 @@ const press = i => { if (P.lock || P.ui) return; const a = acts()[i]; if (a) { a
 H.onFocus = it => { const t = $('#tag'); t.classList.toggle('on', !!it); $('#ret').classList.toggle('on', !!it); if (it) t.textContent = it.name; };
 function primary(it) { A.setFocus(it); sig = '?'; const h = H.held; if (h) { if (it.use) it.use(); return; } if (H.edit) return A.hold(it); if (it.use) it.use(); else if (it.hold) A.hold(it); }
 function tap(cx, cy) {
+  if (S.bunk && !P.ui) return S.bunk(cx / innerWidth * 2 - 1, 1 - cy / innerHeight * 2);
   if (P.lock || P.ui) return; const x = cx / innerWidth * 2 - 1, y = 1 - cy / innerHeight * 2, a = A.aim(x, y); const h = H.held;
   if (h) { if (a && a.it.use && !a.it.hold && !h.it.furn && a.d < 2.8) return a.it.use(); const s = A.spot(x, y, h.it); if (s) { if (s.p.distanceTo(camera.position) > 3.6 && !h.it.furn) return A.goTo(s.p, 1.3, () => A.place(s)); A.place(s); } else SND.jingle('bad', { v: .5 }); return; }
   if (!a) return false; if (H.guard && S.busy && !a.it.furn && a.it.hold && !a.it.use) return true; const r = (H.edit ? 6 : a.it.reach || 3.15) * Math.max(.7, P.size); if (a.d > r) { SND.sfx('pick', { v: .6 }); A.goTo(a.p, 1.25, () => { if (!P.ui && !P.lock) primary(a.it); }); } else primary(a.it); return true;

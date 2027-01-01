@@ -21,9 +21,16 @@ const shown = it => (typeof it.on === 'function' ? it.on() : it.on) && visible(i
 /* ---------- 視線 ---------- */
 const rc = new THREE.Raycaster(); rc.camera = camera; const nd = new THREE.Vector2();
 function cast(x, y, list, far = 6) { nd.set(x, y); rc.setFromCamera(nd, camera); rc.far = far; return rc.intersectObjects(list, false); }
+const inBox = (m, p) => { const g = m.geometry.parameters; m.worldToLocal(v1.copy(p)); return Math.abs(v1.x) < g.width / 2 + .01 && Math.abs(v1.y) < g.height / 2 + .01 && Math.abs(v1.z) < g.depth / 2 + .01; };
 export function aim(x, y, tol = true) {
   const asp = innerWidth / innerHeight, px = 2 / Math.min(innerWidth, innerHeight), ring = [[0, 0]]; if (tol) for (const r of [16, 34]) for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; ring.push([Math.cos(a) * r * px / Math.max(1, asp), Math.sin(a) * r * px]); }
-  for (const [dx, dy] of ring) { const h = cast(x + dx, y + dy, hits).filter(h => h.object.userData.hit !== (H.held && H.held.it) && shown(h.object.userData.hit)); if (!h.length) continue; const w = cast(x + dx, y + dy, surfs)[0]; const f = h[0]; if (w && w.distance < f.distance - .03) continue; return { it: f.object.userData.hit, p: f.point, d: f.distance }; } return null;
+  let big = null;                                                     // soft＝中に物がはいる 大きな判定（ベッド・ふくの引き出し・パパ）。中の小さい物を 先にえらぶ
+  for (const [dx, dy] of ring) {
+    const h = cast(x + dx, y + dy, hits).filter(h => h.object.userData.hit !== (H.held && H.held.it) && shown(h.object.userData.hit)); if (!h.length) continue;
+    const w = cast(x + dx, y + dy, surfs)[0], clear = k => !(w && w.distance < k.distance - .03), ret = k => ({ it: k.object.userData.hit, p: k.point, d: k.distance }), f = h[0];
+    if (f.object.userData.hit.soft) { const k = h.find(k => !k.object.userData.hit.soft && inBox(f.object, k.point) && clear(k)); if (k) return ret(k); if (!big && clear(f)) big = { m: f.object, r: ret(f) }; continue; }
+    if (!clear(f) || (big && !inBox(big.m, f.point))) continue; return ret(f);
+  } return big && big.r;
 }
 export function setFocus(it) { if (H.focus === it) return; H.focus = it; highlight(it ? it.hl || it.o : null); H.onFocus(it); }
 /* ---------- 置く場所 ---------- */
