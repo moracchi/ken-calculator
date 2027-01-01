@@ -151,13 +151,22 @@ export function dress() {
     }
     m.map = topTexCache[t[0]];
   }
-  m.needsUpdate = true; h.traverse(o => o.layers.set(1));
+  m.needsUpdate = true; h.traverse(o => { o.layers.set(1); o.frustumCulled = false; });
 }
-/** 試着室にいるとき、大きな女優ミラー（東向き）へ滑らかに向き直す */
+/** 試着室の大きなかがみで 足元から帽子まで 全身がうつる 立ち位置（鏡まで 約1.1m） */
+const FIT_SPOT = V3(3.22, 0, 1.30);
+/** 試着室にいるとき、大きな女優ミラー（東向き）へ滑らかに向き直す（少し下を向いて 足も見えるように） */
 function faceFitMirror() {
   if (RM.zoneAt(P.x, P.z) !== 'fit') return;
   const a = P.yaw, d = Math.atan2(Math.sin(-Math.PI / 2 - a), Math.cos(-Math.PI / 2 - a)), p0 = P.pitch;
-  tween(.55, k => { P.yaw = a + d * k; P.pitch = lerp(p0, -.04, k); });
+  tween(.55, k => { P.yaw = a + d * k; P.pitch = lerp(p0, -.1, k); });
+}
+/** 試着室のかがみの前へ あるいていく（おへやからなら カーテンをあけて はいる） */
+function goFitMirror() {
+  const z = RM.zoneAt(P.x, P.z);
+  if (z === 'fit') return goTo(FIT_SPOT, .12, faceFitMirror);
+  if (z !== 'room') return toast('🪞', '試着室の かがみは おへやから いけるよ', '', { ms: 1800 });
+  goTo(V3(1.95, 0, RM.FIT_D.z), .2, () => { if (!fitOpen) fitCurtainUse(1); goTo(FIT_SPOT, .12, faceFitMirror); });
 }
 function wearUI(startTab = 0) {
   const inFit = RM.zoneAt(P.x, P.z) === 'fit';
@@ -168,19 +177,12 @@ function wearUI(startTab = 0) {
       sfx('rustle'); if (x.k === 'top') later(.18, () => sfx('zipper', { v: .8 })); chirp(7);
       dress(); checkAch(); go(tab);
     }, {
-      top: `<div class="row"><button class="btn ${tab ? '' : 'on'}" data-t="0">ぼうし</button><button class="btn ${tab ? 'on' : ''}" data-t="1">ふく</button><span class="sub">${inFit ? '目のまえの 大きな かがみで 見えるよ' : '試着室や かがみで 見えるよ'}</span></div>`,
+      top: `<div class="row"><button class="btn ${tab ? '' : 'on'}" data-t="0">ぼうし</button><button class="btn ${tab ? 'on' : ''}" data-t="1">ふく</button><span class="sub">${inFit ? '目のまえの 大きな かがみで 見えるよ' : '試着室の 大きな かがみで 見えるよ'}</span></div>`,
       bot: '<div class="row c" style="margin:16px 0 0"><button class="btn b" data-r>🎲 おまかせ</button><button class="btn p" data-m>かがみを 見る</button></div>'
     });
     c.querySelectorAll('[data-t]').forEach(b => b.onclick = () => go(+b.dataset.t));
     c.querySelector('[data-r]').onclick = () => { UI.close(); fitRandom(); };
-    c.querySelector('[data-m]').onclick = () => {
-      UI.close();
-      if (inFit) { faceFitMirror(); }
-      else {
-        const m = F.mirror, n = V3(0, 0, 1).applyQuaternion(m.quaternion), q = m.position.clone().addScaledVector(n, 1.25);
-        goTo(q, .15, () => { const y = Math.atan2(n.x, n.z), a = P.yaw; let d = y - a; d = Math.atan2(Math.sin(d), Math.cos(d)); const p0 = P.pitch; tween(.5, k => { P.yaw = a + d * k; P.pitch = lerp(p0, -.05, k); }); });
-      }
-    };
+    c.querySelector('[data-m]').onclick = () => { UI.close(); goFitMirror(); };
   };
   go(startTab);
 }
@@ -234,7 +236,7 @@ async function fitShow() {
   if (S.fitShowBusy || S.busy) return;
   S.fitShowBusy = 1;
   const inFit = RM.zoneAt(P.x, P.z) === 'fit';
-  if (inFit) { slideTo(3.15, 1.30); faceFitMirror(); }
+  if (inFit) { slideTo(FIT_SPOT.x, FIT_SPOT.z); faceFitMirror(); }
   // カーテンを閉めてお着替え演出！
   if (fitOpen) await fitCurtainUse(0, false, true);
   sfx('rustle', { pos: V3(3.3, 1.2, 1.3) });
@@ -648,7 +650,7 @@ export function setup() {
   R0('fitCurt', RM.fitCurtain, { name: '試着室の カーテン', get useL() { return fitOpen ? 'しめる' : 'あける'; }, box: [.10, RM.FIT_D.h, RM.FIT_D.w, 0, RM.FIT_D.h / 2, RM.FIT_D.w / 2], use: () => fitCurtainUse() });
   R0('fitRack', F.fitRoom.rack, { name: 'ようふく ラック', useL: 'きがえる', use2L: 'おまかせ', use2: fitRandom, can2: () => true, hl: F.fitRoom.hangers, box: [1.05, 1.45, .36, 0, -.12, 0], use() { shakeHangers(); wearUI(1); } });
   R0('fitHats', F.fitRoom.hatShelf, { name: 'ぼうし だな', useL: 'ぼうしを えらぶ', box: [.76, .72, .32, 0, .06, 0], use() { sfx('hanger', { pos: wp(F.fitRoom.hatShelf) }); wearUI(0); } });
-  R0('fitMir', F.fitRoom.mirror, { name: '大きな かがみ', useL: 'ポーズ！', use2L: 'きがえる', use2: () => wearUI(0), can2: () => true, hl: F.fitRoom.mirrorFrame, box: [.12, 1.54, .88, 0, 0, 0], use: fitPose });
+  R0('fitMir', F.fitRoom.mirror, { name: '大きな かがみ', useL: 'ポーズ！', use2L: 'きがえる', use2: () => wearUI(0), can2: () => true, hl: F.fitRoom.mirrorFrame, box: [.12, F.fitRoom.mh + .1, F.fitRoom.mw + .1, 0, 0, 0], use: fitPose });
   R0('fitPan', F.fitRoom.panel, { name: 'ランウェイ パネル', useL: 'ショー・せってい', pad: .05, use: fitPanelUse });
   // お風呂インタラクション登録（bathD は壁厚2.38..2.50内に収め誤反応を防止）
   R0('bathD', RM.bathDoor, { name: 'お風呂の 引き戸', get useL() { return bathOpen ? 'しめる' : 'あける'; }, box: [.08, RM.BATH_D.h, RM.BATH_D.w, 0, RM.BATH_D.h / 2, 0], use: () => bathDoorUse() });
@@ -679,9 +681,9 @@ export function setup() {
   R0('frame', F.frame, { name: 'けんちゃんの 絵', get useL() { return S.dood && S.glass ? 'もとに もどる' : '見る'; }, use() { if (S.dood && S.glass) api.doodle(); else UI.picture(!!save.got.glasses); } }); R0('cal', F.cal, { name: 'カレンダー', useL: '日づけ', hold: true, wall: true, wallfix: true, use() { UI.clockPanel(T); } }); R0('papa', F.papa, { name: 'パパ（ねてる）', useL: 'つんつん', on: papaHere, use: papaUse }); R0('bunk', (() => { const g = group(); F.bed.add(g); return g; })(), { name: 'けんちゃんの ベッド', useL: 'のぼって ねる', hl: null, box: [.94, .36, 1.9, 0, 1.4, 0], use: sleepUse }); R0('robo', F.robo, { name: 'そうじロボ 2078ごう', useL: 'はなす', use() { sfx('robo', { pos: wp(F.robo) }); const n = 2 + Math.random() * 98 | 0; toast('🤖', `${n} は ${isP(BigInt(n)) ? 'そすう' : factorS(n)} ロボ！`); S.rob = 1.5; } });
   F.mikans.push(...[[.1, .47, .06], [.16, .47, .1], [.13, .52, .09], [-.2, .418, .1]].map(([x, y, z], i) => { const m = F.makeMikan(); m.position.set(x, y, z); F.kotatsu.add(m); const id = 'mikan' + i, eat = () => { sfx('pop'); sfx('sip', { rate: 1.3, v: .6 }); if (H.held && H.held.it.id === id) H.held = null; m.visible = false; toast('🍊', 'もぐもぐ… あまい！', '', { ms: 1600 }); count('mikan'); later(45, () => { F.kotatsu.add(m); m.position.set(x, y, z); m.rotation.set(0, 0, 0); m.visible = true; }); }; R0(id, m, { name: 'みかん', useL: 'たべる', hold: true, temp: true, use: eat, heldUse: eat, heldL: 'たべる' }); return m; }));
   // 家具（もようがえ）
-  for (const f of Object.values(F.furn)) { const id = 'f_' + f.id, h = f.o, uses = { mirror: { useL: 'きがえる', use: () => wearUI(0) }, blockBox: { useL: 'ブロックを とる', use: blockUI }, plant: { useL: 'さわる', use() { squash(F.plant, .08); sfx('paper', { pos: wp(F.plant) }); if (Math.random() < .12) gem(scene, wp(F.plant).add(V3(-.25, .05, 0))); } }, shelf: { useL: 'ずかん', use: () => UI.book() } }[f.id] || {}; R0(id, h, { name: f.name, furn: f, hold: true, ...uses, box: { bed: [1, 1.6, 1.95, 0, .8, 0], kotatsu: [.8, .42, .8, 0, .21, 0] }[f.id] }); F.syncSolid(f); }
+  for (const f of Object.values(F.furn)) { const id = 'f_' + f.id, h = f.o, uses = { blockBox: { useL: 'ブロックを とる', use: blockUI }, plant: { useL: 'さわる', use() { squash(F.plant, .08); sfx('paper', { pos: wp(F.plant) }); if (Math.random() < .12) gem(scene, wp(F.plant).add(V3(-.25, .05, 0))); } }, shelf: { useL: 'ずかん', use: () => UI.book() } }[f.id] || {}; R0(id, h, { name: f.name, furn: f, hold: true, ...uses, box: { bed: [1, 1.6, 1.95, 0, .8, 0], kotatsu: [.8, .42, .8, 0, .21, 0] }[f.id] }); F.syncSolid(f); }
   save.blocks.forEach(([x, y, z, c]) => mkBlock(c, [x, y, z])); save.papers.forEach(r => { if (r.p) { const it = mkPaper(r); it.o.position.set(...r.p); it.o.rotation.set(...r.r); } });
-  F.avatar.traverse(o => o.layers.set(1)); dress(); fillShelf(); O.setTower(save.set.tower); O.setLampFade(() => { }); skyNow(); dayChange(); drawClk(0); drawPc(0); I.copyTex.redraw((g, W, HH) => { g.fillStyle = '#0a2a6a'; g.fillRect(0, 0, W, HH); g.fillStyle = '#5fb4ff'; rr(g, 70, 26, 116, 86, 8); g.fill(); text(g, 'コピー', W / 2, 136, 32, '#fff'); }); if (S.dood === undefined) S.dood = 0; if (save.own.sbook === undefined) I.drawers.hon.userData.books[2].visible = false;
+  F.avatar.traverse(o => { o.layers.set(1); o.frustumCulled = false; }); dress(); fillShelf(); O.setTower(save.set.tower); O.setLampFade(() => { }); skyNow(); dayChange(); drawClk(0); drawPc(0); I.copyTex.redraw((g, W, HH) => { g.fillStyle = '#0a2a6a'; g.fillRect(0, 0, W, HH); g.fillStyle = '#5fb4ff'; rr(g, 70, 26, 116, 86, 8); g.fill(); text(g, 'コピー', W / 2, 136, 32, '#fff'); }); if (S.dood === undefined) S.dood = 0; if (save.own.sbook === undefined) I.drawers.hon.userData.books[2].visible = false;
   O.onFire.pop = () => { sfx('fwPop', { v: S.view || RM.zoneAt(P.x, P.z) === 'ext' ? .95 : .35, bus: 'amb', rate: rnd(.8, 1.2) }); }; O.onThunder.hit = () => later(rnd(.25, 1.1), () => sfx('thunder', { bus: 'amb', v: 1, rate: rnd(.85, 1.1) }));
 }
 const isP = n => { if (n < 2n) return false; for (let i = 2n; i * i <= n && i < 60000n; i++) if (n % i === 0n) return false; return true; }; const factorS = n => { const f = []; let m = n; for (let p = 2; p <= m; p++) while (m % p === 0) { f.push(p); m /= p; } return f.join('×'); };

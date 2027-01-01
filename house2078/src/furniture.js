@@ -1,4 +1,4 @@
-// 絵には うつっていない ところ：ベッド、こたつ、たな、かがみ、トイレ、キッチン、試着室、お風呂、274階エレベーター＆外階段
+// 絵には うつっていない ところ：ベッド、こたつ、たな、トイレ、キッチン、試着室、お風呂、274階エレベーター＆外階段
 import { THREE, scene, M, T, mat, rawMat, glow, box, cyl, ball, plane, tube, group, bake, keep, mesh, canvasTex, text, rr, V3, U, rnd, sketch } from './core.js';
 import { R, TO, HALL, FIT, BATH, EXT, EXT_D, solid, surf, blob, toilet, hall, fit, bath, ext, wallShade } from './room.js';
 import { add } from './items.js';
@@ -43,9 +43,6 @@ export const shelf = group(); export const shelfSlots = [];
   for (let r = 0; r < 4; r++)for (let c = 0; c < 6; c++) shelfSlots.push([-.44 + c * .176, [1.132, .772, .412, .052][r], -.03]);
   F('shelf', 'たからものだな', shelf, R.x1 - .15, 3.45, -Math.PI / 2, .56, .15, 1.6);
 }
-/* すがたみ */
-export const mirror = group(); export const mirrorHole = { w: .44, h: 1.36, y: .82 };
-{ const { w, h, y } = mirrorHole; for (const s of [-1, 1]) mirror.add(box(.045, h + .09, .035, M.trim, s * (w / 2 + .02), y, 0, { rot: true }), box(w, .045, .035, M.trim, 0, y + s * (h / 2 + .022), 0), box(.05, .03, .3, M.post, s * .2, .015, -.02)); mirror.add(box(w, h, .01, M.dark, 0, y, -.012, { r: 0 })); bake(mirror); under(mirror, .7, .5); F('mirror', 'かがみ', mirror, R.x1 - .09, 1.9, -Math.PI / 2, .28, .1, 1.6); }
 /* ブロックばこ */
 export const blockBox = group(); export const BLOCKC = [0x9a6a3c, 0x7a7f86, 0x4aa84f, 0xe2574c, 0xf0c033, 0x3d8fd9, 0xf4f1ea, 0x8f5cc9];
 { const w = .52, d = .36, h = .26; for (const s of [-1, 1]) blockBox.add(box(w, h, .018, M.drawer, 0, h / 2, s * d / 2), box(.018, h, d, M.drawer, s * w / 2, h / 2, 0)); blockBox.add(box(w, .015, d, M.dark, 0, .01, 0, { r: 0 })); let i = 0; for (let x = -2; x <= 2; x++)for (let z = -1; z <= 1; z++) { const b = box(.088, .088, .088, mat(BLOCKC[i++ % 8], { roughness: .7 }), x * .096, .17 + rnd(.05), z * .1, { r: .006 }); b.rotation.set(rnd(-.2, .2), rnd(-.4, .4), rnd(-.2, .2)); blockBox.add(b); } blockBox.add(plane(.36, .1, mat(0xffffff, { map: canvasTex(512, 142, (g, W, H) => { g.fillStyle = '#efe0bd'; g.fillRect(0, 0, W, H); text(g, 'ブロックばこ', W / 2, H / 2 + 5, 70, '#5a2c14'); }) }), 0, .13, d / 2 + .0105)); bake(blockBox); under(blockBox, .8, .6); F('blockBox', 'ブロックばこ', blockBox, -.72, 5.45, Math.PI, .28, .2, .3); }
@@ -81,8 +78,8 @@ export const wc = {}; const addT = (o, ...a) => { add(o, ...a); toilet.add(o); }
 export const fitRoom = {};
 {
   const g = group(), { x0, x1, z0, z1 } = FIT, cz = (z0 + z1) / 2;
-  // 東壁の大型全身女優ミラー（x = x1 - .03, z = 1.30）
-  const mw = .82, mh = 1.52, my = .94, mx = x1 - .035;
+  // 東壁の大型全身女優ミラー（x = x1 - .035, z = 1.30：入口から一直線。足元から帽子まで全身がうつる大きさ）
+  const mw = .92, mh = 1.66, my = .98, mx = x1 - .035;
   const fM = M.gold, bM = M.dark;
   const mf = keep(group(
     box(.03, mh + .12, .055, fM, mx, my, cz - mw / 2 - .025, { r: .008 }),
@@ -95,17 +92,24 @@ export const fitRoom = {};
   // 女優ミラーの電球12個（色変更対応）
   fitRoom.bulbM = glow(0xfff5d8);
   const bulbs = group();
-  for (let i = 0; i < 4; i++) {
-    const by = my - .56 + i * .37;
+  for (let i = 0; i < 5; i++) {
+    const by = my - .66 + i * .33;
     bulbs.add(ball(.02, fitRoom.bulbM, mx - .022, by, cz - mw / 2 - .025, 10, 8), ball(.02, fitRoom.bulbM, mx - .022, by, cz + mw / 2 + .025, 10, 8));
   }
-  for (let i = 0; i < 4; i++) {
-    const bz = cz - .3 + i * .2;
+  for (let i = 0; i < 5; i++) {
+    const bz = cz - .36 + i * .18;
     bulbs.add(ball(.02, fitRoom.bulbM, mx - .022, my + mh / 2 + .028, bz, 10, 8));
   }
   fit.add(keep(bulbs));
-  fitRoom.mhole = [mx - .016, my, cz, mw, mh];
+  fitRoom.mhole = [mx - .018, my, cz, mw, mh]; fitRoom.mw = mw; fitRoom.mh = mh;
   fitRoom.mirror = keep(group()); fitRoom.mirror.position.set(mx - .02, my, cz); fit.add(fitRoom.mirror);
+  // 鏡の手前のフットライト（ランウェイの はし）。ここより前へは進めないので、鏡に近づきすぎて顔や帽子が切れない
+  const flx = x1 - .50;
+  g.add(box(.06, .045, mw + .16, M.desk, flx, .023, cz, { r: .008 }));
+  const foot = group();
+  for (let i = 0; i < 6; i++) foot.add(ball(.014, fitRoom.bulbM, flx - .032, .03, cz - (mw + .04) / 2 + i * (mw + .04) / 5, 8, 6));
+  fit.add(keep(foot));
+  solid(flx - .02, x1, z0, z1, .75);
   // ハンガーラック（北壁 z = z0 + .18, x = 2.74..3.76）
   const rx0 = 2.78, rx1 = 3.74, rcx = (rx0 + rx1) / 2, rz = z0 + .22;
   g.add(
@@ -145,13 +149,13 @@ export const fitRoom = {};
   ));
   bake(hs); hs.position.set(hcx, 1.15, hz); fit.add(hs); fitRoom.hatShelf = hs;
   // 試着用の丸スツール（南西寄り x = 2.86, z = 1.80）
-  const stx = 2.86, stz = 1.82;
+  const stx = 2.90, stz = 1.88;
   g.add(cyl(.17, .17, .065, cloth(0xe46b68), stx, .40, stz, 24), cyl(.15, .15, .02, M.trim, stx, .36, stz, 20));
   for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + .4; g.add(cyl(.014, .011, .36, M.post, stx + Math.cos(a) * .11, .18, stz + Math.sin(a) * .11, 8)); }
   solid(stx - .20, stx + .20, stz - .20, z1, .48);
   // 入口のくつぬぎマット＆ちいさな靴
-  g.add(cyl(.22, .22, .008, cloth(0x528068), 2.74, .005, 1.23, 24));
-  // ファッションショー＆スポットライト操作パネル（西壁内側の南側 x = x0 + .02, z = 1.82, y = 1.24）
+  g.add(cyl(.22, .22, .008, cloth(0x528068), 2.74, .005, 1.30, 24));
+  // ファッションショー＆スポットライト操作パネル（西壁内側の南側 x = x0 + .02, z = 1.90, y = 1.24：入口の開口をよける）
   const spT = canvasTex(256, 320, (q, W, H) => {
     q.fillStyle = '#282230'; q.fillRect(0, 0, W, H);
     q.strokeStyle = '#ffd56b'; q.lineWidth = 8; q.strokeRect(6, 6, W - 12, H - 12);
@@ -162,7 +166,7 @@ export const fitRoom = {};
     });
   });
   fitRoom.panel = keep(group(box(.024, .34, .27, M.black, 0, 0, 0, { r: .006 }), plane(.25, .31, glow(0xffffff, { map: spT, toneMapped: false }), .013, 0, 0).rotateY(Math.PI / 2)));
-  fitRoom.panel.position.set(x0 + .02, 1.24, 1.84);
+  fitRoom.panel.position.set(x0 + .02, 1.24, 1.90);
   fit.add(fitRoom.panel);
   bake(g); fit.add(g);
 }

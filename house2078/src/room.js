@@ -10,8 +10,8 @@ export const TO = { x0: 1.20, x1: 2.48, z0: -2.0, z1: -.12, h: 2.3 };    // ト�
 export const DOOR = { x: 1.72, w: .87, h: 2.0 };
 export const EXIT = { x: .16, w: .68, h: 1.66 };                          // 出口（274かいへ）
 export const WIN = { x: -.68, y: 1.351, w: .84, h: .76 };
-export const FIT_D = { z: 1.23, w: .74, h: 1.98 };                        // 試着室入口（東壁：鏡の左）
-export const FIT = { x0: 2.50, x1: 4.08, z0: .52, z1: 2.08, h: 2.32 };    // 試着室
+export const FIT_D = { z: 1.30, w: .86, h: 1.98 };                        // 試着室入口（東壁：中の大きな鏡と一直線）
+export const FIT = { x0: 2.50, x1: 4.36, z0: .52, z1: 2.08, h: 2.32 };    // 試着室（奥行を広げて全身が鏡にうつる）
 export const BATH_D = { z: 4.54, w: .80, h: 1.98 };                       // お風呂入口（東壁：棚とキッチンの間）
 export const BATH = { x0: 2.50, x1: 5.18, z0: 3.12, z1: 5.68, h: 2.34 };  // お風呂
 export const HALL = { x0: -.22, x1: 1.65, vx1: 1.18, vz0: -2.05, z0: -4.50, z1: -.12, h: 2.35, ex0: -.08, ex1: .98, ez0: -5.65 };
@@ -131,7 +131,7 @@ for (const [x, z] of [[-1.12, .75], [.55, .75], [-.05, 2.7], [.5, 4.65]]) { st.a
   lights.hemi = { color: new THREE.Color(0xfff0dd), ground: new THREE.Color(0x7a5a40), intensity: .8 };
   lights.main = p(0xffe8d0, 15, 9, -.05, 2.36, 2.7, 1.6); lights.a = p(0xffd2a4, 1.45, 3.8, -1.12, 2.22, .75); lights.b = p(0xffd2a4, 1.5, 4.0, .55, 2.22, .78); lights.back = p(0xffe4c6, 3.4, 5.8, .55, 2.2, 4.75);
   lights.win = p(0xbfd9ff, 0, 5, WIN.x - .03, 1.62, .5, 1.6); lights.toilet = p(0xfff2dd, 0, 3.4, (TO.x0 + TO.x1) / 2, 2.0, -1.0); lights.hall = p(0xf2f7ff, 3.8, 8.8, .65, 2.2, -2.8, 1.35);
-  lights.fit = p(0xfff2dd, 4.4, 5.2, 3.28, 2.22, 1.30, 1.45);
+  lights.fit = p(0xfff2dd, 4.4, 5.2, 4.20, 1.80, 1.30, 1.45);   // 女優ミラーの手前上：鏡を見る自分を正面から照らす
   lights.bath = p(0xf0fbff, 5.4, 6.4, 3.84, 2.24, 4.40, 1.35);
   lights.ext = p(0xffe5b8, 3.6, 6.8, 1.96, 2.15, -3.41, 1.35);
   lights.list = [lights.main, lights.a, lights.b, lights.back, lights.win, lights.toilet, lights.hall, lights.fit, lights.bath, lights.ext];

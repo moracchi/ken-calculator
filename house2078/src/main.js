@@ -8,12 +8,29 @@ const cv = $('#c'); const rd = new THREE.WebGLRenderer({ canvas: cv, antialias: 
 rd.toneMapping = THREE.ACESFilmicToneMapping; rd.toneMappingExposure = 1.06; rd.info.autoReset = false;
 const mouse0 = matchMedia('(hover:hover) and (pointer:fine)').matches; let dpr = 1, want = 0; const devD = window.devicePixelRatio || 1; const mirrors = [];
 function size() { rd.setPixelRatio(dpr); rd.setSize(innerWidth, innerHeight, false); }
-api.quality = () => { const q = save.set.q; want = Math.min(devD, { 0: .75, 1: 1, 2: 1.75 }[q] || (mouse0 ? 1 : 1.2)); fa = 14; fn = 0; mirrors.forEach(m => m.visible = q !== '0'); };
+api.quality = () => { const q = save.set.q; want = Math.min(devD, { 0: .75, 1: 1, 2: 1.75 }[q] || (mouse0 ? 1 : 1.2)); fa = 14; fn = 0; mirVis(); };
+/** かるい画質では鏡をけす。ただし 試着室の大きな鏡（always）は きがえの主役なので いつもうつす */
+const mirVis = () => mirrors.forEach(m => m.visible = save.set.q !== '0' || m.userData.always);
 /* 重いときだけ 画質を1段ずつ下げる。上げ下げを くり返さない。大きさの変更は 描く直前にする（途中でやると 画面が一瞬 黒くなる） */
 let fa = 14, fn = 0; function adapt(ms) { if (save.set.q !== 'auto' || ms > 120) return; fa = lerp(fa, ms, .04); if (++fn < 90) return; fn = 0; if (fa > 21 && dpr > .6) { want = Math.max(.6, dpr * .84); fa = 16; } }
 addEventListener('resize', () => { want = want || dpr; rz = 1; }); let rz = 1;
 /* ---------- かがみ ---------- */
-const tv2 = V3(0, 0, 0); function mkMirror(w, h, x, y, z, ry, par, px) { const m = new Reflector(new THREE.PlaneGeometry(w, h), { textureWidth: px, textureHeight: Math.round(px * h / w), clipBias: .003, color: 0x9a9a9a, multisample: 0 }); m.position.set(x, y, z); m.rotation.y = ry; m.getReflectionCamera(camera).layers.enable(1); m.raycast = () => { }; m.userData.noline = m.userData.keep = m.userData.nohl = true; const f = m.onBeforeRender; let n = 0; m.onBeforeRender = (r, s, c) => { if (c !== camera || n++ % (camera.position.distanceTo(m.getWorldPosition(tv2)) > 2.6 ? 45 : 3)) return; olMat.visible = false; f.call(m, r, s, c); olMat.visible = true; }; par.add(m); mirrors.push(m); return m; }
+/** 鏡をつくる。o.color=鏡面の色（明るいほど くっきり）、o.always=かるい画質でもけさない、o.zone=その空間にいる間は毎フレーム描く */
+const tv2 = V3(0, 0, 0); let frameNo = 0;
+function mkMirror(w, h, x, y, z, ry, par, px, o = {}) {
+  const m = new Reflector(new THREE.PlaneGeometry(w, h), { textureWidth: px, textureHeight: Math.round(px * h / w), clipBias: .003, color: o.color ?? 0x9a9a9a, multisample: 0 });
+  m.position.set(x, y, z); m.rotation.y = ry; m.getReflectionCamera(camera).layers.enable(1); m.raycast = () => { };
+  Object.assign(m.userData, { noline: true, keep: true, nohl: true, always: !!o.always });
+  const f = m.onBeforeRender; let n = 0, seen = -9;
+  m.onBeforeRender = (r, s, c) => {
+    if (c !== camera) return;
+    const fresh = frameNo - seen > 1; seen = frameNo;        // 見えはじめた 最初のフレームは かならず描く（古い映像を出さない）
+    const every = o.zone && RM.zoneAt(camera.position.x, camera.position.z) === o.zone ? 1 : camera.position.distanceTo(m.getWorldPosition(tv2)) > 2.6 ? 45 : 3;
+    if (!fresh && n++ % every) return;
+    olMat.visible = false; f.call(m, r, s, c); olMat.visible = true;
+  };
+  par.add(m); mirrors.push(m); return m;
+}
 /* ---------- ボタン ---------- */
 const B = [$('#a1'), $('#a2'), $('#a3')]; let sig = '';
 function acts() {
@@ -52,6 +69,7 @@ let playing = false, T0 = performance.now(), t = 0, still = 0; export function f
 }
 export function step(dt) {
   if (rz || (want && want !== dpr)) { rz = 0; dpr = want || dpr; size(); }
+  frameNo++;
   t += dt; U.uTime.value = t; runJobs(dt); A.movePlayer(dt, t); A.applyCam(t); if (S.view && S.look) { camera.rotation.y += S.look.y; camera.rotation.x += S.look.p; camera.updateMatrixWorld(); } if (playing) { A.updateAct(dt, t); GM.tick(dt, t); drawActs(); } else GM.applyLight(dt, t); const H0 = rd.domElement.height; updateFx(dt, H0 * .9); O.updateOut(dt, 1, t);
   const z = camera.position.z, x = camera.position.x, cz = RM.zoneAt(x, z);
   const inWC = cz === 'wc', inExt = cz === 'ext', inHall = cz === 'hall', inFit = cz === 'fit', inBath = cz === 'bath';
@@ -68,7 +86,7 @@ export function step(dt) {
 const tv = V3(0, 0, 0);
 /* ---------- はじまり ---------- */
 async function boot() {
-  await Promise.all(loading); api.quality(); mkMirror(F.mirrorHole.w, F.mirrorHole.h, 0, F.mirrorHole.y, .001, 0, F.mirror, 220); const [mx, my, mz, mw, mh] = F.wc.mhole; mkMirror(mw, mh, mx, my, mz, Math.PI / 2, RM.toilet, 200); const [fx, fy, fz, fw, fh] = F.fitRoom.mhole; mkMirror(fw, fh, fx, fy, fz, -Math.PI / 2, RM.fit, 240); mirrors.forEach(m => m.visible = save.set.q !== '0');
+  await Promise.all(loading); api.quality(); const [mx, my, mz, mw, mh] = F.wc.mhole; mkMirror(mw, mh, mx, my, mz, Math.PI / 2, RM.toilet, 200); const [fx, fy, fz, fw, fh] = F.fitRoom.mhole; mkMirror(fw, fh, fx, fy, fz, -Math.PI / 2, RM.fit, 360, { color: 0xc8c8c8, always: true, zone: 'fit' }); mirVis();
   GM.setup(); scene.updateMatrixWorld(true); addLines(scene); U.uPaint.value = -1; U.uPO.value.set(0, 1.2, 0); setLines(false); setLines(true); step(.016); GM.skyNow(); step(.016); const go = $('#go'); go.disabled = false; go.textContent = '絵の 中に はいる'; requestAnimationFrame(frame); go.onclick = enter; SND.prep(); window.__H = { step, A, GM, UI, O, I, F, RM, SND, U, save, rd, camera, scene, THREE };
 }
 async function enter() {
