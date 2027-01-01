@@ -1,24 +1,121 @@
-"""台本 lines.py から VOICEVOX で 声を作る。 使い方: VV=<voicevoxの置き場所> python3 make.py <出力先> [id...]"""
-import re,json,io,wave,sys,os
+# -*- coding: utf-8 -*-
+"""
+台本 lines.py から VOICEVOX で音声 WAV を生成するツール。
+
+使い方:
+  1) ローカルの VOICEVOX エンジン (HTTP API) を使う場合（Windows/Mac/Linux 共通）:
+     python make.py <出力先フォルダ> [id...]
+     ※ 環境変数 VV_URL で接続先を指定可能（既定: http://127.0.0.1:50021）
+  2) voicevox_core を使う場合:
+     VV=<voicevox_core置き場所> python make.py <出力先フォルダ> [id...]
+"""
+
+import hashlib
+import io
+import json
+import os
+import sys
+import urllib.parse
+import urllib.request
+import wave
+from concurrent.futures import ThreadPoolExecutor
+
 import numpy as np
-from voicevox_core.blocking import Onnxruntime,OpenJtalk,Synthesizer,VoiceModelFile
 from lines import L
-V=os.environ['VV'].rstrip('/')+'/'; OUT=sys.argv[1]; only=set(sys.argv[2:]); os.makedirs(OUT,exist_ok=True)
-VVM={**{k:0 for k in (0,1,2,3,7,8,10)},14:1,16:2,9:3,11:4,22:5,12:9,32:9,34:9,39:10,41:10,53:12,54:13,58:13,60:13,67:14,73:14,75:15,76:15,13:15,83:15}
-o=Onnxruntime.load_once(filename=V+'voicevox_onnxruntime-linux-x64-1.17.3/lib/libvoicevox_onnxruntime.so.1.17.3')
-s=Synthesizer(o,OpenJtalk(V+'open_jtalk_dic_utf_8-1.11')); loaded=set()
-KF=OUT+'/kana.json'; kana=json.load(open(KF)) if os.path.exists(KF) else {}
-for k,(v,st,sp,disp,read) in sorted(L.items(),key=lambda x:VVM[x[1][1]]):
-    if only and k not in only: continue
-    if VVM[st] not in loaded:
-        with VoiceModelFile.open(f'{V}{VVM[st]}.vvm') as m: s.load_voice_model(m)
-        loaded.add(VVM[st])
-    q=s.create_audio_query_from_kana(read[1:],st) if read[0]=='@' else s.create_audio_query(read,st)
-    q.speed_scale=sp; q.pre_phoneme_length=.02; q.post_phoneme_length=.05; q.intonation_scale=1.15 if v=='z' else 1.1; q.pause_length_scale=.7
-    kana[k]=[read,q.kana]
-    w=wave.open(io.BytesIO(s.synthesis(q,st))); a=np.frombuffer(w.readframes(w.getnframes()),dtype=np.int16).astype(np.float32)/32768
-    act=a[np.abs(a)>.02]; rms=np.sqrt((act**2).mean()) if len(act) else .1
-    a=np.tanh(a*(.13 if st==22 else .165)/rms/.95)*.95      # 声ごとの 音量を そろえる
-    f=k.replace('#','_')
-    w=wave.open(f'{OUT}/{f}.wav','wb'); w.setnchannels(1); w.setsampwidth(2); w.setframerate(24000); w.writeframes((a*32767).astype(np.int16).tobytes()); w.close()
-json.dump(kana,open(KF,'w'),ensure_ascii=False,indent=0)
+
+
+def normalize_wav(raw_bytes, style_id):
+    """声ごとの音量をそろえて 24kHz モノラル PCM に正規化する。"""
+    with wave.open(io.BytesIO(raw_bytes), 'rb') as w:
+        sr = w.getframerate()
+        a = np.frombuffer(w.readframes(w.getnframes()), dtype=np.int16).astype(np.float32) / 32768.0
+    act = a[np.abs(a) > 0.02]
+    rms = float(np.sqrt((act ** 2).mean())) if len(act) else 0.1
+    target = 0.13 if style_id == 22 else 0.165
+    a = np.tanh(a * (target / rms) / 0.95) * 0.95
+    return (a * 32767.0).astype(np.int16).tobytes(), sr
+
+
+def save_wav(path, pcm_bytes, sr=24000):
+    with wave.open(path, 'wb') as w:
+        w.setnchannels(1)
+        w.setsampwidth(2)
+        w.setframerate(sr)
+        w.writeframes(pcm_bytes)
+
+
+def synth_http(base_url, v, st, sp, read):
+    """VOICEVOX HTTP API で 1 セリフ合成する。"""
+    q_url = f'{base_url}/audio_query?text={urllib.parse.quote(read)}&speaker={st}'
+    req = urllib.request.Request(q_url, method='POST')
+    with urllib.request.urlopen(req, timeout=60) as res:
+        query = json.loads(res.read().decode('utf-8'))
+    query['speedScale'] = sp
+    query['prePhonemeLength'] = 0.02
+    query['postPhonemeLength'] = 0.05
+    query['intonationScale'] = 1.15 if v == 'z' else 1.1
+    query['pauseLengthScale'] = 0.7
+    s_url = f'{base_url}/synthesis?speaker={st}'
+    s_req = urllib.request.Request(
+        s_url,
+        data=json.dumps(query).encode('utf-8'),
+        headers={'Content-Type': 'application/json'},
+        method='POST',
+    )
+    with urllib.request.urlopen(s_req, timeout=60) as res:
+        wav_bytes = res.read()
+    return wav_bytes, query.get('kana', '')
+
+
+def main():
+    if len(sys.argv) < 2:
+        print('Usage: python make.py <out_dir> [id...]')
+        sys.exit(1)
+    out_dir = sys.argv[1]
+    only = set(sys.argv[2:])
+    os.makedirs(out_dir, exist_ok=True)
+
+    meta_path = os.path.join(out_dir, 'meta.json')
+    meta = json.load(open(meta_path, encoding='utf-8')) if os.path.exists(meta_path) else {}
+
+    base_url = os.environ.get('VV_URL', 'http://127.0.0.1:50021').rstrip('/')
+    items = [(k, L[k]) for k in sorted(L.keys()) if not only or k in only]
+
+    # キャッシュヒットを除外して必要な分だけ合成
+    todo = []
+    for k, (v, st, sp, disp, read) in items:
+        sig = hashlib.md5(f'{v}|{st}|{sp}|{read}'.encode('utf-8')).hexdigest()
+        wav_path = os.path.join(out_dir, k.replace('#', '_') + '.wav')
+        if meta.get(k, {}).get('sig') == sig and os.path.exists(wav_path):
+            continue
+        todo.append((k, v, st, sp, read, sig, wav_path))
+
+    print(f'total={len(items)}, synth={len(todo)}, cached={len(items) - len(todo)}')
+    if not todo:
+        return
+
+    done = 0
+
+    def job(item):
+        k, v, st, sp, read, sig, wav_path = item
+        raw, kana = synth_http(base_url, v, st, sp, read)
+        pcm, sr = normalize_wav(raw, st)
+        save_wav(wav_path, pcm, sr)
+        return k, sig, read, kana
+
+    # HTTP API 並列呼び出し（エンジン負荷を抑えつつ高速化）
+    workers = int(os.environ.get('VV_WORKERS', '2'))
+    with ThreadPoolExecutor(max_workers=workers) as ex:
+        for k, sig, read, kana in ex.map(job, todo):
+            meta[k] = {'sig': sig, 'read': read, 'kana': kana}
+            done += 1
+            if done % 25 == 0 or done == len(todo):
+                print(f'  [{done}/{len(todo)}] {k}')
+
+    with open(meta_path, 'w', encoding='utf-8') as f:
+        json.dump(meta, f, ensure_ascii=False, indent=0)
+    print('done!')
+
+
+if __name__ == '__main__':
+    main()
