@@ -149,3 +149,18 @@ export function drawWindow(rd, t, setPx) {
   nextW = t + (show > 0 || wK.rain > .1 || wK.snow > .1 || fl > 0 || U.uTime.value - fwLast < 4 ? .066 : .16); const mx = (a[2] - a[0]) * .22, my = (a[3] - a[1]) * .22; r.set(a[0] - mx, a[1] - my, a[2] + mx, a[3] + my); const n = ocam.near; ocam.projectionMatrix.makePerspective(r.x * n, r.z * n, r.w * n, r.y * n, n, ocam.far); ocam.projectionMatrixInverse.copy(ocam.projectionMatrix).invert(); ocam.position.set(WIN.x, 1.25, .05); setPx(512 / (r.w - r.y) * 1.155 / 760); rd.setRenderTarget(RT); rd.render(oscene, ocam); rd.setRenderTarget(null);
 }
 export function setPx(px) { for (const p of [lp, bc, cars, snowM, fw]) p.material.uniforms.uPx.value = px; }
+/* 1F地上モード切替（274F高層ビル群・-62m地面を隠して空・星・雨雪・花火だけ残す）＆階段降下時の高度演出 */
+const highCity = [bl, ground, lp, bc, cars, tower];
+let groundMode = false;
+export function setGroundMode(on) {
+  groundMode = !!on;
+  for (const o of highCity) o.visible = !groundMode;
+  rainM.position.set(0, 0, groundMode ? 12 : 0);
+  snowM.position.set(0, 0, groundMode ? 12 : 0);
+  if (groundMode) setAltOffset(0);
+}
+export function setAltOffset(dy) {
+  if (groundMode) return;
+  for (const o of [bl, ground, lp, bc, cars]) o.position.y = dy;
+  tower.position.y = -30 + dy * .75;
+}

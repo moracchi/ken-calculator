@@ -73,15 +73,30 @@ export function step(dt) {
   frameNo++;
   t += dt; U.uTime.value = t; runJobs(dt); A.movePlayer(dt, t); A.applyCam(t); if (S.view && S.look) { camera.rotation.y += S.look.y; camera.rotation.x += S.look.p; camera.updateMatrixWorld(); } if (playing) { A.updateAct(dt, t); GM.tick(dt, t); drawActs(); } else GM.applyLight(dt, t); const H0 = rd.domElement.height; updateFx(dt, H0 * .9); O.updateOut(dt, 1, t);
   const z = camera.position.z, x = camera.position.x, cz = RM.zoneAt(x, z);
-  const inWC = cz === 'wc', inExt = cz === 'ext', inHall = cz === 'hall', inFit = cz === 'fit', inBath = cz === 'bath';
-  RM.toilet.visible = inWC || (RM.door.rotation.y > .01 && !S.view);
-  RM.hall.visible = inHall || inExt || (RM.exitDoor.rotation.y > .01 && !S.view);
-  RM.ext.visible = inExt || inHall;
-  RM.fit.visible = inFit || RM.fitCurtain.scale.z < .98;
-  RM.bath.visible = inBath || Math.abs(RM.bathDoor.position.z - RM.BATH_D.z) > .01;
-  rd.info.reset();
-  const near = (S.view && z < .5) || (cz === 'room' && z < RM.C.z0 + .22) || inExt || inHall;
-  if (near) { O.setPx(H0 / 760); O.pane.visible = false; rd.autoClear = false; rd.clear(); rd.render(O.oscene, camera); rd.clearDepth(); rd.render(scene, camera); rd.autoClear = true; } else { O.pane.visible = cz === 'room'; if (U.uPaint.value > 50 || U.uPaint.value > -.5) O.drawWindow(rd, t, O.setPx); rd.render(scene, camera); }
+  const isF1 = RM.floorState.fl === 1, isMidStair = !isF1 && RM.floorState.stairFl < 274;
+  if (isF1) {
+    RM.room.visible = RM.toilet.visible = RM.hall.visible = RM.ext.visible = RM.fit.visible = RM.bath.visible = false;
+    RM.floor1.visible = true; RM.elevCab.visible = true;
+    rd.info.reset();
+    O.setPx(H0 / 760); O.pane.visible = false; rd.autoClear = false; rd.clear(); rd.render(O.oscene, camera); rd.clearDepth(); rd.render(scene, camera); rd.autoClear = true;
+  } else if (isMidStair) {
+    RM.room.visible = RM.toilet.visible = RM.hall.visible = RM.fit.visible = RM.bath.visible = RM.elevCab.visible = RM.floor1.visible = false;
+    RM.ext.visible = true;
+    rd.info.reset();
+    O.setPx(H0 / 760); O.pane.visible = false; rd.autoClear = false; rd.clear(); rd.render(O.oscene, camera); rd.clearDepth(); rd.render(scene, camera); rd.autoClear = true;
+  } else {
+    const inWC = cz === 'wc', inExt = cz === 'ext', inHall = cz === 'hall', inFit = cz === 'fit', inBath = cz === 'bath';
+    RM.room.visible = true; RM.floor1.visible = false;
+    RM.toilet.visible = inWC || (RM.door.rotation.y > .01 && !S.view);
+    RM.hall.visible = inHall || inExt || (RM.exitDoor.rotation.y > .01 && !S.view);
+    RM.elevCab.visible = RM.hall.visible;
+    RM.ext.visible = inExt || inHall;
+    RM.fit.visible = inFit || RM.fitCurtain.scale.z < .98;
+    RM.bath.visible = inBath || Math.abs(RM.bathDoor.position.z - RM.BATH_D.z) > .01;
+    rd.info.reset();
+    const near = (S.view && z < .5) || (cz === 'room' && z < RM.C.z0 + .22) || inExt || inHall;
+    if (near) { O.setPx(H0 / 760); O.pane.visible = false; rd.autoClear = false; rd.clear(); rd.render(O.oscene, camera); rd.clearDepth(); rd.render(scene, camera); rd.autoClear = true; } else { O.pane.visible = cz === 'room'; if (U.uPaint.value > 50 || U.uPaint.value > -.5) O.drawWindow(rd, t, O.setPx); rd.render(scene, camera); }
+  }
   SND.tickAudio(dt);
 }
 const tv = V3(0, 0, 0);

@@ -515,6 +515,8 @@ const SPACES = {
   wc: [.32, .28, .22],
   hall: [.54, .22, .14],
   ext: [.06, 0, 0],     // 274階の吹き抜け屋外（ドライで開放的）
+  lobby1: [.50, .18, .10], // 1F エントランスホール
+  jct: [.05, 0, 0],     // 1F 市川JCT まえ（屋外・開放的）
 };
 export function setSpace(z) {
   if (!ctx || curSpace === z) return;

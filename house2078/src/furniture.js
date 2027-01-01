@@ -1,6 +1,6 @@
 // 絵には うつっていない ところ：ベッド、こたつ、たな、トイレ、キッチン、試着室、お風呂、274階エレベーター＆外階段
 import { THREE, scene, M, T, mat, rawMat, glow, box, cyl, ball, plane, tube, group, bake, keep, mesh, canvasTex, text, rr, V3, U, rnd, sketch } from './core.js';
-import { R, TO, HALL, FIT, BATH, EXT, EXT_D, solid, surf, blob, toilet, hall, fit, bath, ext, wallShade } from './room.js';
+import { R, TO, HALL, FIT, BATH, EXT, EXT_D, solid, surf, blob, toilet, hall, fit, bath, ext, extTopCap, extMid, elevCab, wallShade } from './room.js';
 import { add } from './items.js';
 export const furn = {};
 /** 動かせる家具。half=[横半分,奥行半分] が あたり判定 */
@@ -612,15 +612,19 @@ export const kitchen = {};
   surf(kw, .06, kd, kx, topY - .03, kzc, 'desk');
   solid(.46, R.x1, kz - .58, kz, 1.72);
 }
-/* ===== 274かいの エレベーター（屋内廊下）＆ 外階段（一度外に出る鉄骨階段） ===== */
+/* ===== 274F/1F 共通エレベーター（274Fと1Fの2ボタンのみ）＆ 下り専用外階段 ===== */
 export const elev = {}; export const stairs = {};
 {
-  // 1) 屋内廊下のエレベーター（そのまま維持）
-  const g = group(), z0 = HALL.z0, ecx = .45;
-  const fp = canvasTex(384, 240, (q, W, H) => { q.fillStyle = '#1f2836'; q.fillRect(0, 0, W, H); q.strokeStyle = '#d4b46a'; q.lineWidth = 10; q.strokeRect(8, 8, W - 16, H - 16); text(q, '274F', W / 2, 92, 114, '#ffe594'); text(q, '274かい  エレベーター・そとかいだん', W / 2, 186, 24, '#e6eef8', { max: W - 36 }); });
+  // 1) 274F廊下の階数表示プレート（最上階）
+  const sg = group(), z0 = HALL.z0, ecx = .45;
+  const fp = canvasTex(384, 240, (q, W, H) => { q.fillStyle = '#1f2836'; q.fillRect(0, 0, W, H); q.strokeStyle = '#d4b46a'; q.lineWidth = 10; q.strokeRect(8, 8, W - 16, H - 16); text(q, '274F', W / 2, 84, 108, '#ffe594'); text(q, 'さいじょうかい（上には 行けません）', W / 2, 164, 20, '#ffd8a8', { max: W - 36 }); text(q, 'エレベーター（1F直通）・下りそとかいだん', W / 2, 202, 19, '#e6eef8', { max: W - 36 }); });
   const fpM = mat(0xffffff, { map: fp, roughness: .35 });
-  const sign1 = plane(.46, .28, fpM, HALL.vx1 - .005, 1.56, -1.25); sign1.rotation.y = -Math.PI / 2; g.add(sign1);
-  const sign2 = plane(.48, .3, fpM, -.212, 1.56, -3.2); sign2.rotation.y = Math.PI / 2; g.add(sign2);
+  const sign1 = plane(.46, .28, fpM, HALL.vx1 - .005, 1.56, -1.25); sign1.rotation.y = -Math.PI / 2; sg.add(sign1);
+  const sign2 = plane(.48, .3, fpM, -.212, 1.56, -3.2); sign2.rotation.y = Math.PI / 2; sg.add(sign2);
+  bake(sg); hall.add(sg);
+
+  // 2) エレベーター本体（274F・1F共通の elevCab へ配置）
+  const g = group();
   const stM = mat(0x9ca4ae, { roughness: .28, metalness: .78 });
   g.add(box(.07, 2.06, .1, stM, -.02, 1.03, z0 + .01, { r: .004 }), box(.07, 2.06, .1, stM, .92, 1.03, z0 + .01, { r: .004 }), box(1.02, .08, .1, stM, ecx, 2.06, z0 + .01, { r: .004 }));
   elev.indTex = canvasTex(256, 96); elev.inTex = canvasTex(256, 96);
@@ -630,60 +634,111 @@ export const elev = {}; export const stairs = {};
   const dM = mat(0xbcc3cc, { roughness: .25, metalness: .82 });
   elev.doorL = keep(box(.452, 2.01, .035, dM, .225, 1.005, z0 - .02, { r: .003 }));
   elev.doorR = keep(box(.452, 2.01, .035, dM, .675, 1.005, z0 - .02, { r: .003 }));
-  elev.solid = solid(-.08, .98, z0 - .08, z0 + .06, 2.3);
+  elev.solid = solid(-.08, .98, z0 - .08, z0 + .06, 2.3, 0);
   elev.callLamp = glow(0x554822);
   elev.call = keep(group(box(.09, .2, .02, stM, 0, 0, 0, { r: .005 }), ball(.018, elev.callLamp, 0, .035, .014, 12, 8), ball(.018, glow(0x444448), 0, -.035, .014, 12, 8)));
   elev.call.position.set(1.06, 1.08, z0 + .012);
-  const panT = canvasTex(192, 320, (q, W, H) => { q.fillStyle = '#252a32'; q.fillRect(0, 0, W, H); text(q, 'エレベーター', W / 2, 34, 24, '#ffd978', { max: 170 }); ['300F 屋上', '275F', '274F ★', '100F', '1F'].forEach((s, i) => { q.fillStyle = i === 2 ? '#e6a82e' : '#3c4552'; rr(q, 18, 62 + i * 48, W - 36, 38, 10); q.fill(); text(q, s, W / 2, 81 + i * 48, 22, i === 2 ? '#1e1608' : '#fff', { max: 145 }); }); });
-  elev.panel = keep(group(box(.02, .36, .22, stM, 0, 0, 0, { r: .005 }), plane(.19, .32, mat(0xffffff, { map: panT, roughness: .35 }), -.012, 0, 0).rotateY(-Math.PI / 2)));
+  // かご内操作パネル（274F と 1F の2ボタンのみ！）
+  elev.panTex = canvasTex(192, 280);
+  elev.drawPanel = fl => elev.panTex.redraw((q, W, H) => {
+    q.fillStyle = '#20262f'; q.fillRect(0, 0, W, H);
+    q.strokeStyle = '#6c7786'; q.lineWidth = 5; q.strokeRect(4, 4, W - 8, H - 8);
+    text(q, 'エレベーター', W / 2, 34, 22, '#ffd978', { max: 168 });
+    [['274F', 'さいじょうかい', 274], ['1F', '市川JCT', 1]].forEach(([label, sub, num], i) => {
+      const y = 72 + i * 96, on = fl === num;
+      q.fillStyle = on ? '#f0b132' : '#3a4452';
+      rr(q, 18, y, W - 36, 76, 14); q.fill();
+      q.strokeStyle = on ? '#fff2b0' : '#657285'; q.lineWidth = 4; rr(q, 18, y, W - 36, 76, 14); q.stroke();
+      text(q, label, W / 2, y + 29, 34, on ? '#1d1404' : '#ffffff', { max: 145 });
+      text(q, sub, W / 2, y + 58, 17, on ? '#3a2606' : '#c6d4e6', { max: 145 });
+    });
+  });
+  elev.drawPanel(274);
+  elev.panel = keep(group(box(.02, .34, .22, stM, 0, 0, 0, { r: .005 }), plane(.19, .30, mat(0xffffff, { map: elev.panTex, roughness: .35 }), -.012, 0, 0).rotateY(-Math.PI / 2)));
   elev.panel.position.set(HALL.ex1 - .015, 1.12, HALL.ez0 + .68);
-  bake(g); hall.add(g, indO, indI, elev.doorL, elev.doorR, elev.call, elev.panel);
+  bake(g); elevCab.add(g, indO, indI, elev.doorL, elev.doorR, elev.call, elev.panel);
 
-  // 2) 屋外の鉄骨外階段（ext グループ内）
+  // 3) 屋外の下り専用鉄骨外階段（ext グループ内：上り階段なし！下り18段折り返しでひたすら降りる！）
   const eg = group();
   const stepM = mat(0x646e7a, { roughness: .42, metalness: .65 }), noseM = mat(0xd8b238, { roughness: .55 }), beamM = mat(0x464f5a, { roughness: .4, metalness: .72 }), railM = mat(0xa2acb8, { roughness: .3, metalness: .78 });
-  // 上り外階段（南東側 z = -3.20..-2.18, x = 2.62..4.34：踏面0.20m×6段＋踊り場で y = 1.12 まで滑らかに登れる！）
-  for (let i = 0; i < 6; i++) {
-    const sx = 2.62 + i * .20, sy = (i + 1) * .16;
-    eg.add(box(.205, .045, 1.00, stepM, sx + .10, sy - .022, -2.69, { r: .003 }), box(.02, .01, 1.00, noseM, sx + .01, sy + .003, -2.69, { r: 0 }));
-    solid(sx, sx + .20, -3.20, -2.16, sy);
+  // 北側下り9段（x = 2.76..4.02, z = -4.50..-3.42, y = -0.16..-1.44）
+  for (let i = 0; i < 9; i++) {
+    const sx = 2.76 + i * .14, sy = -(i + 1) * .16;
+    eg.add(box(.145, .04, 1.06, stepM, sx + .07, sy - .02, -3.96, { r: .002 }), box(.02, .008, 1.06, noseM, sx + .01, sy + .004, -3.96, { r: 0 }));
   }
-  // 最上段踊り場（x = 3.82..4.34, y = 1.12）
-  eg.add(box(.54, .08, 1.04, stepM, 4.09, 1.08, -2.69, { r: .004 }));
-  solid(3.82, 4.38, -3.22, -2.14, 1.12);
-  // 上り階段のささら桁（斜め鉄骨フレーム）＆斜め安全手すり
-  for (const rz of [-3.20, -2.18]) {
-    eg.add(tube([[2.58, .04, rz], [3.84, 1.08, rz]], .04, beamM, 8));
-    eg.add(tube([[2.58, .94, rz], [3.84, 1.98, rz], [4.34, 1.98, rz]], .02, railM, 12));
-    for (let i = 0; i < 6; i++) eg.add(cyl(.01, .01, .92, railM, 2.62 + i * .24, .48 + i * .20, rz, 6));
+  // 南側下り9段（x = 4.02..2.76, z = -3.22..-2.14, y = -1.60..-2.88）
+  for (let i = 0; i < 9; i++) {
+    const sx = 4.02 - i * .14, sy = -1.44 - (i + 1) * .16;
+    eg.add(box(.145, .04, 1.06, stepM, sx - .07, sy - .02, -2.68, { r: .002 }), box(.02, .008, 1.06, noseM, sx - .01, sy + .004, -2.68, { r: 0 }));
   }
-  // 下り外階段（北東側 z = -4.50..-3.48, x = 2.76..4.32：273Fへ下りていく鉄骨階段）
-  for (let i = 0; i < 11; i++) {
-    const sx = 2.76 + i * .14, sy = -(i + 1) * .17;
-    eg.add(box(.15, .04, 1.00, stepM, sx + .075, sy, -3.99, { r: .002 }), box(.02, .008, 1.00, noseM, sx + .01, sy + .022, -3.99, { r: 0 }));
+  // さらに下階へ続く下り階段の見た目（y = -2.88..-5.76：見下ろすと果てしなく続く！）
+  for (let i = 0; i < 9; i++) {
+    const sx1 = 2.76 + i * .14, sy1 = -2.88 - (i + 1) * .16;
+    const sx2 = 4.02 - i * .14, sy2 = -4.32 - (i + 1) * .16;
+    eg.add(
+      box(.145, .04, 1.06, stepM, sx1 + .07, sy1 - .02, -3.96, { r: .002 }),
+      box(.145, .04, 1.06, stepM, sx2 - .07, sy2 - .02, -2.68, { r: .002 })
+    );
   }
-  for (const rz of [-4.50, -3.48]) eg.add(tube([[2.72, -.02, rz], [4.30, -1.90, rz]], .038, beamM, 8));
-  // 下り口＆上り踊り場北側に落ちない安全ガード手すり（高さ2.5で踊り場からも絶対に越えない）
-  eg.add(box(.04, .98, 1.12, railM, 2.74, .49, -3.98, { r: .004 }), box(.05, .05, 1.14, railM, 2.74, .98, -3.98, { r: .006 }));
-  solid(2.60, 4.40, -4.55, -3.22, 2.5);
-  const stT = canvasTex(384, 256, (q, W, H) => { q.fillStyle = '#185e3c'; q.fillRect(0, 0, W, H); q.strokeStyle = '#eef8f0'; q.lineWidth = 10; q.strokeRect(8, 8, W - 16, H - 16); text(q, '274F そとかいだん', W / 2, 54, 40, '#fff'); text(q, '↑ 275F（おくじょう方面）', W / 2, 130, 30, '#ffe885', { max: 350 }); text(q, '↓ 273F（1Fまで 4368だん）', W / 2, 198, 28, '#cdefff', { max: 350 }); });
-  stairs.sign = keep(group(box(.02, .34, .54, mat(0x185e3c, { roughness: .6 }), 0, 0, 0, { r: .005 }), plane(.51, .31, mat(0xffffff, { map: stT, roughness: .5 }), -.012, 0, 0).rotateY(-Math.PI / 2)));
-  stairs.sign.position.set(EXT.x1 - .04, 2.15, -2.69);
-  // 274F 展望＆「ヤッホー！」スポット（北側手すり）
+  // ささら桁（斜め鉄骨フレーム）＆中央仕切り手すり
+  for (const rz of [-4.49, -3.43]) eg.add(tube([[2.74, -.04, rz], [4.04, -1.48, rz]], .036, beamM, 8));
+  for (const rz of [-3.21, -2.15]) eg.add(tube([[4.04, -1.48, rz], [2.74, -2.92, rz]], .036, beamM, 8));
+  eg.add(
+    tube([[2.76, .95, -3.38], [4.02, -.49, -3.38]], .022, railM, 10),
+    tube([[4.02, -.49, -3.24], [2.76, -1.93, -3.24]], .022, railM, 10)
+  );
+  for (let i = 0; i <= 6; i++) {
+    const k = i / 6;
+    eg.add(
+      cyl(.009, .009, .98, railM, 2.76 + k * 1.26, .46 - k * 1.44, -3.38, 6),
+      cyl(.009, .009, .98, railM, 4.02 - k * 1.26, -.98 - k * 1.44, -3.24, 6)
+    );
+  }
+  // 階段の当たり判定：中央仕切り柵（北と南を分ける）＋ 上階西デッキ南側の落下防止手すり（下階からは下をくぐれる！）
+  solid(2.74, 4.02, -3.40, -3.22, 3.0, 274, -3.2);
+  solid(2.68, 2.76, -3.40, -2.12, 1.25, 274, -.05);
+
+  // 274F 最上階サイン（上には行けない＆ひたすら下りる階段の案内、タップで1F直通も可！）
+  const stT = canvasTex(420, 260, (q, W, H) => {
+    q.fillStyle = '#185e3c'; q.fillRect(0, 0, W, H);
+    q.strokeStyle = '#eef8f0'; q.lineWidth = 10; q.strokeRect(8, 8, W - 16, H - 16);
+    text(q, '274F さいじょうかい', W / 2, 50, 36, '#ffe885', { max: 380 });
+    text(q, '✕ うえには いけません', W / 2, 114, 28, '#ffb8b8', { max: 380 });
+    text(q, '↓ 1Fへ（ひたすら おりる）', W / 2, 174, 28, '#ffffff', { max: 380 });
+    text(q, 'とちゅうに へやは ありません', W / 2, 220, 22, '#cdefff', { max: 380 });
+  });
+  stairs.sign = keep(group(box(.024, .34, .56, mat(0x185e3c, { roughness: .6 }), 0, 0, 0, { r: .005 }), plane(.53, .31, mat(0xffffff, { map: stT, roughness: .5 }), -.014, 0, 0).rotateY(-Math.PI / 2)));
+  stairs.sign.position.set(2.70, 1.18, -2.74);
+  // 途中階（273F〜2F）の壁面階数表示ボード（無地のコンクリート壁に貼られ、タップで1Fまで一気降り・274F戻り可）
+  stairs.midTex = canvasTex(440, 320);
+  stairs.drawMid = fl => stairs.midTex.redraw((q, W, H) => {
+    q.fillStyle = '#25313d'; q.fillRect(0, 0, W, H);
+    q.strokeStyle = '#ffd97a'; q.lineWidth = 10; q.strokeRect(8, 8, W - 16, H - 16);
+    text(q, `${fl}F`, W / 2, 82, 112, '#ffe58a');
+    text(q, 'とちゅうに へやは ありません', W / 2, 168, 26, '#ffffff', { max: 400 });
+    text(q, `↓ 1F（市川JCT）まで あと ${fl - 1}かい`, W / 2, 220, 25, '#9ee6ff', { max: 400 });
+    text(q, '▶ タップで 1Fへ いっきに おりる', W / 2, 274, 22, '#ffcf66', { max: 400 });
+  });
+  stairs.drawMid(273);
+  stairs.midSign = keep(group(box(.025, .48, .66, mat(0x25313d, { roughness: .5 }), 0, 0, 0, { r: .006 }), plane(.63, .45, mat(0xffffff, { map: stairs.midTex, roughness: .4 }), .015, 0, 0).rotateY(Math.PI / 2)));
+  stairs.midSign.position.set(EXT.x0 + .018, 1.38, -3.35);
+  // 274F 展望＆「ヤッホー！」スポット（北側手すり：最上階専用）
   const yhT = canvasTex(320, 144, (q, W, H) => { q.fillStyle = '#1a385c'; q.fillRect(0, 0, W, H); q.strokeStyle = '#ffe17a'; q.lineWidth = 8; q.strokeRect(6, 6, W - 12, H - 12); text(q, '274F てんぼう', W / 2, 46, 36, '#ffe58a'); text(q, '📣 ヤッホー！', W / 2, 102, 38, '#fff'); });
   stairs.yahho = keep(group(box(.38, .18, .02, mat(0x1a385c, { roughness: .4 }), 0, 0, 0, { r: .005 }), plane(.35, .155, mat(0xffffff, { map: yhT, roughness: .4 }), 0, 0, .012)));
   stairs.yahho.position.set(2.26, 1.06, EXT.z0 + .06);
-  // 軒先の江戸風鈴（274階の風でゆらゆら揺れてチリリリン♪）
+  // 軒先の江戸風鈴（274階最上階の風でゆらゆら揺れてチリリリン♪）
   const ch = keep(group());
   const glB = mesh(new THREE.SphereGeometry(.045, 16, 12, 0, 7, 0, 2.15), mat(0x88e0ff, { transparent: true, opacity: .68, roughness: .08, side: THREE.DoubleSide }), 0, -.08, 0);
   const strip = plane(.034, .16, mat(0xf45b5b, { side: THREE.DoubleSide, roughness: .75 }), 0, -.22, 0);
   ch.add(cyl(.002, .002, .12, M.white, 0, -.04, 0, 6), glB, ball(.009, M.white, 0, -.12, 0, 8, 6), strip);
-  ch.position.set(2.24, 2.60, -2.35);
+  ch.position.set(2.24, 2.50, -2.35);
   stairs.chime = ch;
-  // 外階段マリンランプのスイッチ（非常扉の北側わき x = 1.79, z = -4.02）
+  // 外階段マリンランプのスイッチ（非常扉の北側わき）
   stairs.lampSw = keep(group(box(.024, .13, .08, M.steel, 0, 0, 0, { r: .004 }), box(.016, .045, .035, M.red, .014, 0, 0, { r: .003 })));
   stairs.lampSw.position.set(EXT.x0 + .015, 1.24, -4.02);
-  bake(eg); ext.add(eg, stairs.sign, stairs.yahho, stairs.chime, stairs.lampSw);
+  bake(eg); ext.add(eg, stairs.lampSw);
+  extTopCap.add(stairs.sign, stairs.yahho, stairs.chime);
+  extMid.add(stairs.midSign);
 }
 /* アヒル */
 export function makeDuck() { const y = mat(0xffd21f, { roughness: .4 }), g = group(ball(.05, y, 0, .04, 0), ball(.033, y, .028, .095, 0), ball(.017, y, -.05, .06, 0), box(.022, .01, .024, mat(0xff7a1a), .064, .09, 0, { r: .004 })); g.children[0].scale.set(1.15, .8, .9); for (const s of [-1, 1]) g.add(ball(.0055, M.black, .049, .104, s * .017, 8, 6)); return bake(g); }
@@ -691,7 +746,7 @@ export function makeDuck() { const y = mat(0xffd21f, { roughness: .4 }), g = gro
 export function makeDrone() { const g = group(box(.16, .05, .16, M.white, 0, .3, 0, { r: .02 }), ball(.012, glow(0xff5050), 0, .3, .085)); g.userData.rot = []; for (const x of [-1, 1])for (const z of [-1, 1]) { g.add(box(.09, .012, .012, M.steel, x * .1, .31, z * .1)); const r = keep(box(.13, .003, .014, M.black, x * .13, .33, z * .1, { r: 0 })); g.add(r); g.userData.rot.push(r); } bake(g); return g; }
 export function makeGift() { const g = group(box(.17, .14, .17, mat(0xe0433a, { roughness: .4 }), 0, .07, 0, { r: .006 }), box(.174, .144, .03, M.gold, 0, .07, 0, { r: .003 }), box(.03, .144, .174, M.gold, 0, .07, 0, { r: .003 })); for (const s of [-1, 1]) { const t = mesh(new THREE.TorusGeometry(.026, .008, 8, 16), M.gold, s * .025, .165, 0); t.rotation.z = s * .5; g.add(t); } return bake(g); }
 /* けんちゃん（かがみに うつる） */
-export const avatar = group(); export const wearM = {};
+export const avatar = group(); avatar.userData.shared = true; export const wearM = {};
 {
   const sk = mat(0xf3c8a2, { roughness: .6 }), hr = mat(0x1d1612, { roughness: .8 }); wearM.top = mat(0xd8432f, { roughness: .9, dyn: 1 }); const pn = mat(0x2d4a7a, { roughness: .9 });
   avatar.add(box(.29, .34, .17, wearM.top, 0, .67, 0, { r: .05, seg: 3 }), box(.27, .1, .17, pn, 0, .49, 0, { r: .03 })); for (const s of [-1, 1]) avatar.add(box(.115, .4, .13, pn, s * .072, .28, 0, { r: .03 }), box(.12, .07, .2, M.white, s * .072, .04, .02, { r: .025, seg: 2 }), box(.085, .3, .1, wearM.top, s * .19, .67, 0, { r: .035, seg: 2 }), ball(.045, sk, s * .19, .49, 0));

@@ -1,11 +1,16 @@
 // 部屋：壁・床・天井・照明・カウンター・窓・ドア・トイレ・試着室・お風呂・274階廊下＆外階段
 import { THREE, scene, M, T, mat, glow, box, cyl, ball, plane, tube, group, bake, keep, mesh, boxUV, canvasTex, text, rr, sketch, V3, patch, U } from './core.js';
 export const R = { x0: -2.56, x1: 2.38, z0: 0, z1: 5.7, h: 2.42 };
+export const floorState = { fl: 274, stairFl: 274 };
 export const toilet = group(); scene.add(toilet);
 export const hall = group(); scene.add(hall);
 export const fit = group(); scene.add(fit);       // 試着室
 export const bath = group(); scene.add(bath);     // お風呂
 export const ext = group(); scene.add(ext);       // 274階 外階段
+export const extTopCap = group(); ext.add(extTopCap); // 274F 最上階専用パーツ
+export const extMid = group(); extMid.visible = false; ext.add(extMid); // 途中階（部屋なし）パーツ
+export const elevCab = group(); elevCab.userData.shared = true; scene.add(elevCab); // 274F/1F 共通エレベーターかご
+export const floor1 = group(); floor1.visible = false; floor1.userData.shared = true; scene.add(floor1); // 1F エントランス＆市川JCT
 export const TO = { x0: 1.20, x1: 2.48, z0: -2.0, z1: -.12, h: 2.3 };    // トイレ
 export const DOOR = { x: 1.72, w: .87, h: 2.0 };
 export const EXIT = { x: .16, w: .68, h: 1.66 };                          // 出口（274かいへ）
@@ -16,9 +21,10 @@ export const BATH_D = { z: 4.54, w: .80, h: 1.98 };                       // お
 export const BATH = { x0: 2.50, x1: 5.18, z0: 3.12, z1: 5.68, h: 2.34 };  // お風呂
 export const HALL = { x0: -.22, x1: 1.65, vx1: 1.18, vz0: -2.05, z0: -4.50, z1: -.12, h: 2.35, ex0: -.08, ex1: .98, ez0: -5.65 };
 export const EXT_D = { z: -3.39, w: .84, h: 2.00 };                       // 外階段への非常扉（廊下東壁 x=1.65）
-export const EXT = { x0: 1.77, x1: 4.38, z0: -4.55, z1: -2.12 };          // 274階 外階段デッキ
-/** 座標 (x, z) が属する空間ID（room / wc / hall / ext / fit / bath）を返す共通関数 */
+export const EXT = { x0: 1.77, x1: 4.78, z0: -4.55, z1: -2.12 };          // 274階 外階段デッキ＆下り階段
+/** 座標 (x, z) が属する空間ID（room / wc / hall / ext / fit / bath / lobby1 / jct）を返す共通関数 */
 export function zoneAt(x, z) {
+  if (floorState.fl === 1) return z < -.46 ? 'lobby1' : 'jct';
   if (z < -.04) {
     if (x >= TO.x0 - .05 && x <= TO.x1 + .05 && z > TO.z0 - .05) return 'wc';
     if (z < -2.02 && x > HALL.x1 + .03) return 'ext';
@@ -35,14 +41,27 @@ export function zoneBox(id) {
     case 'ext': return [EXT.x0, EXT.x1, EXT.z0, EXT.z1, 99];
     case 'fit': return [FIT.x0, FIT.x1, FIT.z0, FIT.z1, FIT.h];
     case 'bath': return [BATH.x0, BATH.x1, BATH.z0, BATH.z1, BATH.h];
+    case 'lobby1': return [-3.2, 4.2, -5.65, -.46, 3.2];
+    case 'jct': return [-10, 11, -.46, 7.5, 99];
     default: return [R.x0, R.x1, R.z0, R.z1, R.h];
   }
 }
-export const solids = [];    // {x0,x1,z0,z1,y1,on} 歩けない場所
+/** 外階段（下り専用折り返し18段 = 1フロア 2.88m）の床の高さ */
+export function stairY(x, z, y) {
+  if (x < 2.76) return y < -1.1 ? -2.88 : 0;
+  if (x >= 4.02) return -1.44;
+  if (z < -3.31) {
+    const k = Math.max(0, Math.min(8, Math.floor((x - 2.76) / .14)));
+    return -(k + 1) * .16;
+  }
+  const k = Math.max(0, Math.min(8, Math.floor((4.02 - x) / .14)));
+  return -1.44 - (k + 1) * .16;
+}
+export const solids = [];    // {x0,x1,z0,z1,y1,fl,y0,on} 歩けない場所
 export const surfs = [];     // 物を置ける面（見えない箱）
 const hid = new THREE.MeshBasicMaterial({ visible: false });
 export function surf(w, h, d, x, y, z, tag, parent = scene) { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), hid); m.position.set(x, y, z); m.userData = { surf: tag, keep: true }; parent.add(m); surfs.push(m); return m; }
-export const solid = (x0, x1, z0, z1, y1 = 2) => { const s = { x0, x1, z0, z1, y1, on: true }; solids.push(s); return s; };
+export const solid = (x0, x1, z0, z1, y1 = 2, fl = 274, y0 = -99) => { const s = { x0, x1, z0, z1, y1, fl, y0, on: true }; solids.push(s); return s; };
 
 export const room = group(); scene.add(room);
 const st = group(), WS = 1.35;
@@ -447,16 +466,18 @@ export const extLampM = glow(0xffe7b8);
   bw.holes.push(new THREE.Path([[0, 0], [0, 2.02], [.9, 2.02], [.9, 0]].map(p => new THREE.Vector2(...p))));
   const bg = new THREE.ExtrudeGeometry(bw, { depth: .08, bevelEnabled: false }); bg.translate(0, 0, z0 - .08); bg.computeVertexNormals();
   hs.add(mesh(bg, hw));
-  // エレベーターかご内部（x = -.08..0.98, z = -5.65..-4.50）
+  // エレベーターかご内部（x = -.08..0.98, z = -5.65..-4.50：274F/1F 共通の elevCab へ分離）
   const eW = ex1 - ex0, eD = z0 - ez0, ecx = (ex0 + ex1) / 2, ecz = (ez0 + z0) / 2, eh = 2.22;
   const ew = mat(0xd8ccb8, { roughness: .42 }), ef = mat(0x4c525c, { roughness: .55 });
-  hs.add(box(eW, .1, eD, ef, ecx, -.05, ecz, { r: 0 }), box(eW, .1, eD, hc, ecx, eh + .05, ecz, { r: 0 }));
-  hs.add(box(.06, eh, eD, ew, ex0 - .03, eh / 2, ecz, { r: 0 }), box(.06, eh, eD, ew, ex1 + .03, eh / 2, ecz, { r: 0 }), box(eW, eh, .06, ew, ecx, eh / 2, ez0 - .03, { r: 0 }));
-  hs.add(box(.76, .014, .76, glow(0xfff8e6), ecx, eh - .008, ecz, { r: .004 }));
-  hs.add(cyl(.014, .014, eW - .14, M.metal, ecx, .88, ez0 + .06).rotateZ(Math.PI / 2));
+  const ec = group(); elevCab.add(ec);
+  ec.add(box(eW, .1, eD, ef, ecx, -.05, ecz, { r: 0 }), box(eW, .1, eD, hc, ecx, eh + .05, ecz, { r: 0 }));
+  ec.add(box(.06, eh, eD, ew, ex0 - .03, eh / 2, ecz, { r: 0 }), box(.06, eh, eD, ew, ex1 + .03, eh / 2, ecz, { r: 0 }), box(eW, eh, .06, ew, ecx, eh / 2, ez0 - .03, { r: 0 }));
+  ec.add(box(.76, .014, .76, glow(0xfff8e6), ecx, eh - .008, ecz, { r: .004 }));
+  ec.add(cyl(.014, .014, eW - .14, M.metal, ecx, .88, ez0 + .06).rotateZ(Math.PI / 2));
+  surf(eW, .1, eD, ecx, -.05, ecz, 'floor', elevCab);
+  bake(ec, .25);
   surf(vW, .1, vD, (x0 + vx1) / 2, -.05, (vz0 + z1) / 2, 'floor', hall);
   surf(lW, .1, lD, (x0 + x1) / 2, -.05, (z0 + vz0) / 2, 'floor', hall);
-  surf(eW, .1, eD, ecx, -.05, ecz, 'floor', hall);
   bake(hs, .25);
 
   // 鉄製非常扉（南端 z = ed1 ちょうつがい、外開き -2.95 rad で南側外壁沿いへ全開！北側パノラマも動線も邪魔しない！）
@@ -485,9 +506,11 @@ export const extLampM = glow(0xffe7b8);
   extDoor.position.set(x1 + .10, 0, ed1 - .005);
   hall.add(extDoor);
 }
-/* ===== 274階 外階段の建築（屋外スチールデッキ・マンション外壁・下層階塔体） ===== */
+/* ===== 274階 最上階 外階段の建築（上階なし・下り専用折り返し階段・途中階部屋なし） ===== */
 {
   const es = group(); ext.add(es);
+  const topG = group(); extTopCap.add(topG);
+  const midG = group(); extMid.add(midG);
   // 滑り止め縞鋼板テクスチャ
   const deckT = canvasTex(256, 256, (g, W) => {
     g.fillStyle = '#5a636e'; g.fillRect(0, 0, W, W);
@@ -511,62 +534,114 @@ export const extLampM = glow(0xffe7b8);
   const steelM = mat(0x505a66, { roughness: .38, metalness: .68 });
   const railM = mat(0x9ea8b4, { roughness: .3, metalness: .78 });
   const outWallM = mat(0xffffff, { map: outWallT, roughness: .65 });
+  const copeM = mat(0xb8c0ca, { roughness: .3, metalness: .75 });
   const { x0, x1, z0, z1 } = EXT;
-  // 屋外連絡デッキ床（西踊り場 x0..2.75 全体 ＋ 上り階段下ベース 2.75..x1, -3.28..z1）
-  es.add(box(2.75 - x0, .1, z1 - z0, deckM, (x0 + 2.75) / 2, -.05, (z0 + z1) / 2, { r: 0, s: 1.5 }));
-  es.add(box(x1 - 2.75, .1, z1 - (-3.28), deckM, (2.75 + x1) / 2, -.05, (-3.28 + z1) / 2, { r: 0, s: 1.5 }));
+  // 西踊り場（y = 0）＋ 下階西踊り場（y = -2.88）＋ 東中間踊り場（y = -1.44）
+  es.add(box(2.76 - x0, .1, z1 - z0, deckM, (x0 + 2.76) / 2, -.05, (z0 + z1) / 2, { r: 0, s: 1.5 }));
   es.add(box(.14, .1, EXT_D.w, deckM, HALL.x1 + .06, -.048, EXT_D.z, { r: 0 }));
-  // 外階段デッキの鉄骨外梁（H鋼ビーム）
+  es.add(box(2.76 - x0, .1, z1 - z0, deckM, (x0 + 2.76) / 2, -2.93, (z0 + z1) / 2, { r: 0, s: 1.5 }));
+  es.add(box(x1 - 4.02, .1, z1 - z0, deckM, (4.02 + x1) / 2, -1.49, (z0 + z1) / 2, { r: 0, s: 1.5 }));
+  // 外梁（H鋼ビーム）
   es.add(
-    box(x1 - x0 + .12, .18, .08, steelM, (x0 + x1) / 2, -.14, z0 - .02, { r: .004 }),
-    box(x1 - x0 + .12, .18, .08, steelM, (x0 + x1) / 2, -.14, z1 + .02, { r: .004 }),
-    box(.08, .18, z1 - z0 + .12, steelM, x1 + .02, -.14, (z0 + z1) / 2, { r: .004 })
+    box(2.76 - x0 + .08, .18, .08, steelM, (x0 + 2.76) / 2, -.14, z0 - .02, { r: .004 }),
+    box(2.76 - x0 + .08, .18, .08, steelM, (x0 + 2.76) / 2, -.14, z1 + .02, { r: .004 }),
+    box(x1 - 4.02 + .08, .18, .08, steelM, (4.02 + x1) / 2, -1.58, z0 - .02, { r: .004 }),
+    box(x1 - 4.02 + .08, .18, .08, steelM, (4.02 + x1) / 2, -1.58, z1 + .02, { r: .004 }),
+    box(.08, .18, z1 - z0 + .12, steelM, x1 + .02, -1.58, (z0 + z1) / 2, { r: .004 })
   );
-  // 274階 マンション外壁（エレベーター開口 x=0..0.98 を絶対に塞がないよう右側 x=1.04..1.78 のみ外壁配置）
-  const ed0 = EXT_D.z - EXT_D.w / 2, ed1 = EXT_D.z + EXT_D.w / 2;
+  // 下層階マンション塔体＆下へ無限に続く外階段デッキ（273F・272F・271F…）
   es.add(
-    box(.03, 2.55, ed0 - z0, outWallM, x0 - .015, 1.22, (z0 + ed0) / 2, { r: 0, s: 1.2 }),
-    box(.03, 2.55, z1 - ed1, outWallM, x0 - .015, 1.22, (ed1 + z1) / 2, { r: 0, s: 1.2 }),
-    box(.03, .55, EXT_D.w + .04, outWallM, x0 - .015, EXT_D.h + .25, EXT_D.z, { r: 0, s: 1.2 }),
-    // 南側（トイレ裏＆275階へ立ち上がるマンション外壁：踊り場から屋根裏が見えない高さまでカバー）
-    box(2.74, 5.2, .05, outWallM, 3.06, 2.55, z1 + .055, { r: 0, s: 1.2 }),
-    // 左奥（エレベーター塔の東側外壁＋廊下奥の右側外壁：エレベーター入口 x=0..0.98 には被せない）
-    box(.08, 12.0, 1.25, outWallM, 1.04, 1.0, -5.08, { r: 0, s: .9 }),
-    box(.74, 2.8, .08, outWallM, 1.41, 1.2, -4.58, { r: 0, s: 1.1 })
+    box(3.4, 24, 2.7, outWallM, .05, -12.1, -3.25, { r: 0, s: .75 }),
+    box(2.8, 24, 2.2, outWallM, 3.05, -12.1, -1.0, { r: 0, s: .75 }),
+    // 下階西壁（y = -2.88..0 はドアなしコンクリート外壁）
+    box(.04, 2.88, z1 - z0, outWallM, x0 - .02, -1.44, (z0 + z1) / 2, { r: 0, s: 1.1 })
   );
-  // 超高層マンションの下層階（273F・272F・271F…下を覗くと鳥肌が立つ高度感！）
-  es.add(
-    box(3.4, 18, 2.7, outWallM, .05, -9.1, -3.25, { r: 0, s: .75 }),
-    box(2.6, 18, 2.2, outWallM, 3.05, -9.1, -1.0, { r: 0, s: .75 })
-  );
-  // 下階（273F・272F・271F）の外階段デッキと鉄骨柱
-  for (const fy of [-2.85, -5.7, -8.55]) {
-    es.add(box(2.62, .12, 2.45, steelM, (x0 + x1) / 2, fy, (z0 + z1) / 2, { r: 0 }));
-    for (const [px, pz] of [[x1, z0], [x1, z1], [x0 + .05, z0]]) es.add(box(.08, 2.85, .08, steelM, px, fy + 1.4, pz, { r: .004 }));
+  for (const fy of [-5.76, -8.64, -11.52, -14.40]) {
+    es.add(box(x1 - x0, .12, z1 - z0, steelM, (x0 + x1) / 2, fy, (z0 + z1) / 2, { r: 0 }));
+    for (const [px, pz] of [[x1, z0], [x1, z1], [x0 + .05, z0]]) es.add(box(.08, 2.88, .08, steelM, px, fy + 1.44, pz, { r: .004 }));
   }
-  // 274F〜275F の鉄骨外柱（隅3本）＋上階275Fの軒先ひさし（空への視界は広く開放！）
+  // 階段柱（下向きに支える鉄骨柱：上階へは伸ばさない）
   for (const [px, pz] of [[x1 + .02, z0 - .02], [x1 + .02, z1 + .02], [x0 + .04, z0 - .02]]) {
-    es.add(box(.09, 3.1, .09, steelM, px, 1.45, pz, { r: .004 }));
+    es.add(box(.09, 3.2, .09, steelM, px, -1.65, pz, { r: .004 }));
   }
-  es.add(box(.85, .14, z1 - z0 + .12, steelM, x0 + .42, 2.68, (z0 + z1) / 2, { r: .004 })); // ドア上の小さな雨よけひさし
-  // 転落防止の安全手すり＆縦格子フェンス（北側 z = z0、東側 x = x1、南側上り階段横）
-  const addFence = (ax, az, bx, bz, yBase = 0, hgt = 1.15) => {
+  // 安全手すり＆縦格子フェンス生成ヘルパー
+  const addFence = (target, ax, az, bx, bz, yBase = 0, hgt = 1.15) => {
     const len = Math.hypot(bx - ax, bz - az), cx = (ax + bx) / 2, cz = (az + bz) / 2, ang = Math.atan2(bx - ax, bz - az);
     const fg = group();
     fg.add(box(.042, .042, len, railM, 0, yBase + hgt, 0, { r: .008 }), box(.026, .026, len, railM, 0, yBase + hgt * .52, 0, { r: .004 }), box(.026, .04, len, steelM, 0, yBase + .04, 0, { r: .003 }));
-    const cnt = Math.max(2, Math.round(len / .14));
+    const cnt = Math.max(2, Math.round(len / .15));
     for (let i = 0; i <= cnt; i++) fg.add(cyl(.0075, .0075, hgt, railM, 0, yBase + hgt / 2, -len / 2 + len * i / cnt, 6));
-    fg.position.set(cx, 0, cz); fg.rotation.y = ang; es.add(fg);
+    fg.position.set(cx, 0, cz); fg.rotation.y = ang; target.add(fg);
   };
-  addFence(x0 + .05, z0 + .02, x1, z0 + .02, 0, 1.15);        // 北側展望フェンス（スカイツリー側）
-  addFence(x1, z0 + .02, x1, -3.28, 0, 1.15);                 // 東北側フェンス
-  addFence(x1, -3.28, x1, z1, 1.12, 1.15);                    // 上り踊り場東側の高所フェンス
-  addFence(x0 + .05, z1 - .02, 2.62, z1 - .02, 0, 1.15);      // 南西側フェンス
-  // 外階段マリンランプ（非常扉上の外灯）
+  // 上部西踊り場の手すり（北・南・南東の吹き抜け転落防止柵）
+  addFence(es, x0 + .05, z0 + .02, 2.76, z0 + .02, 0, 1.15);
+  addFence(es, x0 + .05, z1 - .02, 2.76, z1 - .02, 0, 1.15);
+  addFence(es, 2.74, -3.38, 2.74, z1 - .02, 0, 1.15); // 南階段への落下防止手すり（下階からは下をくぐれる！）
+  // 東中間踊り場の手すり（y = -1.44）
+  addFence(es, 4.02, z0 + .02, x1, z0 + .02, -1.44, 1.15);
+  addFence(es, x1, z0 + .02, x1, z1 - .02, -1.44, 1.15);
+  addFence(es, 4.02, z1 - .02, x1, z1 - .02, -1.44, 1.15);
+  // 下階西踊り場の手すり（y = -2.88）
+  addFence(es, x0 + .05, z0 + .02, 2.76, z0 + .02, -2.88, 1.15);
+  addFence(es, x0 + .05, z1 - .02, 2.76, z1 - .02, -2.88, 1.15);
+  // 北階段・南階段の斜め外側ガード手すり
+  es.add(
+    tube([[2.76, 1.15, z0 + .02], [4.02, -.29, z0 + .02]], .024, railM, 10),
+    tube([[2.76, .58, z0 + .02], [4.02, -.86, z0 + .02]], .018, railM, 10),
+    tube([[4.02, -.29, z1 - .02], [2.76, -1.73, z1 - .02]], .024, railM, 10),
+    tube([[4.02, -.86, z1 - .02], [2.76, -2.30, z1 - .02]], .018, railM, 10)
+  );
+  for (let i = 1; i <= 7; i++) {
+    const k = i / 8;
+    es.add(
+      cyl(.008, .008, 1.15, railM, 2.76 + k * 1.26, .58 - k * 1.44, z0 + .02, 6),
+      cyl(.008, .008, 1.15, railM, 4.02 - k * 1.26, -.86 - k * 1.44, z1 - .02, 6)
+    );
+  }
+  // === 274F 最上階専用（上階なし・屋上パラペット笠木でピシッと終わる！） ===
+  const ed0 = EXT_D.z - EXT_D.w / 2, ed1 = EXT_D.z + EXT_D.w / 2;
+  topG.add(
+    box(.03, 2.68, ed0 - z0, outWallM, x0 - .015, 1.34, (z0 + ed0) / 2, { r: 0, s: 1.2 }),
+    box(.03, 2.68, z1 - ed1, outWallM, x0 - .015, 1.34, (ed1 + z1) / 2, { r: 0, s: 1.2 }),
+    box(.03, .68, EXT_D.w + .04, outWallM, x0 - .015, EXT_D.h + .34, EXT_D.z, { r: 0, s: 1.2 }),
+    // 南側外壁も 274F 屋上高さ（y = 2.68）で終了！
+    box(3.15, 2.72, .08, outWallM, 3.28, 1.34, z1 + .06, { r: 0, s: 1.2 }),
+    // 屋上パラペット笠木（最上階の屋根のふち）
+    box(.16, .08, z1 - z0 + .22, copeM, x0 - .05, 2.70, (z0 + z1) / 2, { r: .006 }),
+    box(3.22, .08, .18, copeM, 3.28, 2.70, z1 + .06, { r: .006 }),
+    // エレベーター塔屋（最上階なので y = 2.95 でコンパクトに終了）
+    box(.08, 3.1, 1.25, outWallM, 1.04, 1.45, -5.08, { r: 0, s: .9 }),
+    box(.74, 2.72, .08, outWallM, 1.41, 1.34, -4.58, { r: 0, s: 1.1 }),
+    box(1.18, .10, 1.35, copeM, .52, 3.0, -5.08, { r: .01 }),
+    // 非常扉上の小さな雨よけひさし（空が広く見える！）
+    box(.88, .12, z1 - z0 + .08, steelM, x0 + .43, 2.58, (z0 + z1) / 2, { r: .004 })
+  );
+  // === 途中階専用（273F〜2F：ドアも部屋もない無地の外壁＋頭上から降りてくる上階階段） ===
+  midG.add(
+    // 非常扉の位置を完全にふさぐ無地の外壁（途中に部屋は一切なし！）
+    box(.14, 9.6, z1 - z0 + .2, outWallM, x0 - .06, 2.2, (z0 + z1) / 2, { r: 0, s: 1.1 }),
+    box(3.15, 9.6, .08, outWallM, 3.28, 2.2, z1 + .06, { r: 0, s: 1.1 }),
+    box(.90, 9.6, 1.35, outWallM, 1.35, 2.2, -5.08, { r: 0, s: .9 }),
+    // 上の階（1フロア上 y = +2.88）の踊り場スラブ＆鉄骨柱（見上げると階段が上に続く！）
+    box(2.76 - x0, .12, z1 - z0, steelM, (x0 + 2.76) / 2, 2.83, (z0 + z1) / 2, { r: 0 }),
+    box(x1 - 4.02, .12, z1 - z0, steelM, (4.02 + x1) / 2, 1.39, (z0 + z1) / 2, { r: 0 })
+  );
+  for (const [px, pz] of [[x1 + .02, z0 - .02], [x1 + .02, z1 + .02], [x0 + .04, z0 - .02]]) {
+    midG.add(box(.09, 6.2, .09, steelM, px, 2.9, pz, { r: .004 }));
+  }
+  // 頭上に降りてくる上の階からの階段（視覚表現：274Fから降りてきた階段）
+  for (let i = 0; i < 9; i++) {
+    const sy1 = 2.88 - (i + 1) * .16, sy2 = 1.44 - (i + 1) * .16;
+    midG.add(
+      box(.15, .04, 1.04, steelM, 2.76 + i * .14 + .07, sy1, -3.96, { r: .002 }),
+      box(.15, .04, 1.04, steelM, 4.02 - i * .14 - .07, sy2, -2.68, { r: .002 })
+    );
+  }
+  // 外階段マリンランプ（非常扉上・踊り場上の外灯）
   es.add(box(.14, .18, .14, steelM, x0 + .05, 2.18, EXT_D.z, { r: .008 }));
   ext.add(keep(ball(.065, extLampM, x0 + .12, 2.16, EXT_D.z, 12, 8)));
-  surf(2.75 - x0, .1, z1 - z0, (x0 + 2.75) / 2, -.05, (z0 + z1) / 2, 'floor', ext);
-  bake(es, .32);
+  surf(2.76 - x0, .1, z1 - z0, (x0 + 2.76) / 2, -.05, (z0 + z1) / 2, 'floor', ext);
+  bake(es, .32); bake(topG, .32); bake(midG, .32);
 }
 /* かどの うすい影（それらしく見せる） */
 const aoT = canvasTex(8, 128, (g, w, h) => { const l = g.createLinearGradient(0, 0, 0, h); l.addColorStop(0, 'rgba(20,6,0,.62)'); l.addColorStop(.3, 'rgba(20,6,0,.26)'); l.addColorStop(1, 'rgba(20,6,0,0)'); g.fillStyle = l; g.fillRect(0, 0, w, h); });

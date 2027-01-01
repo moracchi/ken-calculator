@@ -1,6 +1,6 @@
 // けんちゃんの うごき（歩く・見る・さわる・持つ・置く）
 import { THREE, scene, camera, V3, clamp, lerp, rnd, tween, ease, later, save, store, highlight, count, canvasTex, U } from './core.js';
-import { R, TO, DOOR, EXIT, HALL, WIN, FIT, FIT_D, BATH, BATH_D, EXT, EXT_D, solids, surfs, doorSolid, C, zoneAt, zoneBox } from './room.js';
+import { R, TO, DOOR, EXIT, HALL, WIN, FIT, FIT_D, BATH, BATH_D, EXT, EXT_D, solids, surfs, doorSolid, C, zoneAt, zoneBox, floorState, stairY } from './room.js';
 import { sfx } from './audio.js';
 export const EYE = 1.2;
 export const P = { x: 0, y: 0, z: 2.95, yaw: 0, pitch: 0, vy: 0, eye: EYE, eyeT: EYE, size: 1, crouch: false, lock: false, ui: false, bob: 0, ground: true, tilt: 0, shake: 0, fov: 60, fovT: 60, walked: 0, seated: null };
@@ -37,7 +37,7 @@ export function aim(x, y, tol = true) {
 export function setFocus(it) { if (H.focus === it) return; H.focus = it; highlight(it ? it.hl || it.o : null); H.onFocus(it); }
 /* ---------- 置く場所 ---------- */
 const ringT = canvasTex(128, 128, (g) => { g.strokeStyle = '#fff3b0'; g.lineWidth = 9; g.beginPath(); g.arc(64, 64, 50, 0, 7); g.stroke(); g.fillStyle = 'rgba(255,240,150,.25)'; g.beginPath(); g.arc(64, 64, 48, 0, 7); g.fill(); });
-export const ringM = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: ringT, transparent: true, depthTest: false })); ringM.renderOrder = 9; ringM.visible = false; ringM.raycast = () => { }; scene.add(ringM);
+export const ringM = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: ringT, transparent: true, depthTest: false })); ringM.renderOrder = 9; ringM.visible = false; ringM.raycast = () => { }; ringM.userData.shared = true; scene.add(ringM);
 export function spot(x, y, it) {
   const list = it.block ? [...surfs, ...hits.filter(h => h.userData.hit.block && h.userData.hit !== it)] : surfs; const h = cast(x, y, list.filter(s => visible(s.parent)), it.furn ? 9 : 4.2)[0]; if (!h) return null; const n = h.face.normal.clone().transformDirection(h.object.matrixWorld), p = h.point.clone(), tag = h.object.userData.surf;
   if (it.furn) { if (n.y < .7 || tag !== 'floor') { const f = down(p.addScaledVector(n, .3)); if (!f || f.tag !== 'floor') return null; p.copy(f.p); } if (p.z < .1) return null; const c = Math.abs(Math.cos(it.o.rotation.y)) > .7, a = c ? it.furn.hx : it.furn.hz, b = c ? it.furn.hz : it.furn.hx; p.x = clamp(p.x, R.x0 + a + .02, R.x1 - b * 0 - a - .02); p.z = clamp(p.z, (p.x - a < C.x1 && p.x + a > C.x0 ? C.z1 : .9) + b + .04, R.z1 - b - .02); return { p, n: V3(0, 1, 0), tag: 'floor' }; }
@@ -67,7 +67,7 @@ export function launch(o, v, d = {}) { const b = { o, v, w: V3(rnd(-9, 9), rnd(-
 function phys(dt) {
   for (const b of bodies) {
     const p = b.o.position; b.life -= dt; b.v.y -= G.g * dt; p.addScaledVector(b.v, dt); b.o.rotation.x += b.w.x * dt; b.o.rotation.y += b.w.y * dt; b.o.rotation.z += b.w.z * dt; const r = b.r, bx = zoneBox(b.zone); let hit = 0; const bn = (ax, lo, hi) => { if (p[ax] < lo) { p[ax] = lo; if (b.v[ax] < 0) { hit = Math.max(hit, -b.v[ax]); b.v[ax] *= -.42; } } if (p[ax] > hi) { p[ax] = hi; if (b.v[ax] > 0) { hit = Math.max(hit, b.v[ax]); b.v[ax] *= -.42; } } }; bn('x', bx[0] + r, bx[1] - r); bn('z', bx[2] + r, bx[3] - r); bn('y', r, Math.min(bx[4], 12) - r);
-    for (const s of solids) { if (!s.on || p.y - r > s.y1 || p.x < s.x0 || p.x > s.x1 || p.z < s.z0 || p.z > s.z1) continue; const top = s.y1 + r - p.y, d = [p.x - s.x0, s.x1 - p.x, p.z - s.z0, s.z1 - p.z], m = Math.min(...d); if (top < m || top < .14) { p.y = s.y1 + r; if (b.v.y < 0) { hit = Math.max(hit, -b.v.y); b.v.y *= -.4; } } else { const i = d.indexOf(m); if (i < 2) { p.x += i ? d[1] + r : -d[0] - r; b.v.x *= -.4; } else { p.z += i > 2 ? d[3] + r : -d[2] - r; b.v.z *= -.4; } } }
+    for (const s of solids) { if (!solidOn(s) || p.y - r > s.y1 || p.y + r < (s.y0 ?? -99) || p.x < s.x0 || p.x > s.x1 || p.z < s.z0 || p.z > s.z1) continue; const top = s.y1 + r - p.y, d = [p.x - s.x0, s.x1 - p.x, p.z - s.z0, s.z1 - p.z], m = Math.min(...d); if (top < m || top < .14) { p.y = s.y1 + r; if (b.v.y < 0) { hit = Math.max(hit, -b.v.y); b.v.y *= -.4; } } else { const i = d.indexOf(m); if (i < 2) { p.x += i ? d[1] + r : -d[0] - r; b.v.x *= -.4; } else { p.z += i > 2 ? d[3] + r : -d[2] - r; b.v.z *= -.4; } } }
     if (hit > .5) { b.v.x *= .75; b.v.z *= .75; b.w.multiplyScalar(.6); if (hit > 1.2 && Math.random() < .5) sfx('bump', { pos: p, v: clamp(hit / 6, .1, .7), rate: rnd(.8, 1.5) }); }
     if (hit && Math.abs(b.v.y) < .7) { const q = Math.pow(.02, dt); b.v.x *= q; b.v.z *= q; b.w.multiplyScalar(q); }
     if (b.v.lengthSq() < .09 && Math.abs(b.v.y) < .25 && hit) b.rest += dt * 8; if (b.rest > .5 || b.life < 0) { bodies.delete(b); b.end && b.end(b); }
@@ -77,8 +77,13 @@ export function toss() { const h = H.held; if (!h) return; const it = h.it, o = 
 /* ---------- 歩く ---------- */
 export const inp = { k: {}, jx: 0, jy: 0, run: false }; let stuck = 0, auto = null, stepD = 0, side = 0, lastTouch = 0;
 const rad = .2;
-export function standY(x, z, y) { let g = 0; for (const s of solids) if (s.on && x > s.x0 - .06 && x < s.x1 + .06 && z > s.z0 - .06 && z < s.z1 + .06 && y >= s.y1 - .18) g = Math.max(g, s.y1); return g; }
-const ZONES = [
+const solidOn = s => s.on && (!s.fl || s.fl === floorState.fl);
+export function standY(x, z, y) {
+  let g = floorState.fl === 274 && zoneAt(x, z) === 'ext' ? stairY(x, z, y) : 0;
+  for (const s of solids) if (solidOn(s) && x > s.x0 - .06 && x < s.x1 + .06 && z > s.z0 - .06 && z < s.z1 + .06 && y >= s.y1 - .18 && y >= (s.y0 ?? -99)) g = Math.max(g, s.y1);
+  return g;
+}
+const ZONES_274 = [
   [R.x0, R.x1, R.z0, R.z1],                                             // メインのへや
   [DOOR.x - DOOR.w / 2, DOOR.x + DOOR.w / 2, -.65, .55],                // トイレ入口
   [TO.x0, TO.x1, TO.z0, TO.z1],                                         // トイレ
@@ -91,13 +96,23 @@ const ZONES = [
   [HALL.x0, HALL.x1, HALL.z0, HALL.vz0],                                // 274F エレベーター前ロビー
   [HALL.ex0, HALL.ex1, HALL.ez0, HALL.z0 + .55],                        // エレベーターかご内
   [HALL.x1 - .55, EXT.x0 + .55, EXT_D.z - EXT_D.w / 2, EXT_D.z + EXT_D.w / 2],  // 外階段 非常扉
-  [EXT.x0, EXT.x1, EXT.z0, EXT.z1],                                     // 274F 外階段デッキ＆上り階段
+  [EXT.x0, EXT.x1, EXT.z0, EXT.z1],                                     // 274F 外階段デッキ＆下り階段
 ];
+const ZONES_STAIR_MID = [
+  [EXT.x0, EXT.x1, EXT.z0, EXT.z1],                                     // 途中階の外階段のみ（部屋・ドアなし）
+];
+const ZONES_1F = [
+  [HALL.ex0, HALL.ex1, HALL.ez0, HALL.z0 + .55],                        // 1F エレベーターかご内
+  [-3.2, 4.2, HALL.z0, -.42],                                           // 1F エントランスホール
+  [-1.8, 2.8, -.88, .15],                                               // 1F 自動ドア開口
+  [-10.0, 11.0, -.42, 7.45],                                            // 1F 市川JCTまえ広場
+];
+const activeZones = () => floorState.fl === 1 ? ZONES_1F : floorState.stairFl < 274 ? ZONES_STAIR_MID : ZONES_274;
 /** どれだけ めりこんでいるか（0以下なら ぶつかっていない） */
 function pen(x, z) {
   let p = 9;
-  for (const [x0, x1, z0, z1] of ZONES) p = Math.min(p, Math.max(x0 + rad - x, x - x1 + rad, z0 + rad - z, z - z1 + rad));
-  for (const s of solids) if (s.on && P.y < s.y1 - .18) { const dx = Math.max(s.x0 - x, 0, x - s.x1), dz = Math.max(s.z0 - z, 0, z - s.z1), d = Math.hypot(dx, dz); if (d > 0) p = Math.max(p, rad - d); else p = Math.max(p, rad + Math.min(x - s.x0, s.x1 - x, z - s.z0, s.z1 - z)); } return p;
+  for (const [x0, x1, z0, z1] of activeZones()) p = Math.min(p, Math.max(x0 + rad - x, x - x1 + rad, z0 + rad - z, z - z1 + rad));
+  for (const s of solids) if (solidOn(s) && P.y < s.y1 - .18 && P.y + 1.4 > (s.y0 ?? -99)) { const dx = Math.max(s.x0 - x, 0, x - s.x1), dz = Math.max(s.z0 - z, 0, z - s.z1), d = Math.hypot(dx, dz); if (d > 0) p = Math.max(p, rad - d); else p = Math.max(p, rad + Math.min(x - s.x0, s.x1 - x, z - s.z0, s.z1 - z)); } return p;
 }
 const blocked = (x, z) => pen(x, z) > 1e-3;
 /** ぶつからない、または めりこみが へる方向なら 動ける（はさまって動けなくならない） */
@@ -114,7 +129,10 @@ export function movePlayer(dt, t) {
   let vx = c * mx + s * mz, vz = -s * mx + c * mz; const run = (inp.k.ShiftLeft || inp.run) ? 1.6 : 1;
   if (auto) { const dx = auto.p.x - P.x, dz = auto.p.z - P.z, d = Math.hypot(dx, dz); auto.t += dt; if (d < auto.near || auto.t > 3.5) { const f = auto.then; auto = null; f && f(); } else { vx = dx / d; vz = dz / d; const ty = Math.atan2(-dx, -dz); let e = ty - P.yaw; e = Math.atan2(Math.sin(e), Math.cos(e)); if (!auto.look) P.yaw += e * Math.min(1, dt * 5); if (auto.t > .5 && Math.abs(auto.last - d) < dt * .15) { const f = auto.then; auto = null; f && f(); } else auto.last = d; } }
   const sp = 1.55 * run * (P.crouch ? .55 : 1) * (.6 + .4 * P.size); const nx = P.x + vx * sp * dt, nz = P.z + vz * sp * dt, ox = P.x, oz = P.z; if (canGo(nx, nz)) { P.x = nx; P.z = nz; } else if (Math.abs(vx) > .25 && canGo(nx, P.z)) P.x = nx; else if (Math.abs(vz) > .25 && canGo(P.x, nz)) P.z = nz; else if (vx || vz) { const q = sp * dt * .8; for (const [ax, az] of [[-vz, vx], [vz, -vx]]) if (canGo(P.x + ax * q + vx * q * .3, P.z + az * q + vz * q * .3)) { P.x += ax * q + vx * q * .3; P.z += az * q + vz * q * .3; break; } } if (P.ground && pen(P.x, P.z) > .03) { if ((stuck += dt) > .25) { stuck = 0; unstick(); } } else stuck = 0;
-  const mv = Math.hypot(P.x - ox, P.z - oz); const gy = standY(P.x, P.z, P.y); if (P.y > gy + .001 || P.vy > 0) { P.vy -= 9.8 * dt; P.y += P.vy * dt; P.ground = false; if (P.y <= gy) { P.y = gy; if (P.vy < -1.4) { sfx('step1', { v: 1.6, rate: .8 }); P.tilt = .03; } P.vy = 0; P.ground = true; } } else { P.y = gy; P.ground = true; }
+  const mv = Math.hypot(P.x - ox, P.z - oz); const gy = standY(P.x, P.z, P.y);
+  if (P.ground && P.vy <= 0 && P.y > gy && P.y - gy <= .24) { P.y = Math.max(gy, P.y - dt * 4.2); P.ground = true; }
+  else if (P.y > gy + .001 || P.vy > 0) { P.vy -= 9.8 * dt; P.y += P.vy * dt; P.ground = false; if (P.y <= gy) { P.y = gy; if (P.vy < -1.4) { sfx('step1', { v: 1.6, rate: .8 }); P.tilt = .03; } P.vy = 0; P.ground = true; } }
+  else { P.y = gy; P.ground = true; }
   if (P.ground && mv > 0) { stepD += mv; P.walked += mv; if (stepD > .52) { stepD = 0; side ^= 1; H.step(P); } } P.bob = lerp(P.bob, mv > dt * .3 ? 1 : 0, Math.min(1, dt * 8));
   const roof = zoneBox(zoneAt(P.x, P.z))[4], top = roof - P.y - .22; P.eyeT = Math.min((P.crouch ? .62 : EYE) * P.size, top); P.eye = lerp(P.eye, P.eyeT, Math.min(1, dt * 9)); P.tilt *= Math.pow(.02, dt); P.shake = Math.max(0, P.shake - dt * 1.3); P.fov = lerp(P.fov, P.fovT, Math.min(1, dt * 7));
 }

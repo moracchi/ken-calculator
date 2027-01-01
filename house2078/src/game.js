@@ -1,6 +1,6 @@
 // しかけ ぜんぶ
 import { THREE, scene, camera, U, LU, setLines, save, store, count, clamp, lerp, rnd, pick, shuffle, later, cancel, tween, ease, wait, V3, M, mat, glow, box, cyl, ball, plane, mesh, group, bake, keep, canvasTex, text, rr, lines, FONT, T as TX } from './core.js';
-import * as RM from './room.js'; import * as O from './outside.js'; import * as I from './items.js'; import * as F from './furniture.js';
+import * as RM from './room.js'; import * as O from './outside.js'; import * as I from './items.js'; import * as F from './furniture.js'; import * as JCT from './jct.js';
 import { P, H, G, items, reg, unreg, hold, place, toss, cancelHold, launch, bodies, camTo, camOver, goTo, slideTo, aim, spot, unstick, standY, EYE, visible } from './act.js';
 import { sfx, jingle, say, chirp, setBgm, party, ambient, setSpace, voiceHook } from './audio.js';
 import { burst, glyphs, sparkle } from './fxs.js';
@@ -17,7 +17,7 @@ export function evOn(k, voice, pri = 1) { const nw = !save.ev[k]; save.ev[k] = (
 const seq = []; const COMBO = { planet: ['off', 'clock', 'win'], orch: ['fuku', 'den', 'hon', 'copy'], ame: ['kuku', 'ju', 'calc'], dance: ['mug', 'alarm', 'mido'] };
 function act(k) { seq.push(k); if (seq.length > 6) seq.shift(); for (const c in COMBO) { const l = COMBO[c]; if (seq.slice(-l.length).join() === l.join()) { seq.length = 0; later(.5, () => combos[c]()); return true; } } return false; }
 /* ================= あかり ================= */
-export const S = { lamp: 1, lampK: 1, wc: 0, wcK: 0, busy: 0, stream: 0, planet: 0, rainbow: 0, view: 0, dirty: 5, fitLight: 0, fitShow: 0, bathLight: 1, bathFan: 0, extLamp: 1, bathLevel: .47, bathType: 0, vanLight: 1, vanStream: 0, vanLevel: 0, vanBrushed: 0, vanDried: 0, washDoor: 0, washState: 0, washCourse: 0, washT: 0, washDur: 0, washDet: 0, papaAwake: 0, papaPoke: 0, papaCheer: 0, papaBounce: 0, papaScale: 1, papaScaleT: 1 };
+export const S = { lamp: 1, lampK: 1, wc: 0, wcK: 0, busy: 0, stream: 0, planet: 0, rainbow: 0, view: 0, dirty: 5, fitLight: 0, fitShow: 0, bathLight: 1, bathFan: 0, extLamp: 1, bathLevel: .47, bathType: 0, vanLight: 1, vanStream: 0, vanLevel: 0, vanBrushed: 0, vanDried: 0, washDoor: 0, washState: 0, washCourse: 0, washT: 0, washDur: 0, washDet: 0, papaAwake: 0, papaPoke: 0, papaCheer: 0, papaBounce: 0, papaScale: 1, papaScaleT: 1, floor: 274, stairFl: 274 };
 const Lb = { hemi: .5, main: 15, a: 1.45, b: 1.5, back: 3.4 }; const L = RM.lights, cW = new THREE.Color(0xfff0d0), cO = new THREE.Color(0x2a231b), hsl = new THREE.Color();
 const winL = L.win;
 LU.uSd.value.set(-.1, -2.36, -.95).normalize();
@@ -51,11 +51,24 @@ export function applyLight(dt, t) {
     L.bath.color.set(bc); L.bath.intensity = S.bathLight === 2 ? 4.8 : 5.6;
     RM.bathLampM.color.set(bc); RM.bathGlassM.color.set(S.bathLight === 2 ? 0xc29e74 : 0x9cb4c0);
   }
-  // 274階 外階段のマリンランプ＆時間帯連動の外光
-  L.ext.intensity = S.extLamp ? 3.8 : 0; L.ext.color.set(0xffe5b8);
-  RM.extLampM.color.set(S.extLamp ? 0xffe8ba : 0x3b3832);
-  LU.uExtS.value.set(0x1b2742).lerp(hsl.copy(uHor()).lerp(cW, .3), clamp(day * .95 + dk * .55, 0, 1)).multiplyScalar(.65 + day * .65 + fl * .9);
-  LU.uExtG.value.set(0x121826).lerp(hsl.set(0x485668), day * .85).multiplyScalar(.55 + day * .5 + fl * .6);
+  // 274階 外階段のマリンランプ＆1F 市川JCT の時間帯連動ライティング
+  LU.uF1.value = S.floor === 1 ? 1 : 0;
+  if (S.floor === 1) {
+    L.hall.position.set(.5, 2.95, -2.5); L.hall.intensity = 5.4; L.hall.distance = 12; L.hall.color.set(0xfff5e4);
+    L.ext.position.set(.5, 3.3, 1.8); L.ext.intensity = 4.6; L.ext.distance = 14; L.ext.color.set(0xffe9c4);
+    // 夜間(24:00)でも高架橋と橋脚の立体感がくっきり映える月光＋高速道路の暖色バウンス！
+    LU.uExtS.value.set(0x4a6494).lerp(hsl.copy(uHor()).lerp(cW, .35), clamp(day * .95 + dk * .6, 0, 1)).multiplyScalar(.62 + day * .58 + fl * .8);
+    LU.uExtG.value.set(0x3a332a).lerp(hsl.set(0x5d6772), day * .85).multiplyScalar(.58 + day * .48 + fl * .5);
+    LU.uSunD.value.copy(O.sun.alt > -2 ? O.sun.dir : V3(.32, .80, -.50).normalize());
+    LU.uSunL.value.set(0x6480b8).lerp(hsl.set(0xffb874), dk * .85).lerp(cW, day * .95).multiplyScalar(.38 + day * .58 + dk * .25);
+  } else {
+    L.hall.position.set(.65, 2.2, -2.8); L.hall.intensity = 3.8; L.hall.distance = 8.8; L.hall.color.set(0xf2f7ff);
+    L.ext.position.set(1.96, 2.15, -3.41); L.ext.distance = 6.8;
+    L.ext.intensity = S.extLamp ? 3.8 : 0; L.ext.color.set(0xffe5b8);
+    RM.extLampM.color.set(S.extLamp ? 0xffe8ba : 0x3b3832);
+    LU.uExtS.value.set(0x1b2742).lerp(hsl.copy(uHor()).lerp(cW, .3), clamp(day * .95 + dk * .55, 0, 1)).multiplyScalar(.65 + day * .65 + fl * .9);
+    LU.uExtG.value.set(0x121826).lerp(hsl.set(0x485668), day * .85).multiplyScalar(.55 + day * .5 + fl * .6);
+  }
   LU.uLamp.value = k; LU.uHs.value.copy(L.hemi.color).multiplyScalar(L.hemi.intensity / Math.PI); LU.uHg.value.copy(L.hemi.ground).multiplyScalar(L.hemi.intensity / Math.PI); L.list.forEach((q, n) => { LU.uLp.value[n].copy(q.position); LU.uLc.value[n].copy(q.color).multiplyScalar(q.intensity / Math.PI); LU.uLd.value[n].set(q.distance, q.decay); });
 }
 let hor = new THREE.Color(); const uHor = () => hor; const skyM = O.out.children[0].material.uniforms; const syncHor = () => hor.copy(skyM.uHor.value);
@@ -441,7 +454,7 @@ function extDoorUse(v = extOpen ? 0 : 1) {
   RM.extSolid.on = !v;
   tween(v ? .92 : .42, k => { RM.extDoor.rotation.y = lerp(a, b, k); S.dirty = 2; }, v ? ease.io : k => k * k).then(() => {
     S.extD = 0;
-    if (v && !S.extTip) { S.extTip = 1; toast('🌬️', '274かいの そとかいだん！', 'そとの かぜが すごいよ！ のぼってみよう'); }
+    if (v && !S.extTip) { S.extTip = 1; toast('🌬️', '274かい さいじょうかい の そとかいだん！', 'うえには 行けないよ。下りかいだんは 1Fまで ずっと つづいてるよ！'); }
     if (!v) unstick();
   });
 }
@@ -535,11 +548,49 @@ function exitDoorUse(v = exitV ? 0 : 1) {
     if (!v) unstick();
   });
 }
-// 274F エレベーター
+// 274F（最上階）⇄ 1F（市川JCTまえ）フロア切替＆エレベーター（274Fと1Fの2ボタンのみ）
 let elevOpen = 0, elevFl = 274;
 function drawElev(fl, dir = '') {
   const fn = (g, W, H) => { g.fillStyle = '#090d14'; g.fillRect(0, 0, W, H); text(g, `${dir ? dir + ' ' : ''}${fl}F`, W / 2, H / 2 + 3, 56, dir ? '#7dffb2' : '#ffcf5c', { max: W - 20 }); };
   F.elev.indTex.redraw(fn); F.elev.inTex.redraw(fn);
+  if (!dir && F.elev.drawPanel) F.elev.drawPanel(fl);
+}
+function setFloor(fl, via = 'elev') {
+  if (S.floor === fl && (fl === 1 || S.stairFl === 274)) return;
+  const prev = S.floor;
+  S.floor = fl; RM.floorState.fl = fl;
+  if (fl === 1) {
+    if (prev !== 1) {
+      for (const c of scene.children) {
+        if (c.userData.shared || c === RM.floor1 || c === RM.elevCab || (H.held && H.held.it.o === c)) continue;
+        c.userData._v274 = c.visible; c.visible = false;
+      }
+    }
+    RM.floor1.visible = true; RM.elevCab.visible = true;
+    S.stairFl = 1; RM.floorState.stairFl = 1;
+    O.setGroundMode(true);
+    elevFl = 1; drawElev(1, '');
+    if (via === 'stairs') {
+      P.x = 2.75; P.y = 0; P.z = -3.25; P.yaw = Math.PI; P.pitch = .06;
+    } else {
+      P.x = clamp(P.x, .12, .78); P.y = 0; P.z = clamp(P.z, -5.42, -4.78); P.yaw = Math.PI; P.pitch = .04;
+    }
+  } else {
+    RM.floor1.visible = false;
+    for (const c of scene.children) {
+      if (c.userData._v274 !== undefined) { c.visible = c.userData._v274; delete c.userData._v274; }
+    }
+    S.stairFl = 274; RM.floorState.stairFl = 274;
+    RM.extTopCap.visible = true; RM.extMid.visible = false; RM.extDoor.visible = true;
+    O.setGroundMode(false); O.setAltOffset(0);
+    elevFl = 274; drawElev(274, '');
+    if (via === 'stairs') {
+      P.x = 2.25; P.y = 0; P.z = -3.39; P.yaw = Math.PI / 2; P.pitch = 0;
+    } else {
+      P.x = clamp(P.x, .12, .78); P.y = 0; P.z = clamp(P.z, -5.42, -4.78); P.yaw = Math.PI; P.pitch = 0;
+    }
+  }
+  P.vy = 0; P.ground = true; unstick(); S.dirty = 5;
 }
 async function elevDoor(v) {
   if (elevOpen === v && !S.elMv) return;
@@ -553,36 +604,99 @@ async function elevDoor(v) {
 async function elevCall() {
   if (S.elMv) return;
   F.elev.callLamp.color.set(0xffcf40); sfx('beep', { pos: V3(.45, 1.5, -4.5) });
-  if (!elevOpen) { await elevDoor(1); toast('🛗', '274かいに とうちゃく！', 'なかに はいって ボタンを おしてね'); }
+  if (!elevOpen) { await elevDoor(1); toast('🛗', `${S.floor}かいに とうちゃく！`, 'なかに はいって ボタンを おしてね'); }
   else { await elevDoor(0); }
   F.elev.callLamp.color.set(0x554822);
 }
 function elevPanel() {
   if (S.elMv) return;
   const FL = [
-    { ic: '☁️', n: '300F 屋上', fl: 300, msg: 'くもの うえ！ 2078年の そらだよ' },
-    { ic: '⬆️', n: '275F', fl: 275, msg: '1かい うえに のぼったよ' },
-    { ic: '🏠', n: '274F（おうち）', fl: 274, msg: 'けんちゃんハウスの 274かい！' },
-    { ic: '🏙️', n: '100F', fl: 100, msg: 'スカイツリーより すこし 低いよ' },
-    { ic: '🏢', n: '1F 入口', fl: 1, msg: '274かいぶん おりてきたよ！' },
+    { ic: '🏠', n: '274F（さいじょうかい）', fl: 274, msg: 'けんちゃんハウスの 最上階だよ！' },
+    { ic: '🛣️', n: '1F（市川JCT）', fl: 1, msg: 'ドアの むこう、目のまえに 市川JCTが あるよ！' },
   ];
   UI.choose(`エレベーター（いま ${elevFl}F）`, FL, async x => {
     UI.close(); if (S.elMv) return;
     if (x.fl === elevFl) { if (!elevOpen) await elevDoor(1); return toast('🛗', `${x.fl}F に いるよ`, x.msg); }
-    S.elMv = 1; await elevDoor(0);
-    const go = async target => {
-      const dir = target > elevFl ? '▲' : '▼', from = elevFl, steps = Math.min(28, Math.max(6, Math.abs(target - from)));
-      const s = sfx('drone', { v: .25, rate: .7 });
-      for (let i = 1; i <= steps; i++) {
-        elevFl = Math.round(lerp(from, target, i / steps)); drawElev(elevFl, dir);
-        P.shake = Math.max(P.shake, .06); await wait(.09);
-      }
-      s && s.stop(.2); elevFl = target; drawElev(elevFl, ''); sfx('beep', { v: .9 }); jingle('good', { v: .6 });
-    };
-    await go(x.fl); toast('🛗', `${x.fl}F に とうちゃく！`, x.msg, { gold: x.fl === 300 || x.fl === 1 });
-    if (x.fl !== 274) { await wait(2.2); toast('🛗', 'おうちの 274F に もどるよ！'); await go(274); }
+    S.elMv = 1;
+    // 外から押したときも安全にかごの中へ誘導してからドアを閉める
+    if (P.z > -4.55) { P.x = .45; P.z = -5.05; }
+    await elevDoor(0);
+    const dir = x.fl > elevFl ? '▲' : '▼', from = elevFl, steps = 26;
+    const s = sfx('drone', { v: .26, rate: dir === '▲' ? .85 : .68 });
+    for (let i = 1; i <= steps; i++) {
+      elevFl = Math.round(lerp(from, x.fl, i / steps)); drawElev(elevFl, dir);
+      P.shake = Math.max(P.shake, .06); await wait(.08);
+    }
+    s && s.stop(.22);
+    setFloor(x.fl, 'elev');
+    sfx('beep', { v: .9 }); jingle('good', { v: .65 });
+    toast('🛗', `${x.fl}F に とうちゃく！`, x.msg, { gold: x.fl === 1 });
     await elevDoor(1); S.elMv = 0;
-  }, { m: 120 });
+  }, { m: 180 });
+}
+/* ================= 下り専用外階段 ＆ 1F 市川JCT ギミック ================= */
+async function stairFastDown() {
+  if (S.stairMv || S.busy) return;
+  S.stairMv = 1; P.lock = true;
+  const o = document.createElement('div');
+  o.style.cssText = 'position:fixed;inset:0;z-index:5;background:#080d16;opacity:0;transition:opacity .45s;pointer-events:none';
+  $('#fx').append(o);
+  const startFl = S.stairFl;
+  toast('🏃', 'ひたすら かいだんを おりるよ！', 'とちゅうに へやは ひとつも ないよ…！', { ms: 2600 });
+  const stops = [startFl, Math.round(startFl * .75), Math.round(startFl * .5), Math.round(startFl * .25), 10, 1].filter((v, i, a) => v >= 1 && (i === 0 || v < a[i - 1]));
+  for (let i = 0; i < stops.length; i++) {
+    sfx('metalStep' + (i % 4), { v: .9, rate: 1.15 });
+    big(`${stops[i]}F`, 1);
+    if (i === stops.length - 2) { o.offsetWidth; o.style.opacity = .92; }
+    await wait(.38);
+  }
+  setFloor(1, 'stairs');
+  await wait(.25);
+  o.style.opacity = 0; later(.55, () => o.remove());
+  P.lock = false; S.stairMv = 0;
+  jingle('good', { v: .8 });
+  toast('🛣️', '1F に おりてきたよ！', 'そとに 出ると 目のまえに 市川JCTが あるよ！', { gold: 1 });
+}
+async function stairBack274() {
+  if (S.stairMv || S.busy) return;
+  S.stairMv = 1; P.lock = true;
+  const o = document.createElement('div');
+  o.style.cssText = 'position:fixed;inset:0;z-index:5;background:#080d16;opacity:0;transition:opacity .35s;pointer-events:none';
+  $('#fx').append(o); o.offsetWidth; o.style.opacity = .9;
+  for (let i = 0; i < 4; i++) { sfx('metalStep' + i, { v: .8, rate: 1.05 }); await wait(.2); }
+  setFloor(274, 'stairs');
+  await wait(.2); o.style.opacity = 0; later(.45, () => o.remove());
+  P.lock = false; S.stairMv = 0;
+  toast('🏠', '274F（さいじょうかい）に もどったよ！', 'うえには 行けない 最上階だよ');
+}
+function stairMenu() {
+  sfx('railHit', { pos: wp(S.stairFl < 274 ? F.stairs.midSign : F.stairs.sign), echo: true, v: .55 });
+  const list = [
+    { ic: '🏃', n: '1F（市川JCT）まで いっきに おりる', f: stairFastDown },
+  ];
+  if (S.stairFl < 274) list.push({ ic: '🏠', n: '274F（さいじょうかい）へ もどる', f: stairBack274 });
+  list.push({ ic: '🪜', n: S.stairFl < 274 ? 'まだまだ じぶんで おりる' : 'じぶんで おりてみる', f: () => toast('🪜', S.stairFl < 274 ? `いま ${S.stairFl}F！ とちゅうに へやは ないよ` : '北がわの 下りかいだんを おりてみよう！', 'ひたすら おりると 1F（市川JCT）だよ') });
+  UI.choose(S.stairFl < 274 ? `外階段 ${S.stairFl}F（とちゅうに へやなし）` : '274F さいじょうかい そとかいだん', list, x => { UI.close(); later(.05, x.f); }, { m: 150 });
+}
+function stairDoor1FUse() {
+  UI.choose('1F かいだん（とちゅうに へやなし）', [
+    { ic: '🏃', n: '274F（さいじょうかい）へ もどる', f: stairBack274 },
+    { ic: '🛗', n: 'エレベーターを つかう', f: () => toast('🛗', '左の エレベーターが 274F ちょくつうだよ！', '274Fと 1Fの ボタンだけだよ') },
+  ], x => { UI.close(); later(.05, x.f); }, { m: 160 });
+}
+async function jctView() {
+  if (S.view || S.busy) return;
+  S.view = 1; $('#hud').classList.add('off');
+  const bk = await camTo(.5, 4.6, 5.2, Math.PI, .12, 1.0, 66);
+  S.look = { y: 0, p: 0 };
+  const bar = () => `<div><button class="btn" data-t="420">🌅 あさ</button><button class="btn" data-t="720">☀️ ひる</button><button class="btn" data-t="1020">🌇 ゆうがた</button><button class="btn" data-t="1320">🌃 よる</button><button class="btn b" data-z>${P.fovT < 40 ? 'もとの 大きさ' : '🔭 ズーム'}</button><button class="btn p" data-o>もどる</button></div>`;
+  const onB = async b => {
+    const d = b.dataset;
+    if (d.t) { T.min = +d.t; api.timeSet(); sfx('swS'); return; }
+    if (d.z !== undefined) { P.fovT = P.fovT < 40 ? 66 : 26; UI.winbar(bar(), onB); return; }
+    if (d.o !== undefined) { UI.winOff(); S.look = null; P.fovT = 60; await bk(); $('#hud').classList.remove('off'); S.view = 0; }
+  };
+  UI.winbar(bar(), onB);
 }
 // キッチン（流し・コンロ・冷蔵庫）
 let kTapS = null;
@@ -1074,9 +1188,13 @@ export function setup() {
   R0('teaBox', I.teaBox, { name: '日東こうちゃ', useL: 'いれる', box: [.48, .34, .18, 0, .17, .07], use: teaUse });
   R0('teaPack', I.teaPack, { name: 'こうちゃパック', useL: 'いれる', hold: true, use: teaUse });
   R0('piP', I.piPoster, { name: '円しゅうりつ', useL: '大きく 見る', use() { sfx('page'); UI.piCard(); } });
-  R0('elCall', F.elev.call, { name: 'エレベーター（274かい）', get useL() { return elevOpen ? 'しめる' : 'よぶ'; }, pad: .06, use: elevCall });
-  R0('elPan', F.elev.panel, { name: 'エレベーターの ボタン', useL: 'かいを えらぶ', pad: .06, use: elevPanel });
-  R0('stSign', F.stairs.sign, { name: '274F そとかいだん', useL: '見る', pad: .06, use() { sfx('railHit', { pos: wp(F.stairs.sign), echo: true, v: .6 }); toast('🪜', 'ここは 274かい 外階段！', pick(['1かいまで 外階段で 4368だん！', 'うえの 踊り場から スカイツリーが 見えるよ！', '北の手すりから ヤッホーって さけんでみよう！'])); } });
+  R0('elCall', F.elev.call, { get name() { return `エレベーター（${S.floor}かい）`; }, get useL() { return elevOpen ? 'しめる' : 'よぶ'; }, pad: .06, use: elevCall });
+  R0('elPan', F.elev.panel, { name: 'エレベーター（274F・1F）', useL: 'かいを えらぶ', pad: .06, use: elevPanel });
+  R0('stSign', F.stairs.sign, { name: '274F さいじょうかい そとかいだん', useL: '1Fへ / 見る', pad: .08, use: stairMenu });
+  R0('stMid', F.stairs.midSign, { get name() { return `${S.stairFl}F かいだん（へやなし）`; }, useL: '1Fへ / もどる', pad: .1, use: stairMenu });
+  R0('jctStair', JCT.jct.stairDoor, { name: '1F かいだん（274Fまで 4368だん）', useL: 'あける', box: [.96, 2.08, .22, 0, 1.04, 0], use: stairDoor1FUse });
+  R0('jctInfo', JCT.jct.infoSign, { name: '市川JCT あんないばん', useL: 'ながめる', box: [1.4, 1.2, .35, 0, 1.45, 0], use: jctView });
+  R0('jctVend', JCT.jct.vend, { name: 'じはんき', useL: 'ボタンを おす', box: [1.1, 1.85, .8, 0, .92, 0], use() { sfx('beep', { pos: wp(JCT.jct.vend) }); later(.3, () => sfx('pop', { pos: wp(JCT.jct.vend) })); toast('🥤', pick(['ガタンッ！ あったか〜い こうちゃ！', 'シュワッと サイダーが でたよ！', '市川JCTを 見ながら ひとやすみ♪']), '1Fの じはんき'); } });
   R0('kSink', F.kitchen.sink, { name: 'キッチンの ながし', get useL() { return S.kStream ? 'とめる' : '水を だす'; }, box: [.5, .36, .42, 0, .1, 0], use: kSink });
   R0('kStove', F.kitchen.stove, { name: 'キッチンの コンロ', useL: 'りょうり する', box: [.58, .22, .46, 0, .06, 0], use: kStove });
   R0('kFridge', F.kitchen.fridge, { name: 'れいぞうこ', get useL() { return frV ? 'しめる' : 'あける'; }, box: [.5, 1.66, .56, 0, 0, 0], use: kFridge });
@@ -1115,6 +1233,7 @@ H.moved = it => { if (it.block) saveBlocks(); else if (it.rec) { it.rec.p = it.o
 H.step = p => {
   const v = p.crouch ? .5 : 1, i = Math.random() * 4 | 0, z = RM.zoneAt(p.x, p.z);
   if (z === 'ext') return sfx('metalStep' + i, { v: v * rnd(.9, 1.12), rate: rnd(.94, 1.06) });
+  if (z === 'lobby1' || z === 'jct') return sfx('tile' + i, { v: v * rnd(.85, 1.08), rate: rnd(.92, 1.05) });
   if (z === 'bath') return sfx('wetStep' + i, { v: v * rnd(.9, 1.1), rate: rnd(.94, 1.06) });
   if (z === 'fit') return sfx('carpet' + i, { v: v * rnd(.85, 1.08), rate: rnd(.95, 1.05) });
   const rug = z === 'room' && Math.hypot(p.x - .42, p.z - 3.55) < .92;
@@ -1125,10 +1244,35 @@ voiceHook.on = () => { };
 /* ================= 毎フレーム ================= */
 const rb = { x: .3, z: 2.1, a: 0, t: 2, go: 0 }; let ambT = 0, wk = 0, lastZone = 'room', chimeAutoT = 8;
 export function tick(dt, t) {
-  save.cnt.play = (save.cnt.play || 0) + dt; if (P.walked - wk > 5) { save.cnt.walk = (save.cnt.walk || 0) + P.walked - wk; wk = P.walked; store(); checkAch(); } tickTime(dt, t); if (T.speed > 1 || t % 5 < dt) { skyNow(); if (T.speed > 1 && O.sun.alt > -2) S.dirty = Math.max(S.dirty, 1); } else syncHor(); applyLight(dt, t); tickMido(dt); tickEv(dt); drawPc(t);
-  // 空間切替の検知（音響空間＋初回入室ボイス＆称号）
+  save.cnt.play = (save.cnt.play || 0) + dt; if (P.walked - wk > 5) { save.cnt.walk = (save.cnt.walk || 0) + P.walked - wk; wk = P.walked; store(); checkAch(); } tickTime(dt, t); if (T.speed > 1 || t % 5 < dt) { skyNow(); if (T.speed > 1 && O.sun.alt > -2) S.dirty = Math.max(S.dirty, 1); } else syncHor(); applyLight(dt, t);
   const zn = S.inTub ? 'bath' : RM.zoneAt(P.x, P.z);
   setSpace(zn);
+  if (S.floor === 1) {
+    JCT.tickJct(dt, t);
+    if (zn !== lastZone) {
+      lastZone = zn;
+      if (zn === 'jct' && !S.jctSaid) { S.jctSaid = 1; toast('🛣️', '目のまえは 市川JCT！', 'C3 東京外環道 × E14 京葉道路の 立体交差だよ！', { gold: 1 }); }
+    }
+    const av = F.avatar;
+    av.position.set(P.x, P.y, P.z); av.rotation.y = P.yaw + Math.PI; av.scale.set(P.size, P.size * (P.crouch ? .6 : 1), P.size);
+    const hs = av.userData.hat.userData.sp; if (hs) hs.rotation.y += dt * 14;
+    if ((ambT -= dt) < 0) {
+      ambT = .25;
+      const isJct = zn === 'jct', outGain = isJct ? 1.65 : .55, outLpf = isJct ? 16000 : 2400;
+      const w = O.weather, al = O.sun.alt, sm = T.m >= 6 && T.m <= 9;
+      ambient('city', 1.15 * outGain, outLpf);
+      ambient('room', isJct ? 0 : .35, 3500);
+      ambient('rain', (w === 'rain' ? .85 : w === 'thunder' ? 1.15 : 0) * outGain, outLpf);
+      ambient('wind', (w === 'snow' ? 1 : w === 'thunder' ? .85 : .25) * outGain, outLpf);
+      ambient('birds', w === 'clear' && al > -3 && T.min % 1440 < 660 ? .65 * outGain : 0, outLpf);
+      ambient('bugs', w === 'clear' && al < -4 && sm ? .5 * outGain : 0, outLpf);
+      ambient('highWind', 0, 1000); ambient('bathAmb', 0, 1000); ambient('bathFan', 0, 1000);
+      setBgm(al > 4 ? 'day' : 'night');
+    }
+    return;
+  }
+  tickMido(dt); tickEv(dt); drawPc(t);
+  // 空間切替の検知（音響空間＋初回入室ボイス＆称号）
   if (zn !== lastZone) {
     lastZone = zn;
     if (zn === 'fit' && !S.fitSaid) { S.fitSaid = 1; say('fit_in', 1); }
@@ -1139,9 +1283,24 @@ export function tick(dt, t) {
       else if (Math.random() < .45) say('ext_high', 0);
     }
   }
-  if (zn === 'ext' && P.y >= .95 && !S.extUpSaid) {
-    S.extUpSaid = 1; say('ext_up', 1);
-    toast('🪜', '外階段の おどりばに とうちゃく！', '274かいの そらが もっと 近いよ！');
+  // 下り専用外階段：1フロア分（18段 = 2.88m）降りきったら途中に部屋のない下の階へシームレス連結！
+  if (zn === 'ext' && P.y <= -2.62 && P.x < 2.72 && !S.stairMv) {
+    if (S.stairFl > 2) {
+      S.stairFl--; RM.floorState.stairFl = S.stairFl;
+      P.y += 2.88; camera.position.y += 2.88;
+      RM.extTopCap.visible = false; RM.extMid.visible = true; RM.extDoor.visible = false;
+      F.stairs.drawMid(S.stairFl);
+      O.setAltOffset(Math.min(54, (274 - S.stairFl) * .20));
+      sfx('metalStep0', { v: .85 });
+      if (S.stairFl === 273) toast('🪜', '273F！ とちゅうに へやは ないよ', 'ひたすら 下へ！ かべの ボードで 1Fへ いっきに おりれるよ');
+      else if (S.stairFl === 272) toast('🪜', '272F！ まだまだ おりるよ…', '1F（市川JCT）まで あと 271かい！');
+      else if (S.stairFl === 271 || S.stairFl % 10 === 0) toast('🪜', `${S.stairFl}F（へやなし）`, `1Fまで あと ${S.stairFl - 1}かい！`);
+    } else {
+      setFloor(1, 'stairs');
+      jingle('fan'); UI.confetti(90);
+      toast('🛣️', 'かいだんを おりきって 1F とうちゃく！！', '目のまえに 市川JCTが あるよ！', { gold: 1 });
+      return;
+    }
   }
   // お風呂のアニメーション（波打つお湯・アヒル・ゆず・あわ・湯気・換気扇）
   if (RM.bath.visible) {
@@ -1289,4 +1448,4 @@ export function tick(dt, t) {
     setBgm(al > 4 ? 'day' : 'night');
   }
 }
-export { mi, blocks, printOut, combos, blockUI, wearUI, papaUse, papaTickle, papaWake, papaUpUse, papaDrink, papaMikan, papaHigh, papaJanken, papaJankenPlay, papaQuiz, papaTalk, hookUse, droneIn, butterfly, sit, drawerUse, fitShow, bathEnter, extYahho, vanSinkUse, vanFaceWash, vanSoapUse, vanBrushUse, vanDryerUse, vanMirUse, washDoorUse, washDetUse, washStart, washStop, washPanelUse };
+export { mi, blocks, printOut, combos, blockUI, wearUI, papaUse, papaTickle, papaWake, papaUpUse, papaDrink, papaMikan, papaHigh, papaJanken, papaJankenPlay, papaQuiz, papaTalk, hookUse, droneIn, butterfly, sit, drawerUse, fitShow, bathEnter, extYahho, vanSinkUse, vanFaceWash, vanSoapUse, vanBrushUse, vanDryerUse, vanMirUse, washDoorUse, washDetUse, washStart, washStop, washPanelUse, setFloor, elevPanel, stairMenu, stairFastDown, jctView };

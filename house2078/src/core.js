@@ -66,9 +66,22 @@ const VERT = `
    本物の影や反射は計算しない。頂点ごとに灯りを足すだけなので、とても軽い。
    灯りの数は変わらないので、途中でシェーダーを作り直して止まることもない。 */
 const NL = 10, z3 = () => new THREE.Vector3(), zc = () => new THREE.Color(0);
-export const LU = { uLp: { value: Array.from({ length: NL }, z3) }, uLc: { value: Array.from({ length: NL }, zc) }, uLd: { value: Array.from({ length: NL }, () => new THREE.Vector2(4, 1.7)) }, uHs: { value: zc() }, uHg: { value: zc() }, uExtS: { value: new THREE.Color(0x5577aa) }, uExtG: { value: new THREE.Color(0x283244) }, uSd: { value: new THREE.Vector3(0, -1, 0) }, uLamp: { value: 1 } };
-const VLIT = `uniform vec3 uLp[${NL}],uLc[${NL}]; uniform vec2 uLd[${NL}]; uniform vec3 uHs,uHg,uExtS,uExtG,uSd; varying vec3 vLit;
+export const LU = { uLp: { value: Array.from({ length: NL }, z3) }, uLc: { value: Array.from({ length: NL }, zc) }, uLd: { value: Array.from({ length: NL }, () => new THREE.Vector2(4, 1.7)) }, uHs: { value: zc() }, uHg: { value: zc() }, uExtS: { value: new THREE.Color(0x5577aa) }, uExtG: { value: new THREE.Color(0x283244) }, uSd: { value: new THREE.Vector3(0, -1, 0) }, uLamp: { value: 1 }, uF1: { value: 0 }, uSunD: { value: new THREE.Vector3(.35, .82, -.45).normalize() }, uSunL: { value: new THREE.Color(0xffe8c8) } };
+const VLIT = `uniform vec3 uLp[${NL}],uLc[${NL}]; uniform vec2 uLd[${NL}]; uniform vec3 uHs,uHg,uExtS,uExtG,uSd,uSunD,uSunL; uniform float uF1; varying vec3 vLit;
 vec3 litAt(vec3 p,vec3 n){
+ float ny=.5*n.y+.5;
+ if(uF1>.5){
+  float inLob=step(p.z,-.5)*step(-3.45,p.x)*step(p.x,4.45)*step(p.y,3.5);
+  vec3 aLob=mix(vec3(.38,.39,.43),vec3(.68,.70,.74),ny);
+  vec3 aOut=mix(uExtG,uExtS,ny)+uSunL*max((dot(n,uSunD)+.24)/1.24,0.);
+  vec3 r=mix(aOut,aLob,inLob);
+  for(int i=0;i<${NL};i++){
+   if(i==6||i==9){
+    vec3 v=uLp[i]-p; float d=max(length(v),.05); v/=d; float k=clamp(1.-pow(d/uLd[i].x,4.),0.,1.); float a=min(pow(d,-uLd[i].y),12.)*k*k*max((dot(n,v)+.15)/1.15,0.); r+=uLc[i]*a*(i==6?inLob:(1.-inLob*.5));
+   }
+  }
+  return r;
+ }
  float behind=step(p.z,-.1);
  float inWC=behind*step(1.19,p.x)*step(p.x,2.52)*step(-2.05,p.z);
  float inExt=behind*step(p.z,-2.04)*smoothstep(1.65,1.79,p.x);
@@ -78,7 +91,6 @@ vec3 litAt(vec3 p,vec3 n){
  float inBath=east*step(2.55,p.z);
  float inRoom=(1.-behind)*(1.-east);
  float in1=(p.y<.885&&p.z<1.245&&p.z>.725&&p.x>-1.89&&p.x<.82&&!(n.z>.5&&p.z>1.2))?mix(.26,.78,smoothstep(.73,1.2,p.z)):1.;
- float ny=.5*n.y+.5;
  vec3 aRoom=mix(uHg,uHs,ny)*mix(.45,1.,smoothstep(.1,.7,in1));
  vec3 aHall=mix(vec3(.34,.35,.38),vec3(.56,.58,.62),ny);
  vec3 aFit=mix(vec3(.32,.27,.23),vec3(.52,.47,.42),ny);
