@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { TessellateModifier } from 'three/examples/jsm/modifiers/TessellateModifier.js';
-export { THREE };
+export { THREE, mergeGeometries };
 
 if (!CanvasRenderingContext2D.prototype.roundRect) CanvasRenderingContext2D.prototype.roundRect = function (x, y, w, h, r = 0) { r = Math.min(r, w / 2, h / 2); this.moveTo(x + r, y); this.arcTo(x + w, y, x + w, y + h, r); this.arcTo(x + w, y + h, x, y + h, r); this.arcTo(x, y + h, x, y, r); this.arcTo(x, y, x + w, y, r); this.closePath(); };   // 古いiPad用
 export const scene = new THREE.Scene();
@@ -122,17 +122,18 @@ export const mat = (color, o = {}) => { const { roughness: ro = .6, metalness: m
 export const rawMat = (color, o = {}) => mat(color, { ...o, kind: 'r' });
 export const glow = (color, o = {}) => patch(new THREE.MeshBasicMaterial({ color, ...o }), 'u');
 
-/* ---------- テクスチャ ---------- */
+/* ---------- テクスチャ（タッチ端末・古いiPadは異方性フィルタを2に抑えてGPU負荷軽減） ---------- */
 const tl = new THREE.TextureLoader(); export const loading = [];
+const texAniso = matchMedia('(hover:hover) and (pointer:fine)').matches ? 4 : 2;
 export function tex(url, rep = true, srgb = true) {
-  const t = new THREE.Texture(); t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.anisotropy = 4;
+  const t = new THREE.Texture(); t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.anisotropy = texAniso;
   if (rep) t.wrapS = t.wrapT = THREE.RepeatWrapping;
   loading.push(new Promise((ok, ng) => { const i = new Image(); i.onload = () => { t.image = i; t.needsUpdate = true; ok(); }; i.onerror = () => ng(new Error(url)); i.src = url; }));
   return t;
 }
 export function canvasTex(w, h, draw) {
   const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d');
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = texAniso;
   t.redraw = f => { g.save(); (f || draw)(g, w, h); g.restore(); t.needsUpdate = true; }; if (draw) t.redraw(); t.g = g; return t;
 }
 export const FONT = '"MPR","Hiragino Maru Gothic ProN","Hiragino Sans","Yu Gothic","Noto Sans CJK JP",sans-serif';
@@ -213,7 +214,14 @@ export const lines = [];
 /** お絵かきモードの線。使わないときは 画面のデータから外しておく */
 export function setLines(on) { for (const l of lines) { if (on) { const p = l.userData.par; if (p && l.parent !== p) p.add(l); } else if (l.parent) { l.userData.par = l.parent; l.parent.remove(l); } } }
 export function addLines(root) {
-  root.traverse(o => { if (!o.isMesh || o.userData.ol || o.isInstancedMesh || o.userData.noline || !o.material.onBeforeCompile || o.material.isShaderMaterial || o.material.visible === false || false) return; const l = new THREE.LineSegments(new THREE.EdgesGeometry(o.userData.eg || o.geometry, 38), lineMat); delete o.userData.eg; l.userData.keep = true; l.layers.mask = o.layers.mask; l.raycast = () => { }; o.add(l); lines.push(l); });
+  (function walk(o) {
+    if (o.userData.noline) return;
+    if (o.isMesh && !o.userData.ol && !o.isInstancedMesh && o.material.onBeforeCompile && !o.material.isShaderMaterial && o.material.visible !== false) {
+      const l = new THREE.LineSegments(new THREE.EdgesGeometry(o.userData.eg || o.geometry, 38), lineMat);
+      delete o.userData.eg; l.userData.keep = true; l.layers.mask = o.layers.mask; l.raycast = () => { }; o.add(l); lines.push(l);
+    }
+    for (let i = 0; i < o.children.length; i++) walk(o.children[i]);
+  })(root);
 }
 /** けんちゃんの絵の一部を、お絵かきモードのときだけ はる  rect=[x0,y0,x1,y1] 絵のピクセル */
 const DW = 1536, DH = 1084;

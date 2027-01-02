@@ -9,7 +9,7 @@ export const H = { focus: null, held: null, target: null, edit: false, onFocus()
 export const items = new Map(); const hits = []; const hidM = new THREE.MeshBasicMaterial({ visible: false });
 const bb = new THREE.Box3(), v1 = V3(0, 0, 0), v2 = V3(0, 0, 0), q1 = new THREE.Quaternion();
 export function reg(id, o, d) {
-  const it = { id, o, name: '', hold: false, on: true, ...d }; o.updateWorldMatrix(true, true); const inv = o.matrixWorld.clone().invert(); bb.makeEmpty();
+  const it = Object.defineProperties({ id, o, name: '', hold: false, on: true }, Object.getOwnPropertyDescriptors(d)); o.updateWorldMatrix(true, true); const inv = o.matrixWorld.clone().invert(); bb.makeEmpty();
   if (d.box) { const [w, h, dp, x, y, z] = d.box; bb.min.set(x - w / 2, y - h / 2, z - dp / 2); bb.max.set(x + w / 2, y + h / 2, z + dp / 2); }
   else o.traverse(c => { if (!c.isMesh || c.userData.blob || c.userData.surf || c.userData.hit || c.userData.nohl || (c.userData.noline && c.material.isShaderMaterial)) return; if (!c.geometry.boundingBox) c.geometry.computeBoundingBox(); const b = c.geometry.boundingBox.clone().applyMatrix4(inv.clone().multiply(c.matrixWorld)); bb.union(b); });
   const s = bb.getSize(V3(0, 0, 0)), c = bb.getCenter(V3(0, 0, 0)), pad = d.pad ?? .02; it.size = s.clone(); it.mid = c.clone(); const m = new THREE.Mesh(new THREE.BoxGeometry(Math.max(s.x + pad, .07), Math.max(s.y + pad, .07), Math.max(s.z + pad, .05)), hidM); m.position.copy(c); m.userData = { hit: it, keep: true }; o.add(m); it.hit = m; hits.push(m); items.set(id, it); it.home = { p: o.position.clone(), r: o.rotation.clone() };
@@ -23,11 +23,16 @@ const rc = new THREE.Raycaster(); rc.camera = camera; const nd = new THREE.Vecto
 function cast(x, y, list, far = 6) { nd.set(x, y); rc.setFromCamera(nd, camera); rc.far = far; return rc.intersectObjects(list, false); }
 const inBox = (m, p) => { const g = m.geometry.parameters; m.worldToLocal(v1.copy(p)); return Math.abs(v1.x) < g.width / 2 + .01 && Math.abs(v1.y) < g.height / 2 + .01 && Math.abs(v1.z) < g.depth / 2 + .01; };
 export function aim(x, y, tol = true) {
-  const asp = innerWidth / innerHeight, px = 2 / Math.min(innerWidth, innerHeight), ring = [[0, 0]]; if (tol) for (const r of [16, 34]) for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; ring.push([Math.cos(a) * r * px / Math.max(1, asp), Math.sin(a) * r * px]); }
+  const asp = innerWidth / innerHeight, px = 2 / Math.min(innerWidth, innerHeight), ring = [[0, 0]];
+  if (tol) for (const r of [16, 34]) for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; ring.push([Math.cos(a) * r * px / Math.max(1, asp), Math.sin(a) * r * px]); }
+  const heldIt = H.held && H.held.it;
+  const activeHits = hits.filter(m => m.userData.hit !== heldIt && shown(m.userData.hit));
+  if (!activeHits.length) return null;
+  const activeSurfs = surfs.filter(s => visible(s.parent));
   let big = null;                                                     // soft＝中に物がはいる 大きな判定（ベッド・ふくの引き出し・パパ）。中の小さい物を 先にえらぶ
   for (const [dx, dy] of ring) {
-    const h = cast(x + dx, y + dy, hits).filter(h => h.object.userData.hit !== (H.held && H.held.it) && shown(h.object.userData.hit)); if (!h.length) continue;
-    const w = cast(x + dx, y + dy, surfs)[0], clear = k => !(w && w.distance < k.distance - .03), ret = k => ({ it: k.object.userData.hit, p: k.point, d: k.distance });
+    const h = cast(x + dx, y + dy, activeHits); if (!h.length) continue;
+    const w = cast(x + dx, y + dy, activeSurfs)[0], clear = k => !(w && w.distance < k.distance - .03), ret = k => ({ it: k.object.userData.hit, p: k.point, d: k.distance });
     let f = h[0];
     if (f.object.userData.hit.thru && h.length > 1) { const k = h.find(q => !q.object.userData.hit.thru && clear(q)); if (k) f = k; }
     if (f.object.userData.hit.soft) { const k = h.find(k => !k.object.userData.hit.soft && inBox(f.object, k.point) && clear(k)); if (k) return ret(k); if (!big && clear(f)) big = { m: f.object, r: ret(f) }; continue; }

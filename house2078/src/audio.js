@@ -1,5 +1,5 @@
 // 音：ぜんぶ その場で計算して作る（木・金属・水・布・浴室残響・高層風・山びこ…）。声だけ voice.mp3
-import { save, camera, clamp, rnd, pick, V3, later } from './core.js';
+import { save, camera, clamp, lerp, rnd, pick, V3, later } from './core.js';
 import VO from './voice-data.js';
 let ctx, bus = {}, rev, bathRev, revG, bathG, vBathG, echoIn, SR = 44100; const B = {}, D = {};
 const TAU = Math.PI * 2;
@@ -16,9 +16,9 @@ const sq = p => p < .5 ? 1 : -1, tri = p => 4 * Math.abs(p - .5) - 1, sn = p => 
 const bubbleDrop = (t0, f0, dur, amp, rise = 6.5) => t => { const q = t - t0; if (q < 0 || q > dur * 5) return 0; const ph = f0 * (q + .5 * rise * q * q); return Math.sin(TAU * ph) * Math.exp(-q / dur) * (1 - Math.exp(-q * 260)) * amp; };
 const def = (n, dur, mk, o = {}) => { D[n] = { dur, mk, ...o }; };
 function buf(n) {
-  if (B[n]) return B[n]; const d = D[n], N = Math.ceil(d.dur * SR), b = new AudioBuffer({ length: N, numberOfChannels: 1, sampleRate: SR }), a = b.getChannelData(0), f = d.mk(); let mx = 0;
+  if (B[n]) return B[n]; const d = D[n], N = Math.ceil(d.dur * SR), mkB = len => ctx ? ctx.createBuffer(1, len, SR) : new AudioBuffer({ length: len, numberOfChannels: 1, sampleRate: SR }), b = mkB(N), a = b.getChannelData(0), f = d.mk(); let mx = 0;
   for (let i = 0; i < N; i++) { const v = f(i / SR, i) || 0; a[i] = v; if (Math.abs(v) > mx) mx = Math.abs(v); }
-  const g = (d.v || .6) / (mx || 1), fade = Math.min(N, SR * .02 | 0); for (let i = 0; i < N; i++) a[i] *= g; if (d.loop) { const x = Math.min(N >> 2, SR * .4 | 0); for (let i = 0; i < x; i++) { const k = i / x; a[i] = a[i] * Math.sqrt(k) + a[N - x + i] * Math.sqrt(1 - k); } const c = new AudioBuffer({ length: N - x, numberOfChannels: 1, sampleRate: SR }); c.getChannelData(0).set(a.subarray(0, N - x)); return B[n] = c; } for (let i = 0; i < fade; i++) a[N - 1 - i] *= i / fade; return B[n] = b;
+  const g = (d.v || .6) / (mx || 1), fade = Math.min(N, SR * .02 | 0); for (let i = 0; i < N; i++) a[i] *= g; if (d.loop) { const x = Math.min(N >> 2, SR * .4 | 0); for (let i = 0; i < x; i++) { const k = i / x; a[i] = a[i] * Math.sqrt(k) + a[N - x + i] * Math.sqrt(1 - k); } const c = mkB(N - x); c.getChannelData(0).set(a.subarray(0, N - x)); return B[n] = c; } for (let i = 0; i < fade; i++) a[N - 1 - i] *= i / fade; return B[n] = b;
 }
 /* ---- 足音・床材ごとの音（木・タイル・ラグ・カーペット・濡れタイル・鉄骨階段） ---- */
 const wood = (f, d = .05, k = 1) => { const m = modes([[f, d, 1], [f * 1.53, d * .7, .55], [f * 2.41, d * .45, .35], [f * 3.9, d * .25, .2]]), l = lp(1800); return t => (m(t) + l(nz()) * env(t, .001, .012) * 2.2 * k); };
@@ -32,6 +32,8 @@ for (let i = 0; i < 4; i++) {
   def('wetStep' + i, .26, () => { const a = modes([[290 + i * 26, .022, .9], [820 + i * 40, .014, .55]]), s = bp(2400 + i * 260, 2.8), bb = bubbleDrop(.028, 720 + i * 110, .012, .32, 7); return t => a(t) + s(nz()) * env(t - .018, .004, .035) * 1.2 + bb(t); }, { v: .28 });
   // 274階 外階段の鉄骨・縞鋼板の足音（カンッ・ゴツンという鋼板の響き）
   def('metalStep' + i, .32, () => { const f0 = 158 + i * 14, m = modes([[f0, .09, 1], [f0 * 2.13, .065, .7], [f0 * 4.28, .04, .45], [1480 + i * 130, .028, .35], [2750 + i * 190, .018, .22]]), r = modes([[3200 + i * 240, .012, .25]], .028), l = bp(900, 1.8); return t => m(t) + r(t) + l(nz()) * env(t, .001, .015) * .9; }, { v: .38 });
+  // 1F 市川JCTまえ舗装広場の足音（屋外の硬い石畳・砂利スレ）
+  def('asphStep' + i, .24, () => { const th = modes([[145 + i * 16, .024, .95], [380 + i * 24, .014, .45]]), gr = bp(2800 + i * 320, 1.5), lo = lp(520); return t => th(t) + lo(nz()) * env(t, .002, .018) * .9 + gr(nz()) * env(t - .008, .004, .028) * .72; }, { v: .26 });
 }
 def('creak', .7, () => { const o = osc(), a = bp(700, 12), b = bp(1240, 14); return t => { const f = 62 + 30 * Math.sin(t * 5) + nz() * 6, p = o(f); const x = (p < .1 ? 1 : 0) - .1; return (a(x) + b(x) * .7) * Math.sin(Math.PI * t / .7); }; }, { v: .16 });
 /* ---- レバー・ひきだし・ドア ---- */
@@ -386,6 +388,173 @@ def('railHit', .68, () => {
   const n = lp(1800);
   return t => m(t) + n(nz()) * env(t - .005, .001, .01) * .8;
 }, { v: .52 });
+/* ---- 1F 市川JCT＆下り階段 こだわり効果音・環境音 ---- */
+// 1F 市川JCT専用環境音：高速道路のタイヤ走行音＋高架橋継ぎ目の「ガタン・ゴトン」＋車のすれ違い
+def('jctAmb', 7.5, () => {
+  const low = lp(185), mid = bp(540, 1.0), air = bp(1350, 1.2);
+  // 高架橋のジョイント音（ダダンッ…ダダンッ…と車の通過リズム）
+  const joints = [
+    [.45, 74, .09, .75], [.57, 68, .08, .62],
+    [2.10, 82, .08, .68], [2.21, 76, .07, .55],
+    [4.05, 66, .10, .85], [4.19, 62, .09, .72], [4.34, 70, .07, .48],
+    [6.15, 78, .08, .65], [6.27, 72, .07, .52]
+  ].map(([t0, f, d, a]) => modes([[f, d, a], [f * 1.9, d * .55, a * .45], [f * 3.1, d * .3, a * .22]], t0));
+  const passes = [[.8, 2.2, 680, 230], [3.6, 2.5, 580, 190], [5.4, 1.9, 760, 260]].map(([a, d, f0, f1]) => {
+    const b = bp(400, 1.15);
+    return t => {
+      const k = (t - a) / d;
+      return k > 0 && k < 1 ? b(nz(), lerp(f0, f1, k)) * Math.sin(Math.PI * k) ** 1.6 * .85 : 0;
+    };
+  });
+  return t => {
+    const swell = .78 + .22 * Math.sin(TAU * t / 7.5) + .10 * Math.sin(TAU * t * 2 / 7.5 + .9);
+    const x = nz();
+    let s = (low(x) * 1.75 + mid(x) * .55 + air(x) * .20) * swell;
+    for (const j of joints) s += j(t) * .42;
+    for (const p of passes) s += p(t);
+    return Math.tanh(s * .85);
+  };
+}, { loop: true, v: .28 });
+// 日本の乗用車クラクション（400Hz＋500Hzの2音ホーンで「プップー！」）
+def('honk', .52, () => {
+  const o1 = osc(), o2 = osc(), f1 = bp(1120, 1.7), f2 = bp(2350, 2.2);
+  return t => {
+    const p1 = t > .01 && t < .14 ? clamp((t - .01) / .012, 0, 1) * clamp((.14 - t) / .02, 0, 1) : 0;
+    const p2 = t > .20 && t < .48 ? clamp((t - .20) / .014, 0, 1) * clamp((.48 - t) / .035, 0, 1) : 0;
+    const e = p1 * .85 + p2;
+    if (!e) return 0;
+    const raw = (2 * o1(400) - 1) * .55 + (2 * o2(504) - 1) * .52 + tri(o1(800)) * .18;
+    return (f1(raw) * .9 + f2(raw) * .45 + raw * .22) * e;
+  };
+}, { v: .42 });
+// トラック・大型バスのエアホーン（重厚な3和音＋エアー吹き出しの立ち上がり「ファーーーン！」）
+def('truckHorn', .88, () => {
+  const o1 = osc(), o2 = osc(), o3 = osc(), f = lp(1350), br = bp(680, 1.4), air = hp(1800);
+  return t => {
+    const e = clamp(t / .045, 0, 1) * clamp((.84 - t) / .16, 0, 1);
+    const pitch = 1 - .025 * Math.exp(-t * 18);
+    const raw = (2 * o1(185 * pitch) - 1) * .5 + (2 * o2(233 * pitch) - 1) * .48 + (2 * o3(277 * pitch) - 1) * .35;
+    return (f(raw) * .7 + br(raw) * .55) * e + air(nz()) * env(t, .006, .035) * .25;
+  };
+}, { v: .48 });
+// パトカー（日本のパトカー特有のうねるサイレン「ウ〜〜ウ〜〜！」）
+def('sirenPolice', 2.2, () => {
+  const o = osc(), o2 = osc(), horn = bp(1250, 1.6);
+  return t => {
+    const e = clamp(t / .10, 0, 1) * clamp((2.15 - t) / .28, 0, 1);
+    const f = 680 + 270 * Math.sin(TAU * t * .68 - .6);
+    const raw = sn(o(f)) * .68 + tri(o2(f * 2)) * .22 + sq(o(f)) * .08;
+    return (raw * .6 + horn(raw) * .65) * e;
+  };
+}, { v: .36 });
+// 消防車（うねるサイレン＋日本の消防車名物「カン！カン！カン！」警鐘ベル！）
+def('sirenFire', 2.3, () => {
+  const o = osc(), horn = bp(1180, 1.6);
+  const bell = t0 => modes([[1120, .34, 1.0], [2285, .20, .62], [3540, .11, .35], [4920, .06, .18]], t0);
+  const bs = [.12, .62, 1.12, 1.62].map(bell);
+  return t => {
+    const e = clamp(t / .10, 0, 1) * clamp((2.25 - t) / .28, 0, 1);
+    const f = 640 + 250 * Math.sin(TAU * t * .62 - .4);
+    const raw = sn(o(f)) * .65 + tri(o(f * 2)) * .18;
+    let s = (raw * .55 + horn(raw) * .55) * e * .78;
+    for (const b of bs) s += b(t) * .62;
+    return s;
+  };
+}, { v: .40 });
+// 救急車（日本の救急車そのままの「ピーポー・ピーポー！」960Hz ⇄ 770Hz）
+def('sirenAmb', 2.1, () => {
+  const o = osc(), o2 = osc(), horn = bp(1400, 1.8);
+  return t => {
+    const e = clamp(t / .05, 0, 1) * clamp((2.05 - t) / .20, 0, 1);
+    const cyc = (t % .68) / .68;
+    const f = cyc < .5 ? 960 : 770;
+    const stepEnv = Math.min(1, ((cyc % .5) / .025)) * Math.min(1, ((.5 - (cyc % .5)) / .025));
+    const raw = sn(o(f)) * .75 + tri(o2(f * 2)) * .18;
+    return (raw * .55 + horn(raw) * .6) * e * (.75 + .25 * stepEnv);
+  };
+}, { v: .36 });
+// 2078 金のスーパーカー（近未来タービン＆高速ドップラー通過音「フォオオオオン！」）
+def('superRev', 1.65, () => {
+  const o1 = osc(), o2 = osc(), o3 = osc(), b = bp(900, 1.6);
+  return t => {
+    const k = t / 1.65;
+    const dop = k < .48 ? lerp(.82, 1.35, k / .48) : lerp(1.35, .58, (k - .48) / .52);
+    const f = 210 * dop;
+    const e = Math.sin(Math.PI * k) ** .85;
+    const eng = (tri(o1(f)) * .5 + sq(o2(f * 1.5)) * .18 + sn(o3(f * 4.02)) * .28);
+    return (eng * .75 + b(nz(), 600 + 1800 * e) * .55) * e;
+  };
+}, { v: .44 });
+// 日本の視覚障害者用 音響信号機（澄んだ「ピヨ・ピヨ、ピヨ・ピヨ」メロディ）
+def('crosswalk', 1.4, () => {
+  const o = osc(), o2 = osc();
+  const piyo = (t, t0, hi = 1) => {
+    const q = t - t0; if (q < 0 || q > .21) return 0;
+    const k = q / .21;
+    const f = (2220 + Math.sin(Math.PI * k ** .85) * 640) * hi;
+    return (sn(o(f)) * .82 + sn(o2(f * 2)) * .14) * Math.sin(Math.PI * k) ** .55;
+  };
+  return t => piyo(t, .04, 1) + piyo(t, .30, 1.04) + piyo(t, .72, 1) + piyo(t, .98, 1.04);
+}, { v: .38 });
+// 押しボタンの重厚な機械スイッチ音（カチッ＋ピッ）
+def('crossBtnClick', .24, () => {
+  const cl = modes([[640, .016, 1.0], [1680, .012, .7], [3200, .008, .45]], .005);
+  const o = osc();
+  return t => cl(t) * .85 + (t > .04 && t < .18 ? sn(o(1980)) * env(t - .04, .004, .05) * .65 : 0);
+}, { v: .45 });
+// 自販機：硬貨チャリン → 缶ゴトンッ → プルタブ「プシュッ！」
+def('vendCoin', .36, () => {
+  const c1 = modes([[4620, .09, 1.0], [7240, .06, .65], [9810, .035, .4]], .01);
+  const c2 = modes([[4880, .12, .85], [7680, .08, .55], [10400, .045, .3]], .11);
+  return t => c1(t) + c2(t);
+}, { v: .42 });
+def('vendDrop', .82, () => {
+  const h1 = modes([[195, .07, 1.2], [580, .045, .7], [1480, .028, .5], [2680, .016, .3]], .04);
+  const h2 = modes([[168, .09, 1.3], [510, .055, .75], [1290, .035, .55]], .27);
+  const flap = modes([[280, .06, .8], [940, .035, .45]], .50);
+  const n = lp(1500);
+  return t => h1(t) + h2(t) + flap(t) + n(nz()) * (env(t - .04, .001, .025) + env(t - .27, .001, .035)) * 1.15;
+}, { v: .68 });
+def('canOpen', .48, () => {
+  const tab = modes([[2400, .015, .9], [4850, .012, .7], [7600, .008, .45]], .01);
+  const h = hp(3600), b = bp(5200, 1.2);
+  return t => tab(t) + (t > .05 ? (h(nz()) * .65 + b(nz()) * .55) * env(t - .05, .012, .12) : 0);
+}, { v: .46 });
+// 路線バスの停車エアーブレーキ「プシューーッ！」＋ドア開扉チャイム「ピンポーン♪」
+def('airBrake', 1.35, () => {
+  const h = bp(2400, 1.1), l = hp(1150), o = osc();
+  const ch1 = modes([[880, .28, .85], [1760, .14, .35]], .58);
+  const ch2 = modes([[698.5, .36, .9], [1397, .18, .35]], .84);
+  return t => {
+    const hiss = (h(nz(), 2900 - t * 1100) * .9 + l(nz()) * .38) * clamp(t / .035, 0, 1) * Math.exp(-t * 3.4);
+    const idle = sn(o(56)) * .16 * Math.exp(-t * 1.2);
+    return hiss + idle + ch1(t) * .65 + ch2(t) * .65;
+  };
+}, { v: .48 });
+// 1F ゆうびんポストの金属ふた開閉「カチャン・パタン！」
+def('mailClank', .42, () => {
+  const a = modes([[780, .045, .9], [1920, .03, .65], [3680, .018, .4]], .01);
+  const b = modes([[520, .055, 1.0], [1420, .035, .6], [2850, .02, .35]], .18);
+  const p = bp(2600, 1.2);
+  return t => a(t) + b(t) + p(nz()) * env(t - .08, .015, .08) * .45;
+}, { v: .48 });
+// 階段のきらきら応援スター取得（澄んだグロッケン＋妖精のきらめき和音）
+def('starGet', .95, () => {
+  const g1 = modes([[1046.5, .35, .9], [2093, .22, .45], [3139.5, .12, .25]], .01);
+  const g2 = modes([[1318.5, .35, .9], [2637, .22, .45]], .09);
+  const g3 = modes([[1568.0, .38, .95], [3136, .24, .5]], .17);
+  const g4 = modes([[2093.0, .52, 1.0], [4186, .28, .45]], .26);
+  return t => g1(t) + g2(t) + g3(t) + g4(t);
+}, { v: .46 });
+// 階段のキリ番・特別階達成（あたたかいマリンバ＋ベル和音）
+def('stairMile', 1.15, () => {
+  const n1 = modes([[523.25, .35, .9], [1046.5, .18, .4]], .01);
+  const n2 = modes([[659.25, .35, .9], [1318.5, .18, .4]], .09);
+  const n3 = modes([[783.99, .38, .95], [1568.0, .20, .45]], .17);
+  const n4 = modes([[1046.5, .52, 1.0], [2093.0, .26, .48]], .25);
+  const n5 = modes([[1174.66, .48, .75], [2349.3, .24, .36]], .34);
+  return t => n1(t) + n2(t) + n3(t) + n4(t) + n5(t);
+}, { v: .48 });
 
 /* ---- ボタン・時計 ---- */
 def('key', .09, () => { const c = modes([[1900, .006, .7], [3300, .004, .5]]), o = osc(); return t => c(t) + (t < .05 ? sq(o(2093)) * .12 * env(t, .002, .03) : 0) + modes([[240, .012, .6]])(t); }, { v: .35 });
@@ -463,28 +632,40 @@ export function jingle(n, o = {}) {
   });
 }
 export function note(b, semi, at, v, to = bus.bgm) { if (!ctx) return; const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = buf(b); s.playbackRate.value = 2 ** ((semi + (b === 'pn' ? 12 : b === 'bs' ? 36 : 0)) / 12); g.gain.value = v; s.connect(g).connect(to); s.start(at); }
-/* ---- 出力・空間音響（木造ルーム・浴室タイル残響・274階山びこエコー） ---- */
-let dead = 0; export function unlock() { if (dead) return; try { unlock0(); } catch (e) { dead = 1; ctx = null; console.error(e); } }
+/* ---- 出力・空間音響（木造ルーム・浴室タイル残響・274階山びこエコー：古いiPad向け省CPU設計） ---- */
+let dead = 0, bathConnected = false; export function unlock() { if (dead) return; try { unlock0(); } catch (e) { dead = 1; ctx = null; console.error(e); } }
+function setBathRoute(on) {
+  if (!ctx || !bathRev || bathConnected === on) return;
+  bathConnected = on;
+  try {
+    if (on) { bus.sfx.connect(bathRev); vBathG.connect(bathRev); }
+    else { bus.sfx.disconnect(bathRev); vBathG.disconnect(bathRev); }
+  } catch (e) { }
+}
 function unlock0() {
   if (ctx) { if (ctx.state !== 'running') ctx.resume(); return; }
   try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) { }
-  ctx = new (window.AudioContext || window.webkitAudioContext)(); const cp = ctx.createDynamicsCompressor(); cp.threshold.value = -14; cp.ratio.value = 5; cp.connect(ctx.destination);
+  ctx = new (window.AudioContext || window.webkitAudioContext)();
+  // デバイス固有のサンプルレート（48kHz iPad等）で直接合成してリサンプリング負荷をゼロに！
+  SR = ctx.sampleRate || 44100;
+  for (const k in B) delete B[k];
+  const cp = ctx.createDynamicsCompressor(); cp.threshold.value = -14; cp.ratio.value = 5; cp.connect(ctx.destination);
   for (const b of ['sfx', 'bgm', 'voice', 'amb']) { bus[b] = ctx.createGain(); bus[b].connect(cp); }
-  const R = ctx.sampleRate;
-  // 1) 木造ルームリバーブ
+  const R = SR;
+  // 1) 木造ルームリバーブ（古いiPad向けに自然な響きを保ちつつ短め0.58sに最適化）
   rev = ctx.createConvolver();
-  { const L = R * .75 | 0, ir = ctx.createBuffer(2, L, R); for (let c = 0; c < 2; c++) { const a = ir.getChannelData(c), f = lp(4200); for (let i = 0; i < L; i++) a[i] = f(nz()) * Math.exp(-i / R / .13) * (i < R * .004 ? 0 : 1); } try { rev.buffer = ir; } catch (e) { } }
+  { const L = R * .58 | 0, ir = ctx.createBuffer(2, L, R); for (let c = 0; c < 2; c++) { const a = ir.getChannelData(c), f = lp(4200); for (let i = 0; i < L; i++) a[i] = f(nz()) * Math.exp(-i / R / .125) * (i < R * .004 ? 0 : 1); } try { rev.buffer = ir; } catch (e) { } }
   revG = ctx.createGain(); revG.gain.value = .48; bus.sfx.connect(rev); rev.connect(revG).connect(cp);
-  // 2) 浴室タイル専用リバーブ（明瞭な初期反射＋艶やかに長く響くワンワン残響）
+  // 2) 浴室タイル専用リバーブ（使わない部屋では入力を切り離してiPadのAudio CPUを半減！）
   bathRev = ctx.createConvolver();
   {
-    const L = R * 1.45 | 0, ir = ctx.createBuffer(2, L, R);
+    const L = R * 1.18 | 0, ir = ctx.createBuffer(2, L, R);
     const taps = [[.007, .85], [.013, .72], [.019, .62], [.026, .52], [.035, .44], [.044, .36]];
     for (let c = 0; c < 2; c++) {
       const a = ir.getChannelData(c), fHi = lp(5600), fLo = bp(380, .85);
       for (let i = 0; i < L; i++) {
         const t = i / R, x = nz();
-        a[i] = (fHi(x) * Math.exp(-t / .34) * .55 + fLo(x) * Math.exp(-t / .52) * .65) * (t < .005 ? 0 : 1);
+        a[i] = (fHi(x) * Math.exp(-t / .32) * .55 + fLo(x) * Math.exp(-t / .48) * .65) * (t < .005 ? 0 : 1);
       }
       for (const [dt, amp] of taps) {
         const idx = Math.min(L - 1, Math.round((dt + c * .0017) * R));
@@ -493,8 +674,8 @@ function unlock0() {
     }
     try { bathRev.buffer = ir; } catch (e) { }
   }
-  bathG = ctx.createGain(); bathG.gain.value = 0; bus.sfx.connect(bathRev); bathRev.connect(bathG).connect(cp);
-  vBathG = ctx.createGain(); vBathG.gain.value = 0; bus.voice.connect(vBathG); vBathG.connect(bathRev);
+  bathG = ctx.createGain(); bathG.gain.value = 0; bathRev.connect(bathG).connect(cp);
+  vBathG = ctx.createGain(); vBathG.gain.value = 0; bus.voice.connect(vBathG);
   // 3) 274階 外階段の山びこディレイ（左右に揺れながら遠くへ遠ざかる）
   echoIn = ctx.createGain(); echoIn.gain.value = .62;
   const dL = ctx.createDelay(1.5), dR = ctx.createDelay(1.5), fbL = ctx.createGain(), fbR = ctx.createGain(), efL = ctx.createBiquadFilter(), efR = ctx.createBiquadFilter();
@@ -505,8 +686,10 @@ function unlock0() {
   else { echoIn.connect(dL).connect(efL).connect(cp); echoIn.connect(dR).connect(efR).connect(cp); }
   efL.connect(fbL).connect(dR); efR.connect(fbR).connect(dL);
   applyVol(); ctx.resume(); const s = ctx.createBufferSource(); s.buffer = ctx.createBuffer(1, 1, SR); s.connect(ctx.destination); s.start(); nextAt = ctx.currentTime + .3;
+  // 最初の操作直後に必須の基本音だけ軽く先読み（全110音の一括生成によるiPadメモリ消費＆カクつきを回避！）
+  warmCore();
 }
-// 空間ごとの残響特性をリアルタイム切替（room / fit / bath / wc / hall / ext）
+// 空間ごとの残響特性をリアルタイム切替（room / fit / bath / wc / hall / ext / lobby1 / jct）
 let curSpace = 'room';
 const SPACES = {
   room: [.46, 0, 0],
@@ -522,6 +705,7 @@ export function setSpace(z) {
   if (!ctx || curSpace === z) return;
   curSpace = z;
   const [r, b, vb] = SPACES[z] || SPACES.room, t = ctx.currentTime;
+  setBathRoute(b > 0 || vb > 0);
   revG.gain.setTargetAtTime(r, t, .14);
   bathG.gain.setTargetAtTime(b, t, .14);
   vBathG.gain.setTargetAtTime(vb, t, .14);
@@ -539,7 +723,7 @@ export function sfx(n, o = {}) {
   s.connect(g); out.connect(o.bus ? bus[o.bus] : bus.sfx);
   if (o.echo && echoIn) out.connect(echoIn);
   let bg = null;
-  if (o.bath && bathRev && curSpace !== 'bath') { bg = ctx.createGain(); bg.gain.value = .45; out.connect(bg).connect(bathRev); }
+  if (o.bath && bathRev && curSpace !== 'bath') { setBathRoute(true); bg = ctx.createGain(); bg.gain.value = .45; out.connect(bg).connect(bathRev); }
   s.start(ctx.currentTime + (o.at || 0)); live++;
   s.onended = () => { live--; try { s.disconnect(); g.disconnect(); flt && flt.disconnect(); bg && bg.disconnect(); if (out !== g && out !== flt) out.disconnect(); } catch (e) { } };
   const h = { stop(f = .05) { try { g.gain.setTargetAtTime(0, ctx.currentTime, f / 3); s.stop(ctx.currentTime + f + .02); } catch (e) { } }, vol(x) { g.gain.setTargetAtTime(x, ctx.currentTime, .12); }, lpf(f) { if (flt) flt.frequency.setTargetAtTime(f, ctx.currentTime, .15); }, src: s }; return h;
@@ -553,14 +737,14 @@ export function ambient(n, v, lpfHz) {
   if (Math.abs(prev - v) > .01 || (v === 0 && prev > 0)) { am[n].cur = v; am[n].vol(v); }
   if (lpfHz && Math.abs((am[n].hz ?? -1) - lpfHz) > 40) { am[n].hz = lpfHz; am[n].lpf(lpfHz); }
 }
-/* ---- 声 ---- */
-let vb = null, vcur = null, vlast = -99, vfile = null; const vc = {};
+/* ---- 声（古いiPad向けにデコード済みキャッシュを最大18件に制限して省メモリ化） ---- */
+let vb = null, vcur = null, vlast = -99, vfile = null; const vc = new Map();
 export function loadVoice() { if (!vfile) vfile = fetch('voice.mp3?v=2').then(r => r.ok ? r.arrayBuffer() : null).then(b => { vb = b; }).catch(() => { vfile = null; }); return vfile; }
 export let voiceHook = { on() { } };
 /** pri: 0=ひかえめ(20秒あける) 1=ふつう 2=かならず  o.echo=true で274階の山びこ！ */
 export async function say(k, pri = 1, o = {}) {
   if (!ctx || !VO[k] || save.set.voice <= 0 || ctx.state !== 'running') return 0; const now = ctx.currentTime; if (pri < 2 && (now - vlast < (pri ? 5 : 22) || vcur)) return 0; vlast = now; if (!vb) await loadVoice(); if (!vb) return 0;
-  if (!vc[k]) { const [of, l] = VO[k]; try { vc[k] = await ctx.decodeAudioData(vb.slice(of, of + l)); } catch (e) { return 0; } } if (vcur) { try { vcur.stop(); } catch (e) { } } const s = ctx.createBufferSource(); s.buffer = vc[k]; s.connect(bus.voice); if (o.echo && echoIn) s.connect(echoIn); s.start(); vcur = s; duck = 1; s.onended = () => { if (vcur === s) { vcur = null; duck = 0; } }; vlast = ctx.currentTime + VO[k][2]; voiceHook.on(k); return VO[k][2];
+  if (!vc.has(k)) { const [of, l] = VO[k]; try { vc.set(k, await ctx.decodeAudioData(vb.slice(of, of + l))); if (vc.size > 18) vc.delete(vc.keys().next().value); } catch (e) { return 0; } } if (vcur) { try { vcur.stop(); } catch (e) { } } const s = ctx.createBufferSource(); s.buffer = vc.get(k); s.connect(bus.voice); if (o.echo && echoIn) s.connect(echoIn); s.start(); vcur = s; duck = 1; s.onended = () => { if (vcur === s) { vcur = null; duck = 0; } }; vlast = ctx.currentTime + VO[k][2]; voiceHook.on(k); return VO[k][2];
 }
 let duck = 0;
 /* ---- BGM：オルゴールとピアノ。昼と夜で曲がかわる ---- */
@@ -578,5 +762,11 @@ export const chirp = (semi, v = .5, at = 0, b = 'mb') => ctx && note(b, semi, ct
 /** 効果音の点検用（音が割れていない・無音でない） */
 export function audit() { const r = {}; for (const n in D) { const a = buf(n).getChannelData(0); let m = 0, e = 0, bad = 0; for (const v of a) { m = Math.max(m, Math.abs(v)); e += v * v; if (!isFinite(v)) bad++; } r[n] = [m.toFixed(2), Math.sqrt(e / a.length).toFixed(3), bad]; } return r; }
 
-/** タイトル画面のあいだに 音を先に作っておく（遊んでいる途中で ひっかからないように） */
-export function prep() { const l = Object.keys(D).sort((a, b) => D[a].dur - D[b].dur); let i = 0; const go = () => { if (i < l.length) { try { buf(l[i++]); } catch (e) { } setTimeout(go, running() ? 140 : 4); } }; setTimeout(go, 50); }
+/** よく使う基本音だけ静かに先読み（古いiPadでの起動メモリ＆カクつきを大幅削減） */
+function warmCore() {
+  const core = ['mb', 'pn', 'bs', 'step0', 'step1', 'step2', 'step3', 'pop', 'pick', 'put', 'swS', 'beep'];
+  let i = 0;
+  const go = () => { if (i < core.length) { try { buf(core[i++]); } catch (e) { } setTimeout(go, 45); } };
+  setTimeout(go, 60);
+}
+export function prep() { /* ネイティブSR確定後に unlock0 -> warmCore で必要分だけ先読みする */ }

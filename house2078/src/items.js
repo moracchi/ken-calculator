@@ -76,7 +76,7 @@ export function drawTable(g, W, H, a0, a1, title, hot) {
   for (let r = 0; r < n; r++)for (let c = 0; c < 10; c++) { const x = x0 + c * cw, y = y0 + r * ch, head = !r || !c; g.fillStyle = hot === a0 + r - 1 && r ? '#ffe07a' : head ? '#ead8b4' : '#f8f0de'; g.fillRect(x, y, cw, ch); g.strokeStyle = '#6d5238'; g.lineWidth = H * .0028; g.strokeRect(x, y, cw, ch); const v = !r && !c ? '×' : !r ? c : !c ? a0 + r - 1 : (a0 + r - 1) * c; text(g, v, x + cw / 2, y + ch * .54, ch * .66, head ? '#8f2418' : '#20150e'); }
 }
 function board(id, x, y, a0, a1, title, rect) {
-  const w = .612, h = .462, g = group(); const t = canvasTex(1024, 768, (q, W, H) => drawTable(q, W, H, a0, a1, title));
+  const w = .612, h = .462, g = group(); const t = canvasTex(768, 576, (q, W, H) => drawTable(q, W, H, a0, a1, title));
   for (const s of [1, -1]) g.add(box(w, .022, .024, M.trim, 0, s * (h / 2 - .011), .012, { r: .004 }), box(.022, h - .044, .024, M.trim, s * (w / 2 - .011), 0, .012, { r: .004, rot: true }));
   g.add(plane(w - .04, h - .04, mat(0xffffff, { map: t, roughness: .75 }), 0, 0, .012)); for (const a of [-1, 1])for (const b of [-1, 1]) { const s = ball(.0085, M.steel, a * (w / 2 - .037), b * (h / 2 - .037), .013, 10, 8); s.scale.z = .5; g.add(s); }
   bake(g); g.add(sketch(w, h, rect, 0, 0, .027), wallShade(w, h)); add(g, x, y, .002); return g;
@@ -97,7 +97,7 @@ export function drawClock(g, W, H, t1, t2, blink, color = '#dfeaff', shade = '#6
 /* ===== 電気のレバー（出口の 上） ===== */
 export const sw = group(); export const lever = group();
 {
-  const w = .45, h = .34; const t = canvasTex(1024, 816, (g, W, H) => { g.fillStyle = '#dcc9a2'; g.fillRect(0, 0, W, H); for (let i = 0; i < 900; i++) { g.fillStyle = `rgba(${120 + rnd(60)},${80 + rnd(40)},40,${rnd(.10)})`; g.beginPath(); g.arc(rnd(W), rnd(H), rnd(2, 22), 0, 7); g.fill(); } const l = g.createRadialGradient(W / 2, H / 2, 200, W / 2, H / 2, 700); l.addColorStop(0, 'rgba(90,50,10,0)'); l.addColorStop(1, 'rgba(80,40,5,.55)'); g.fillStyle = l; g.fillRect(0, 0, W, H); text(g, 'OFF', 215, H * .6, 165, '#1c1712', { max: 330 }); text(g, 'ON', 835, H * .635, 165, '#c81e14'); });
+  const w = .45, h = .34; const t = canvasTex(512, 408, (g, W, H) => { g.fillStyle = '#dcc9a2'; g.fillRect(0, 0, W, H); for (let i = 0; i < 450; i++) { g.fillStyle = `rgba(${120 + rnd(60)},${80 + rnd(40)},40,${rnd(.10)})`; g.beginPath(); g.arc(rnd(W), rnd(H), rnd(1, 11), 0, 7); g.fill(); } const l = g.createRadialGradient(W / 2, H / 2, 100, W / 2, H / 2, 350); l.addColorStop(0, 'rgba(90,50,10,0)'); l.addColorStop(1, 'rgba(80,40,5,.55)'); g.fillStyle = l; g.fillRect(0, 0, W, H); text(g, 'OFF', 108, H * .6, 82, '#1c1712', { max: 165 }); text(g, 'ON', 418, H * .635, 82, '#c81e14'); });
   const b = box(w, h, .03, mat(0xa58d66, { roughness: .45, metalness: .35 }), 0, 0, .015, { r: .012, seg: 3 }); sw.add(b, plane(w - .022, h - .022, mat(0xffffff, { map: t, roughness: .5, metalness: .15 }), 0, 0, .0306));
   for (const a of [-1, 1])for (const c of [-1, 1]) { const s = cyl(.012, .012, .008, M.steel, a * (w / 2 - .032), c * (h / 2 - .032), .033); s.rotation.x = Math.PI / 2; sw.add(s, box(.018, .003, .002, M.black, a * (w / 2 - .032), c * (h / 2 - .032), .0375)); }
   for (const [r, z] of [[.046, .036], [.036, .046], [.026, .056]]) sw.add(cyl(r, r, .012, r === .036 ? M.metal : M.steel, .026, -.03, z).rotateX(Math.PI / 2)); bake(sw); sw.add(sketch(w, h, [672, 240, 905, 388], 0, 0, .0345), wallShade(w, h, .025));
@@ -210,13 +210,13 @@ export const pc = group(); export let pcTex;
 }
 /* ===== 電卓 ===== */
 export function makeCalc(body = 0x1d1e22, key = 0xe9e6df, s = 1) {
-  const g = group(), t = canvasTex(256, 380), G = o => { g.add(o); return o; }; G(box(.094 * s, .138 * s, .016, mat(body, { roughness: .35 }), 0, 0, 0, { r: .006, seg: 2 })); const k = mat(key, { roughness: .45 }), rk = mat(0xc8553a, { roughness: .45 }); for (let r = 0; r < 5; r++)for (let c = 0; c < 4; c++) G(box(.0155 * s, .0108 * s, .005, r === 4 && c === 0 ? rk : k, (-.03 + c * .02) * s, (.014 - r * .0165) * s, .0095, { r: .0018 }));
-  bake(g); t.redraw((q, W, H) => { }); const lcd = canvasTex(256, 80, (q, W, H) => { q.fillStyle = '#aebf9c'; q.fillRect(0, 0, W, H); text(q, '0', W - 12, H / 2 + 4, 56, '#1c241a', { a: 'right' }); }); const l = keep(plane(.076 * s, .025 * s, mat(0xffffff, { map: lcd, roughness: .2 }), 0, .046 * s, .0085)); g.add(l); g.userData.lcd = lcd; return g;
+  const g = group(), G = o => { g.add(o); return o; }; G(box(.094 * s, .138 * s, .016, mat(body, { roughness: .35 }), 0, 0, 0, { r: .006, seg: 2 })); const k = mat(key, { roughness: .45 }), rk = mat(0xc8553a, { roughness: .45 }); for (let r = 0; r < 5; r++)for (let c = 0; c < 4; c++) G(box(.0155 * s, .0108 * s, .005, r === 4 && c === 0 ? rk : k, (-.03 + c * .02) * s, (.014 - r * .0165) * s, .0095, { r: .0018 }));
+  bake(g); const lcd = canvasTex(256, 80, (q, W, H) => { q.fillStyle = '#aebf9c'; q.fillRect(0, 0, W, H); text(q, '0', W - 12, H / 2 + 4, 56, '#1c241a', { a: 'right' }); }); const l = keep(plane(.076 * s, .025 * s, mat(0xffffff, { map: lcd, roughness: .2 }), 0, .046 * s, .0085)); g.add(l); g.userData.lcd = lcd; return g;
 }
 export const calc = group(); { const c = makeCalc(); c.rotation.x = -.3; c.position.set(0, .069, 0); calc.add(c, box(.05, .05, .012, M.black, 0, .024, -.03), blob(.15, .1)); calc.userData.lcd = c.userData.lcd; add(calc, -1.135, TOP, C.z0 + .27, .12); }
 /* ===== TNT ===== */
 export function makeTNT(s = .145) {
-  const g = group(), red = mat(0xd42018, { roughness: .32 }), t = canvasTex(1024, 256, (q, W, H) => { q.fillStyle = '#f7f3ea'; q.fillRect(0, 0, W, H); for (let i = 0; i < 4; i++) text(q, 'TNT', 128 + i * 256, 138, 128, '#17120f'); });
+  const g = group(), red = mat(0xd42018, { roughness: .32 }), t = canvasTex(512, 128, (q, W, H) => { q.fillStyle = '#f7f3ea'; q.fillRect(0, 0, W, H); for (let i = 0; i < 4; i++) text(q, 'TNT', 64 + i * 128, 69, 64, '#17120f'); });
   g.add(box(s, s, s, red, 0, s / 2, 0, { r: s * .07, seg: 3 })); for (let i = -1; i <= 1; i++) { const m = mat(0xa81410, { roughness: .5 }); for (const y of [s * .16, s * .84]) g.add(box(s * .02, s * .3, s * 1.004, m, i * s * .25, y, 0, { r: 0 }), box(s * 1.004, s * .3, s * .02, m, 0, y, i * s * .25, { r: 0 })); }
   const bm = mat(0xffffff, { map: t, roughness: .6 }); for (let i = 0; i < 4; i++) { const p = plane(s * 1.012, s * .4, bm); p.geometry.attributes.uv.array.forEach((v, j, a) => { if (!(j % 2)) a[j] = v * .25 + i * .25; }); p.position.set(Math.sin(i * Math.PI / 2) * s * .507, s / 2, Math.cos(i * Math.PI / 2) * s * .507); p.rotation.y = i * Math.PI / 2; g.add(p); }
   g.add(cyl(s * .1, s * .12, s * .06, M.black, 0, s * 1.02, 0), tube([[0, s, 0], [s * .02, s * 1.18, 0], [s * .13, s * 1.27, s * .04], [s * .2, s * 1.4, 0]], s * .025, M.cream, 12, 6)); bake(g); g.userData.fuse = V3(s * .2, s * 1.42, 0); return g;

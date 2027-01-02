@@ -6,13 +6,15 @@ const { P, H, inp, items } = A, { $, api, toast } = UI, { S } = GM;
 /* ---------- 描画 ---------- */
 const cv = $('#c'); const rd = new THREE.WebGLRenderer({ canvas: cv, antialias: true, powerPreference: 'high-performance' });
 rd.toneMapping = THREE.ACESFilmicToneMapping; rd.toneMappingExposure = 1.06; rd.info.autoReset = false;
-const mouse0 = matchMedia('(hover:hover) and (pointer:fine)').matches; let dpr = 1, want = 0; const devD = window.devicePixelRatio || 1; const mirrors = [];
+const mouse0 = matchMedia('(hover:hover) and (pointer:fine)').matches;
+const oldPad = !mouse0 && (navigator.hardwareConcurrency || 4) <= 4;
+let dpr = 1, want = 0; const devD = window.devicePixelRatio || 1; const mirrors = [];
 function size() { rd.setPixelRatio(dpr); rd.setSize(innerWidth, innerHeight, false); }
-api.quality = () => { const q = save.set.q; want = Math.min(devD, { 0: .75, 1: 1, 2: 1.75 }[q] || (mouse0 ? 1 : 1.2)); fa = 14; fn = 0; mirVis(); };
+api.quality = () => { const q = save.set.q; want = Math.min(devD, { 0: .75, 1: 1, 2: 1.65 }[q] || (mouse0 ? 1 : oldPad ? .95 : 1.15)); fa = 14; fn = 0; mirVis(); };
 /** かるい画質では鏡をけす。ただし 試着室の大きな鏡（always）は きがえの主役なので いつもうつす */
 const mirVis = () => mirrors.forEach(m => m.visible = save.set.q !== '0' || m.userData.always);
-/* 重いときだけ 画質を1段ずつ下げる。上げ下げを くり返さない。大きさの変更は 描く直前にする（途中でやると 画面が一瞬 黒くなる） */
-let fa = 14, fn = 0; function adapt(ms) { if (save.set.q !== 'auto' || ms > 120) return; fa = lerp(fa, ms, .04); if (++fn < 90) return; fn = 0; if (fa > 21 && dpr > .6) { want = Math.max(.6, dpr * .84); fa = 16; } }
+/* 重いときだけ 画質を1段ずつ下げる。古いiPadでも素早く追従して60fps寄りに保つ */
+let fa = 14, fn = 0; function adapt(ms) { if (save.set.q !== 'auto' || ms > 120) return; fa = lerp(fa, ms, .05); if (++fn < 60) return; fn = 0; if (fa > 21 && dpr > .58) { want = Math.max(.58, dpr * .84); fa = 16; } }
 addEventListener('resize', () => { want = want || dpr; rz = 1; }); let rz = 1;
 /* ---------- かがみ ---------- */
 /** 鏡をつくる。o.color=鏡面の色（明るいほど くっきり）、o.always=かるい画質でもけさない、o.zone=その空間にいる間は毎フレーム描く */
@@ -25,7 +27,8 @@ function mkMirror(w, h, x, y, z, ry, par, px, o = {}) {
   m.onBeforeRender = (r, s, c) => {
     if (c !== camera) return;
     const fresh = frameNo - seen > 1; seen = frameNo;        // 見えはじめた 最初のフレームは かならず描く（古い映像を出さない）
-    const every = o.zone && RM.zoneAt(camera.position.x, camera.position.z) === o.zone ? 1 : camera.position.distanceTo(m.getWorldPosition(tv2)) > 2.6 ? 45 : 3;
+    const fitEvery = (oldPad || dpr < .9 || save.set.q === '0') ? 2 : 1;
+    const every = o.zone && RM.zoneAt(camera.position.x, camera.position.z) === o.zone ? fitEvery : camera.position.distanceTo(m.getWorldPosition(tv2)) > 2.6 ? 45 : 4;
     if (!fresh && n++ % every) return;
     olMat.visible = false; f.call(m, r, s, c); olMat.visible = true;
   };
@@ -102,7 +105,8 @@ export function step(dt) {
 const tv = V3(0, 0, 0);
 /* ---------- はじまり ---------- */
 async function boot() {
-  await Promise.all(loading); api.quality(); const [mx, my, mz, mw, mh] = F.wc.mhole; mkMirror(mw, mh, mx, my, mz, Math.PI / 2, RM.toilet, 200); const [fx, fy, fz, fw, fh] = F.fitRoom.mhole; mkMirror(fw, fh, fx, fy, fz, -Math.PI / 2, RM.fit, 360, { color: 0xc8c8c8, always: true, zone: 'fit' }); const [vx, vy, vz, vw, vh] = F.vanity.mhole; mkMirror(vw, vh, vx, vy, vz, -Math.PI / 2, scene, 200, { color: 0xb8b8b8 }); mirVis();
+  const mSm = oldPad ? 160 : 200, mFit = oldPad ? 280 : 360;
+  await Promise.all(loading); api.quality(); const [mx, my, mz, mw, mh] = F.wc.mhole; mkMirror(mw, mh, mx, my, mz, Math.PI / 2, RM.toilet, mSm); const [fx, fy, fz, fw, fh] = F.fitRoom.mhole; mkMirror(fw, fh, fx, fy, fz, -Math.PI / 2, RM.fit, mFit, { color: 0xc8c8c8, always: true, zone: 'fit' }); const [vx, vy, vz, vw, vh] = F.vanity.mhole; mkMirror(vw, vh, vx, vy, vz, -Math.PI / 2, scene, mSm, { color: 0xb8b8b8 }); mirVis();
   GM.setup(); scene.updateMatrixWorld(true); addLines(scene); U.uPaint.value = -1; U.uPO.value.set(0, 1.2, 0); setLines(false); setLines(true); step(.016); GM.skyNow(); step(.016); const go = $('#go'); go.disabled = false; go.textContent = '絵の 中に はいる'; requestAnimationFrame(frame); go.onclick = enter; SND.prep(); window.__H = { step, A, GM, UI, O, I, F, RM, SND, U, save, rd, camera, scene, THREE };
 }
 async function enter() {

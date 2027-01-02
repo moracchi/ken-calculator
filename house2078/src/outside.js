@@ -129,9 +129,11 @@ export const flashNow = () => u.uFlash.value;
 export function updateOut(dt, px, t) {
   for (const k in wK) wK[k] += (wT[k] - wK[k]) * Math.min(1, dt * .9); u.uCloud.value = wK.cloud; u.uFog.value = wK.fog;
   rainM.visible = wK.rain > .02; rainM.material.uniforms.k.value = wK.rain; snowM.visible = wK.snow > .02; snowM.material.uniforms.k.value = wK.snow;
-  fw.visible = U.uTime.value - fwLast < 4; 
-  const cp = cars.geometry.attributes.position; cd.forEach((c, i) => { c.x += c.v * dt; if (c.x > 260) c.x = -300; if (c.x < -300) c.x = 260; cp.setXYZ(i, c.x, c.y, c.z); }); cp.needsUpdate = true;
-  tower.userData.halo.material.opacity = .42 * u.uNight.value * (1 - wK.fog * .3); 
+  fw.visible = U.uTime.value - fwLast < 4;
+  if (!groundMode) {
+    const cp = cars.geometry.attributes.position; cd.forEach((c, i) => { c.x += c.v * dt; if (c.x > 260) c.x = -300; if (c.x < -300) c.x = 260; cp.setXYZ(i, c.x, c.y, c.z); }); cp.needsUpdate = true;
+    tower.userData.halo.material.opacity = .42 * u.uNight.value * (1 - wK.fog * .3);
+  }
   if (show > 0) { show -= dt; showT -= dt; if (showT <= 0) { showT = rnd(.25, .9); firework(); if (Math.random() < .3) firework(); } }
   if (weather === 'thunder' && (thT -= dt) < 0) { thT = rnd(7, 17); lightning(); }
   fl = Math.max(0, fl - dt * 1.9); u.uFlash.value = fl > 0 ? (fl > .85 || (fl > .5 && fl < .65) ? .9 : fl * .22) : 0;

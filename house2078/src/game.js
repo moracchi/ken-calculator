@@ -17,7 +17,7 @@ export function evOn(k, voice, pri = 1) { const nw = !save.ev[k]; save.ev[k] = (
 const seq = []; const COMBO = { planet: ['off', 'clock', 'win'], orch: ['fuku', 'den', 'hon', 'copy'], ame: ['kuku', 'ju', 'calc'], dance: ['mug', 'alarm', 'mido'] };
 function act(k) { seq.push(k); if (seq.length > 6) seq.shift(); for (const c in COMBO) { const l = COMBO[c]; if (seq.slice(-l.length).join() === l.join()) { seq.length = 0; later(.5, () => combos[c]()); return true; } } return false; }
 /* ================= あかり ================= */
-export const S = { lamp: 1, lampK: 1, wc: 0, wcK: 0, busy: 0, stream: 0, planet: 0, rainbow: 0, view: 0, dirty: 5, fitLight: 0, fitShow: 0, bathLight: 1, bathFan: 0, extLamp: 1, bathLevel: .47, bathType: 0, vanLight: 1, vanStream: 0, vanLevel: 0, vanBrushed: 0, vanDried: 0, washDoor: 0, washState: 0, washCourse: 0, washT: 0, washDur: 0, washDet: 0, papaAwake: 0, papaPoke: 0, papaCheer: 0, papaBounce: 0, papaScale: 1, papaScaleT: 1, floor: 274, stairFl: 274 };
+export const S = { lamp: 1, lampK: 1, wc: 0, wcK: 0, busy: 0, stream: 0, planet: 0, rainbow: 0, view: 0, dirty: 5, fitLight: 0, fitShow: 0, bathLight: 1, bathFan: 0, extLamp: 1, bathLevel: .47, bathType: 0, vanLight: 1, vanStream: 0, vanLevel: 0, vanBrushed: 0, vanDried: 0, washDoor: 0, washState: 0, washCourse: 0, washT: 0, washDur: 0, washDet: 0, papaAwake: 0, papaPoke: 0, papaCheer: 0, papaBounce: 0, papaScale: 1, papaScaleT: 1, floor: 274, stairFl: 274, stairStars: 0, jctCross: 0, jctCar: 0, _ms: 1, _ps: 1, _cs: 1 };
 const Lb = { hemi: .5, main: 15, a: 1.45, b: 1.5, back: 3.4 }; const L = RM.lights, cW = new THREE.Color(0xfff0d0), cO = new THREE.Color(0x2a231b), hsl = new THREE.Color();
 const winL = L.win;
 LU.uSd.value.set(-.1, -2.36, -.95).normalize();
@@ -560,6 +560,7 @@ function setFloor(fl, via = 'elev') {
   const prev = S.floor;
   S.floor = fl; RM.floorState.fl = fl;
   if (fl === 1) {
+    JCT.initJct(register1F);
     if (prev !== 1) {
       for (const c of scene.children) {
         if (c.userData.shared || c === RM.floor1 || c === RM.elevCab || (H.held && H.held.it.o === c)) continue;
@@ -568,6 +569,8 @@ function setFloor(fl, via = 'elev') {
     }
     RM.floor1.visible = true; RM.elevCab.visible = true;
     S.stairFl = 1; RM.floorState.stairFl = 1;
+    updateStairHud(false, 1);
+    count('jctVisit'); checkAch();
     O.setGroundMode(true);
     elevFl = 1; drawElev(1, '');
     if (via === 'stairs') {
@@ -582,6 +585,7 @@ function setFloor(fl, via = 'elev') {
     }
     S.stairFl = 274; RM.floorState.stairFl = 274;
     RM.extTopCap.visible = true; RM.extMid.visible = false; RM.extDoor.visible = true;
+    F.stairs.bonus.visible = false; updateStairHud(false, 274);
     O.setGroundMode(false); O.setAltOffset(0);
     elevFl = 274; drawElev(274, '');
     if (via === 'stairs') {
@@ -635,6 +639,125 @@ function elevPanel() {
   }, { m: 180 });
 }
 /* ================= 下り専用外階段 ＆ 1F 市川JCT ギミック ================= */
+const STAIR_BONUS_SET = new Set([273, 270, 250, 222, 200, 144, 137, 111, 100, 77, 50, 25, 10, 5]);
+const hasStairBonus = fl => fl > 1 && fl < 274 && (STAIR_BONUS_SET.has(fl) || fl % 15 === 0);
+function stairCheer(fl) {
+  if (fl >= 274) return '274F さいじょうかい！ 下へ おりてみるのだ！';
+  if (fl === 144) return '12×12＝144F！ とくべつな かい なのだ！！';
+  if (fl === 137) return 'ちょうど はんぶん きたのだ！ すごすぎるのだ！';
+  if (fl === 77) return 'ラッキー77F なのだ！ いいこと あるのだ！';
+  if (fl <= 5) return `あと ${fl - 1}かい！ ゴール めのまえ なのだ〜！！`;
+  if (fl <= 10) return `カウントダウン！ あと ${fl - 1}かい なのだ〜！`;
+  if (fl <= 30) return `あと ${fl - 1}かい！ あと すこし なのだ〜！`;
+  if (fl <= 50) return `50F きったのだ！ もう すこし なのだ〜！`;
+  if (fl <= 100) return `100F きったのだ！ いいペース なのだ〜！`;
+  if (fl <= 137) return `はんぶん すぎたのだ！ どんどん おりるのだ！`;
+  if (fl <= 200) return `200F きったのだ！ がんばってるのだ！`;
+  if (fl % 10 === 0) return `キリばん ${fl}F なのだ！ ファイトなのだ！`;
+  const pool = [
+    `いま ${fl}F なのだ！ とちゅうに へやは ないのだ`,
+    `あと ${fl - 1}かい！ けんちゃん ファイトなのだ！`,
+    `1Fの 市川JCTめざして どんどん おりるのだ！`,
+    `エレベーターより すごいチャレンジ なのだ！`
+  ];
+  return pool[fl % pool.length];
+}
+let stairHudKey = '';
+function updateStairHud(show, fl) {
+  const el = $('#stairHud'); if (!el) return;
+  if (!show) {
+    if (!el.classList.contains('off')) { el.classList.add('off'); stairHudKey = ''; }
+    return;
+  }
+  const rem = Math.max(0, fl - 1), steps = Math.max(0, (274 - fl) * 16), pct = Math.min(100, Math.round((274 - fl) / 273 * 100));
+  const msg = stairCheer(fl), key = `${fl}|${S.stairStars}`;
+  if (key === stairHudKey && !el.classList.contains('off')) return;
+  stairHudKey = key;
+  const starTxt = S.stairStars ? ` ⭐${S.stairStars}` : '';
+  el.innerHTML = `<div class="sh-top"><span class="sh-fl">🪜 ${fl}F</span><span class="sh-rem">あと ${rem}かい（${steps}だん）${starTxt}</span></div><div class="sh-bar"><i style="width:${pct}%"></i></div><div class="sh-msg">🫛 ${msg}</div>`;
+  el.classList.remove('off');
+}
+function collectStairBonus() {
+  if (!F.stairs.bonus.visible) return;
+  F.stairs.bonus.visible = false;
+  S.stairStars = (S.stairStars || 0) + 1;
+  sparkle(wp(F.stairs.bonus), 26);
+  sfx('starGet', { pos: wp(F.stairs.bonus), v: 1.05 });
+  const mod = S.stairStars % 3;
+  if (mod === 0) {
+    say('rare', 1);
+    toast('🌟', `階段スター ${S.stairStars}こめ！ ごほうび なのだ！`, 'レアアイテムを みつけたよ！', { gold: 1 });
+    later(.7, gotRare);
+  } else {
+    say('find1', 0);
+    toast('⭐', `階段スター ゲットなのだ！（${S.stairStars}こめ）`, `あと ${3 - mod}こで レアアイテムが もらえるよ！`);
+  }
+}
+const STAIR_PENTA = [0, 2, 4, 7, 9, 12, 14, 16];
+function onStairFloorEntered(fl) {
+  const msg = stairCheer(fl);
+  F.stairs.drawMid(fl, msg);
+  F.stairs.bonus.visible = hasStairBonus(fl);
+  O.setAltOffset(Math.min(54, (274 - fl) * .20));
+  updateStairHud(true, fl);
+  count('stairWalk'); checkAch();
+  chirp(STAIR_PENTA[(274 - fl) % 8], .14);
+  const zoro = fl >= 11 && String(fl).split('').every(c => c === String(fl)[0]);
+  if (fl <= 10 && fl >= 2) {
+    say('c' + (fl - 1), 2);
+    big(`あと ${fl - 1}かい！`, 1);
+    sfx('stairMile', { v: .65, rate: 1 + (10 - fl) * .04 });
+    toast('🔥', `いま ${fl}F！ あと すこし なのだ〜！`, `1F（市川JCT）まで あと ${fl - 1}かい！`, { gold: 1, ms: 2400 });
+  } else if (fl === 144) {
+    UI.confetti(70); sfx('stairMile', { v: 1.0 }); jingle('fan'); say('find3', 2);
+    toast('✖️', '144F なのだ！！（12×12＝144）', 'さんすうの とくべつな かい なのだ！', { gold: 1 });
+  } else if (fl === 137) {
+    UI.confetti(85); sfx('stairMile', { v: 1.0 }); jingle('fan'); say('good', 2);
+    toast('🎉', '137F！ ちょうど はんぶん きたのだ！！', 'あと はんぶん！ けんちゃん すごすぎるのだ！', { gold: 1 });
+  } else if (fl === 77) {
+    UI.confetti(70); sfx('stairMile', { v: 1.0 }); say('rare', 2);
+    toast('🎰', 'ラッキー77F なのだ！！', 'お宝プレゼント なのだ〜！', { gold: 1 });
+    later(.8, gotRare);
+  } else if (fl === 250 || fl === 200 || fl === 100 || fl === 50 || fl === 30 || fl === 20) {
+    if (fl === 100) UI.confetti(70);
+    sfx('stairMile', { v: .95 }); say(fl === 100 ? 'find2' : 'good', 1);
+    toast('🫛', `いま ${fl}F なのだ！`, msg, { gold: fl <= 100 });
+  } else if (zoro) {
+    sfx('stairMile', { v: .85, rate: 1.08 }); sparkle(V3(2.4, 1.2, -3.3), 18);
+    toast('✨', `ぞろ目 ${fl}F なのだ！`, 'ラッキーフロア なのだ〜！', { gold: 1 });
+  } else if (fl === 273) {
+    toast('🪜', '273F なのだ！ とちゅうに へやは ないよ', 'おどりばの きらきらスターを ひろいながら おりよう！');
+  } else if (fl % 5 === 0) {
+    toast('🫛', `いま ${fl}F なのだ！`, msg, { ms: 2400 });
+  }
+}
+async function stairJump10() {
+  if (S.stairMv || S.busy) return;
+  S.stairMv = 1; P.lock = true;
+  const from = S.stairFl;
+  // 特別フロア（144, 137, 100, 50, 10, 1）の手前ならちょうどそこに止まる！
+  let target = Math.max(1, from - 10);
+  for (const m of [250, 200, 144, 137, 100, 77, 50, 10]) if (from > m && target < m) { target = m; break; }
+  sfx('whoosh', { v: .55, rate: 1.15 });
+  toast('🚀', `${from}F → ${target}F びゅーん！`, '10かい まとめて かけおりるのだ！', { ms: 1800 });
+  const steps = Math.min(6, Math.max(3, from - target));
+  for (let i = 1; i <= steps; i++) {
+    const f = Math.round(lerp(from, target, i / steps));
+    sfx('metalStep' + (i % 4), { v: .85, rate: 1.15 + i * .03 });
+    big(`${f}F`, 1);
+    await wait(.20);
+  }
+  P.lock = false; S.stairMv = 0;
+  if (target <= 1) {
+    setFloor(1, 'stairs'); secretOn('stair1F'); jingle('fan'); UI.confetti(120); say('good', 2);
+    toast('🛣️', '1F に とうちゃく なのだ！', 'そとに 出ると 目のまえに 市川JCTが あるよ！', { gold: 1 });
+  } else {
+    S.stairFl = target; RM.floorState.stairFl = target;
+    P.x = 2.25; P.y = 0; P.z = -3.35;
+    RM.extTopCap.visible = false; RM.extMid.visible = true; RM.extDoor.visible = false;
+    onStairFloorEntered(target);
+  }
+}
 async function stairFastDown() {
   if (S.stairMv || S.busy) return;
   S.stairMv = 1; P.lock = true;
@@ -642,7 +765,8 @@ async function stairFastDown() {
   o.style.cssText = 'position:fixed;inset:0;z-index:5;background:#080d16;opacity:0;transition:opacity .45s;pointer-events:none';
   $('#fx').append(o);
   const startFl = S.stairFl;
-  toast('🏃', 'ひたすら かいだんを おりるよ！', 'とちゅうに へやは ひとつも ないよ…！', { ms: 2600 });
+  sfx('whoosh', { v: .6, rate: 1.05 });
+  toast('🏃', 'ひたすら かいだんを おりるのだ！', 'とちゅうに へやは ひとつも ないよ…！', { ms: 2600 });
   const stops = [startFl, Math.round(startFl * .75), Math.round(startFl * .5), Math.round(startFl * .25), 10, 1].filter((v, i, a) => v >= 1 && (i === 0 || v < a[i - 1]));
   for (let i = 0; i < stops.length; i++) {
     sfx('metalStep' + (i % 4), { v: .9, rate: 1.15 });
@@ -650,12 +774,12 @@ async function stairFastDown() {
     if (i === stops.length - 2) { o.offsetWidth; o.style.opacity = .92; }
     await wait(.38);
   }
-  setFloor(1, 'stairs');
+  setFloor(1, 'stairs'); secretOn('stair1F');
   await wait(.25);
   o.style.opacity = 0; later(.55, () => o.remove());
   P.lock = false; S.stairMv = 0;
-  jingle('good', { v: .8 });
-  toast('🛣️', '1F に おりてきたよ！', 'そとに 出ると 目のまえに 市川JCTが あるよ！', { gold: 1 });
+  jingle('good', { v: .8 }); say('good', 1);
+  toast('🛣️', '1F に おりてきたのだ！', 'そとに 出ると 目のまえに 市川JCTが あるよ！', { gold: 1 });
 }
 async function stairBack274() {
   if (S.stairMv || S.busy) return;
@@ -667,16 +791,17 @@ async function stairBack274() {
   setFloor(274, 'stairs');
   await wait(.2); o.style.opacity = 0; later(.45, () => o.remove());
   P.lock = false; S.stairMv = 0;
-  toast('🏠', '274F（さいじょうかい）に もどったよ！', 'うえには 行けない 最上階だよ');
+  toast('🏠', '274F（さいじょうかい）に もどったのだ！', 'うえには 行けない 最上階だよ');
 }
 function stairMenu() {
   sfx('railHit', { pos: wp(S.stairFl < 274 ? F.stairs.midSign : F.stairs.sign), echo: true, v: .55 });
   const list = [
+    { ic: '🚀', n: '10かい まとめて おりる！', f: stairJump10 },
     { ic: '🏃', n: '1F（市川JCT）まで いっきに おりる', f: stairFastDown },
   ];
   if (S.stairFl < 274) list.push({ ic: '🏠', n: '274F（さいじょうかい）へ もどる', f: stairBack274 });
-  list.push({ ic: '🪜', n: S.stairFl < 274 ? 'まだまだ じぶんで おりる' : 'じぶんで おりてみる', f: () => toast('🪜', S.stairFl < 274 ? `いま ${S.stairFl}F！ とちゅうに へやは ないよ` : '北がわの 下りかいだんを おりてみよう！', 'ひたすら おりると 1F（市川JCT）だよ') });
-  UI.choose(S.stairFl < 274 ? `外階段 ${S.stairFl}F（とちゅうに へやなし）` : '274F さいじょうかい そとかいだん', list, x => { UI.close(); later(.05, x.f); }, { m: 150 });
+  list.push({ ic: '🪜', n: S.stairFl < 274 ? 'まだまだ じぶんで おりる' : 'じぶんで おりてみる', f: () => toast('🪜', S.stairFl < 274 ? `いま ${S.stairFl}F なのだ！ あと ${S.stairFl - 1}かい！` : '北がわの 下りかいだんを おりてみよう！', 'とちゅうに へやは ないけど スターが あるのだ！') });
+  UI.choose(S.stairFl < 274 ? `外階段 ${S.stairFl}F（あと ${S.stairFl - 1}かい）` : '274F さいじょうかい そとかいだん', list, x => { UI.close(); later(.05, x.f); }, { m: 150 });
 }
 function stairDoor1FUse() {
   UI.choose('1F かいだん（とちゅうに へやなし）', [
@@ -684,16 +809,134 @@ function stairDoor1FUse() {
     { ic: '🛗', n: 'エレベーターを つかう', f: () => toast('🛗', '左の エレベーターが 274F ちょくつうだよ！', '274Fと 1Fの ボタンだけだよ') },
   ], x => { UI.close(); later(.05, x.f); }, { m: 160 });
 }
-async function jctView() {
+/* ---- 1F エントランス＆市川JCT ギミック群 ---- */
+function jctDirUse() {
+  sfx('beep', { pos: wp(JCT.jct.dirBoard) });
+  toast('🏢', pick([
+    'けんちゃんハウス2078：高さ 約790mの 274かいだて！',
+    'スカイツリー(634m)より 高い さいじょうかい 274F なのだ！',
+    'エレベーターは 274Fと 1Fの ちょくつう！ かいだんは 4368だん！'
+  ]), '1F マンション案内');
+}
+let mailN = 0;
+function jctMailUse() {
+  sfx('mailClank', { pos: wp(JCT.jct.mailbox), v: .95 });
+  squash(JCT.jct.mailbox, .06);
+  mailN++;
+  const letters = [
+    ['💌', '市川JCTからの おたより！', '「きょうも C3外環道と E14京葉道路が げんきに はしってるよ！」'],
+    ['📰', '2078年 さんすう新聞', '「274 ＝ 2 × 137！ 階段の ちょうど半分は 137F なのだ！」'],
+    ['📝', 'パパからの メモ', '「1Fの じはんきで あったか日東こうちゃ かってきてね♪」'],
+    ['📮', 'ずんだもんからの ハガキ', '「274Fから 階段で おりてきたら すごいのだ！ 応援してるのだ！」'],
+  ];
+  const [ic, a, b] = letters[(mailN - 1) % letters.length];
+  toast(ic, a, b);
+  if (mailN === 2 || Math.random() < .22) {
+    sparkle(wp(JCT.jct.mailbox).add(V3(.2, .1, 0)), 22);
+    later(1.1, () => { toast('🎁', 'ポストの おくに おたからが 入ってたのだ！', ''); gotRare(); });
+  }
+}
+const VEND_LIST = [
+  { ic: '🫖', n: 'あったか 日東こうちゃ', col: 0xb83614, msg: 'あったか〜い 日東こうちゃ！ 市川JCTを 見ながら ほっとひといきなのだ' },
+  { ic: '🍈', n: 'メロンソーダ', col: 0x38c95c, msg: 'シュワシュワ〜！ つめたくて おいしいのだ！' },
+  { ic: '🌽', n: 'コーンスープ', col: 0xf4c842, msg: 'あつあつ コーンスープ！ つぶつぶ いっぱいなのだ' },
+  { ic: '🍊', n: 'オレンジジュース', col: 0xff941a, msg: 'ゴクゴク… ぷはー！ げんき 100ばい なのだ！' },
+  { ic: '⚡', n: '2078 サイバーサイダー', col: 0x4ad4ff, msg: 'ピカッ！！ 2078年の 未来サイダー！ 花火が あがったのだ！？', sp: 1 },
+];
+function jctVendUse() {
+  const list = [...VEND_LIST, { ic: '🎲', n: 'おまかせ！', rand: 1 }];
+  UI.choose('1F じはんき（どれを かう？）', list, x => {
+    UI.close();
+    const d = x.rand ? pick(VEND_LIST) : x;
+    const p = wp(JCT.jct.vend);
+    sfx('vendCoin', { pos: p, v: 1.0 });
+    later(.18, () => sfx('beep', { pos: p }));
+    later(.36, () => {
+      sfx('vendDrop', { pos: p, v: 1.05 });
+      JCT.jct.vendCanM.color.set(d.col);
+      const can = JCT.jct.vendCan; can.visible = true; can.position.set(0, .44, .44);
+      tween(.45, k => { can.position.y = .34 + Math.abs(Math.sin(k * Math.PI * 2)) * .12 * (1 - k); can.rotation.x = k * 8; });
+      sparkle(p.clone().add(V3(.45, .45, 0)), 18);
+      later(.45, () => sfx('canOpen', { v: .95 }));
+      later(.88, () => {
+        sfx('sip', { v: .85 }); say('oishii', 0);
+        toast(d.ic, `ガタンッ！ ${d.n} を かったよ！`, d.msg, { gold: !!d.sp });
+        if (d.sp) { O.fireworks(8); jingle('rare'); }
+      });
+      later(4.8, () => { can.visible = false; });
+    });
+  }, { m: 140 });
+}
+function jctCrossUse() {
+  const p = wp(JCT.jct.crossBtn);
+  sfx('crossBtnClick', { pos: p, v: 1.05 });
+  if (!JCT.triggerCrosswalk(
+    () => {
+      sfx('crosswalk', { pos: V3(-6.2, 3.2, 10), v: 1.1 });
+      later(2.4, () => S.floor === 1 && sfx('crosswalk', { pos: V3(-6.2, 3.2, 10), v: 1.0 }));
+      later(4.8, () => S.floor === 1 && sfx('crosswalk', { pos: V3(-6.2, 3.2, 10), v: .9 }));
+      S.jctCross = 1; if (S.jctCar) secretOn('jctHero');
+      toast('🚶', 'ピヨピヨ♪ 青しんごうに なったのだ！', '国道298号の くるまが 横断歩道の まえで ピタッと とまったよ！', { gold: 1 });
+    },
+    () => {
+      if (S.floor === 1) toast('🚦', 'くるまの しんごうが 青に もどったよ！', 'ブーン！ くるまたちが また はしりだした！', { ms: 2200 });
+    }
+  )) {
+    toast('🚦', 'いま しんごう かわる とちゅうだよ！', 'すこし まってね', { ms: 1600 });
+    return;
+  }
+  toast('🚦', 'ポチッ！ おまちください…', 'もうすぐ 国道298号の くるまが とまるよ！', { ms: 2000 });
+}
+function jctBusStopUse() {
+  const p = wp(JCT.jct.busStop);
+  sfx('beep', { pos: p });
+  toast('🚌', 'けんちゃんエクスプレス 2078 を よんだよ！', '右から 路線バスが やってくるよ！', { ms: 2400 });
+  JCT.spawnSpecialVehicle('busStop', () => {
+    if (S.floor !== 1) return;
+    sfx('airBrake', { pos: V3(-2.6, 1, 10.6), v: 1.05 });
+    later(1.15, () => S.floor === 1 && sfx('truckHorn', { pos: V3(-2.6, 1, 10.6), v: .6, rate: 1.15 }));
+    sparkle(V3(-2.6, 2.5, 10.6), 20);
+    toast('🚌', 'プシューッ！ バス停に とうちゃく なのだ！', '「市川JCT・けんちゃんハウスまえ〜！ つぎは スカイツリー方面〜」', { gold: 1 });
+  });
+}
+function spawnWorkCar(kind) {
+  const info = {
+    police: ['🚓', 'パトカー 出動なのだ！！', 'ウ〜ウ〜！ 赤色灯ピカピカで はしるよ！', 'sirenPolice'],
+    fire: ['🚒', 'しょうぼうしゃ 出動なのだ！！', 'カンカンカン！ はしごの ついた まっかな しょうぼうしゃ！', 'sirenFire'],
+    ambulance: ['🚑', 'きゅうきゅうしゃ 出動なのだ！！', 'ピーポーピーポー！ 市川JCTの まえを かけぬけるよ！', 'sirenAmb'],
+    gold: ['✨', '金の 2078 スーパーカー とうじょう！！', '上の E14 京葉道路を びゅーん！ 超高速だよ！', 'superRev'],
+  }[kind];
+  if (kind === 'gold') { sfx('superRev', { pos: V3(0, 7.5, 27), v: 1.05 }); jingle('rare', { v: .75 }); }
+  else sfx(info[3], { pos: V3(-4, 2, 12), v: .98 });
+  JCT.spawnSpecialVehicle(kind);
+  S.jctCar = 1; if (S.jctCross) secretOn('jctHero');
+  toast(info[0], info[1], info[2], { gold: kind === 'gold' });
+}
+function jctCarBtnUse() {
+  const sp = JCT.getTrafficSpeed();
+  const spLabel = sp > 1.5 ? 'いま：びゅーん超高速 → ゆっくり' : sp < .7 ? 'いま：ゆっくり → ふつう' : 'いま：ふつう → びゅーん超高速！';
+  UI.choose('市川JCT スイッチ', [
+    { ic: '🚓', n: 'パトカーを よぶ', f: () => spawnWorkCar('police') },
+    { ic: '🚒', n: 'しょうぼうしゃを よぶ', f: () => spawnWorkCar('fire') },
+    { ic: '🚑', n: 'きゅうきゅうしゃを よぶ', f: () => spawnWorkCar('ambulance') },
+    { ic: '✨', n: '金のスーパーカー', f: () => spawnWorkCar('gold') },
+    { ic: '📣', n: 'くるまに てをふる！', f: () => { sfx('honk', { pos: V3(2, 4, 18), v: 1.0 }); later(.35, () => sfx('truckHorn', { pos: V3(-4, 7, 25), v: .85 })); sparkle(V3(.2, 2.2, 12), 20); toast('📣', 'プップー！ ファーン！', '市川JCTの くるまたちが クラクションで こたえてくれたのだ！'); } },
+    { ic: '⚡', n: spLabel, f: () => { const nxt = sp > 1.5 ? .42 : sp < .7 ? 1 : 2.3; JCT.setTrafficSpeed(nxt); sfx('swS'); toast('⚡', nxt > 1.5 ? 'びゅーん！ 超高速モードなのだ！' : nxt < .7 ? 'ゆっくり 観察モードなのだ！' : 'ふつうの はやさに もどしたよ'); } },
+    { ic: '🎆', n: '市川JCT はなび大会！', f: () => { O.fireworks(12); count('fw'); say('hanabi', 1); toast('🎆', 'ドーン！ 市川JCTの そらに 花火なのだ！', '夜にすると もっと きれいだよ！', { gold: 1 }); } },
+  ], x => { UI.close(); later(.05, x.f); }, { m: 145 });
+}
+async function jctView(zoomed = false) {
   if (S.view || S.busy) return;
   S.view = 1; $('#hud').classList.add('off');
-  const bk = await camTo(.5, 4.6, 5.2, Math.PI, .12, 1.0, 66);
+  const bk = await camTo(zoomed ? 5.2 : .5, zoomed ? 2.1 : 4.6, zoomed ? 6.5 : 5.2, Math.PI, zoomed ? .15 : .12, 1.0, zoomed ? 24 : 66);
   S.look = { y: 0, p: 0 };
-  const bar = () => `<div><button class="btn" data-t="420">🌅 あさ</button><button class="btn" data-t="720">☀️ ひる</button><button class="btn" data-t="1020">🌇 ゆうがた</button><button class="btn" data-t="1320">🌃 よる</button><button class="btn b" data-z>${P.fovT < 40 ? 'もとの 大きさ' : '🔭 ズーム'}</button><button class="btn p" data-o>もどる</button></div>`;
+  const bar = () => `<div><button class="btn" data-t="420">🌅 あさ</button><button class="btn" data-t="720">☀️ ひる</button><button class="btn" data-t="1020">🌇 ゆうがた</button><button class="btn" data-t="1320">🌃 よる</button><button class="btn b" data-car>🚓 はたらくくるま</button><button class="btn b" data-fw>🎆 はなび</button><button class="btn" data-z>${P.fovT < 40 ? 'もとの 大きさ' : '🔭 ズーム'}</button><button class="btn p" data-o>もどる</button></div>`;
   const onB = async b => {
     const d = b.dataset;
     if (d.t) { T.min = +d.t; api.timeSet(); sfx('swS'); return; }
-    if (d.z !== undefined) { P.fovT = P.fovT < 40 ? 66 : 26; UI.winbar(bar(), onB); return; }
+    if (d.car !== undefined) { spawnWorkCar(pick(['police', 'fire', 'ambulance', 'gold'])); return; }
+    if (d.fw !== undefined) { O.fireworks(10); say('hanabi', 0); return; }
+    if (d.z !== undefined) { P.fovT = P.fovT < 40 ? 66 : 24; UI.winbar(bar(), onB); return; }
     if (d.o !== undefined) { UI.winOff(); S.look = null; P.fovT = 60; await bk(); $('#hud').classList.remove('off'); S.view = 0; }
   };
   UI.winbar(bar(), onB);
@@ -1137,6 +1380,20 @@ function tickEv(dt) { if (!free()) return; evT -= dt; if (evT > 0) return; const
 /* ================= たな・数字のカケラ ================= */
 const shG = group(); F.shelf.add(shG); export function fillShelf() { shG.clear(); let i = 0; const put = o => { const s = F.shelfSlots[i++]; if (!s) return; o.position.set(...s); shG.add(o); }; for (let n = 0; n < 10; n++) if (save.got['n' + n]) put(I.digit(n, .15)); for (const k in DT.RARE) if (save.got[k] && i < 24) { const g = group(plane(.14, .14, mat(0xffffff, { map: canvasTex(128, 128, q => { q.font = '100px sans-serif'; q.textAlign = 'center'; q.textBaseline = 'middle'; q.fillText(DT.RARE[k][0], 64, 70); }), transparent: true, alphaTest: .3 }), 0, .085, 0), box(.09, .012, .05, M.gold, 0, .006, 0)); g.children[0].userData.noline = true; put(g); } S.dirty = 5; }
 const NP = [[RM.toilet, TCX + .14, .785, -1.87, 0], [I.pc, -.06, 0, -.18, 0], [F.bed, -.2, 1.375, -.7, .8], [I.drawers.fuku, .24, -.142, .08, .2], [null, -.8, .072, RM.C.z0 + .14, .3], [F.kotatsu, .55, 0, -.42, 2.4], [I.sw, -.17, .181, .012, 0], [null, 1.49, 2.32, 1.35, .5], [I.drawers.hon, .30, -.178, .10, -.2], [null, RM.R.x1 - .04, .002, .34, -1.2]];
+let jctRegged = false;
+function register1F() {
+  if (jctRegged) return; jctRegged = true;
+  const R0 = (id, o, d) => reg(id, o, d);
+  R0('jctStair', JCT.jct.stairDoor, { name: '1F かいだん（274Fまで 4368だん）', useL: 'あける', box: [.96, 2.08, .22, 0, 1.04, 0], use: stairDoor1FUse });
+  R0('jctDir', JCT.jct.dirBoard, { name: '1F マンション案内', useL: '見る', box: [1.2, .9, .12, 0, 0, 0], use: jctDirUse });
+  R0('jctMail', JCT.jct.mailbox, { name: '27401 ゆうびんポスト', useL: 'おたよりを見る', box: [.18, .72, 1.02, 0, 0, 0], use: jctMailUse });
+  R0('jctInfo', JCT.jct.infoSign, { name: '市川JCT あんないばん', useL: 'ながめる', box: [1.4, 1.2, .35, 0, 1.45, 0], use: () => jctView(false) });
+  R0('jctVend', JCT.jct.vend, { name: '1F じはんき', useL: 'のみものを かう', box: [1.1, 1.85, .8, 0, .92, 0], use: jctVendUse });
+  R0('jctCross', JCT.jct.crossBtn, { name: '押しボタン式 しんごうき', useL: 'ボタンをおす', box: [.42, 1.6, .42, 0, 1.1, 0], use: jctCrossUse });
+  R0('jctBus', JCT.jct.busStop, { name: '市川JCT バス停', useL: 'バスを よぶ', box: [.62, 2.35, .62, 0, 1.18, 0], use: jctBusStopUse });
+  R0('jctCar', JCT.jct.carBtn, { name: '市川JCT スイッチ', useL: 'はたらくくるま・花火', box: [1.04, 1.55, .36, 0, .95, 0], use: jctCarBtnUse });
+  R0('jctScope', JCT.jct.scope, { name: '展望そうがんきょう', useL: 'のぞいてみる', box: [.55, 1.45, .55, 0, .75, 0], use: () => jctView(true) });
+}
 export function setup() {
   // 旧バージョン（もようがえ）で保存された家具位置が残っていれば掃除して新レイアウトを確実に反映
   for (const k of Object.keys(save.place)) if (k.startsWith('f_')) delete save.place[k];
@@ -1191,10 +1448,8 @@ export function setup() {
   R0('elCall', F.elev.call, { get name() { return `エレベーター（${S.floor}かい）`; }, get useL() { return elevOpen ? 'しめる' : 'よぶ'; }, pad: .06, use: elevCall });
   R0('elPan', F.elev.panel, { name: 'エレベーター（274F・1F）', useL: 'かいを えらぶ', pad: .06, use: elevPanel });
   R0('stSign', F.stairs.sign, { name: '274F さいじょうかい そとかいだん', useL: '1Fへ / 見る', pad: .08, use: stairMenu });
-  R0('stMid', F.stairs.midSign, { get name() { return `${S.stairFl}F かいだん（へやなし）`; }, useL: '1Fへ / もどる', pad: .1, use: stairMenu });
-  R0('jctStair', JCT.jct.stairDoor, { name: '1F かいだん（274Fまで 4368だん）', useL: 'あける', box: [.96, 2.08, .22, 0, 1.04, 0], use: stairDoor1FUse });
-  R0('jctInfo', JCT.jct.infoSign, { name: '市川JCT あんないばん', useL: 'ながめる', box: [1.4, 1.2, .35, 0, 1.45, 0], use: jctView });
-  R0('jctVend', JCT.jct.vend, { name: 'じはんき', useL: 'ボタンを おす', box: [1.1, 1.85, .8, 0, .92, 0], use() { sfx('beep', { pos: wp(JCT.jct.vend) }); later(.3, () => sfx('pop', { pos: wp(JCT.jct.vend) })); toast('🥤', pick(['ガタンッ！ あったか〜い こうちゃ！', 'シュワッと サイダーが でたよ！', '市川JCTを 見ながら ひとやすみ♪']), '1Fの じはんき'); } });
+  R0('stMid', F.stairs.midSign, { get name() { return `${S.stairFl}F かいだん（へやなし）`; }, useL: '10かい / 1Fへ', pad: .1, use: stairMenu });
+  R0('stStar', F.stairs.bonus, { name: '階段の きらきらスター', useL: 'ひろう！', pad: .12, use: collectStairBonus });
   R0('kSink', F.kitchen.sink, { name: 'キッチンの ながし', get useL() { return S.kStream ? 'とめる' : '水を だす'; }, box: [.5, .36, .42, 0, .1, 0], use: kSink });
   R0('kStove', F.kitchen.stove, { name: 'キッチンの コンロ', useL: 'りょうり する', box: [.58, .22, .46, 0, .06, 0], use: kStove });
   R0('kFridge', F.kitchen.fridge, { name: 'れいぞうこ', get useL() { return frV ? 'しめる' : 'あける'; }, box: [.5, 1.66, .56, 0, 0, 0], use: kFridge });
@@ -1233,7 +1488,8 @@ H.moved = it => { if (it.block) saveBlocks(); else if (it.rec) { it.rec.p = it.o
 H.step = p => {
   const v = p.crouch ? .5 : 1, i = Math.random() * 4 | 0, z = RM.zoneAt(p.x, p.z);
   if (z === 'ext') return sfx('metalStep' + i, { v: v * rnd(.9, 1.12), rate: rnd(.94, 1.06) });
-  if (z === 'lobby1' || z === 'jct') return sfx('tile' + i, { v: v * rnd(.85, 1.08), rate: rnd(.92, 1.05) });
+  if (z === 'jct') return sfx('asphStep' + i, { v: v * rnd(.9, 1.12), rate: rnd(.94, 1.06) });
+  if (z === 'lobby1') return sfx('tile' + i, { v: v * rnd(.85, 1.08), rate: rnd(.92, 1.05) });
   if (z === 'bath') return sfx('wetStep' + i, { v: v * rnd(.9, 1.1), rate: rnd(.94, 1.06) });
   if (z === 'fit') return sfx('carpet' + i, { v: v * rnd(.85, 1.08), rate: rnd(.95, 1.05) });
   const rug = z === 'room' && Math.hypot(p.x - .42, p.z - 3.55) < .92;
@@ -1258,9 +1514,10 @@ export function tick(dt, t) {
     const hs = av.userData.hat.userData.sp; if (hs) hs.rotation.y += dt * 14;
     if ((ambT -= dt) < 0) {
       ambT = .25;
-      const isJct = zn === 'jct', outGain = isJct ? 1.65 : .55, outLpf = isJct ? 16000 : 2400;
+      const isJct = zn === 'jct', outGain = isJct ? 1.65 : .55, outLpf = isJct ? 16000 : 1800;
       const w = O.weather, al = O.sun.alt, sm = T.m >= 6 && T.m <= 9;
-      ambient('city', 1.15 * outGain, outLpf);
+      ambient('jctAmb', isJct ? 1.35 : .42, isJct ? 16000 : 1400);
+      ambient('city', isJct ? .75 : .28, outLpf);
       ambient('room', isJct ? 0 : .35, 3500);
       ambient('rain', (w === 'rain' ? .85 : w === 'thunder' ? 1.15 : 0) * outGain, outLpf);
       ambient('wind', (w === 'snow' ? 1 : w === 'thunder' ? .85 : .25) * outGain, outLpf);
@@ -1271,7 +1528,7 @@ export function tick(dt, t) {
     }
     return;
   }
-  tickMido(dt); tickEv(dt); drawPc(t);
+  tickMido(dt); tickEv(dt); if (zn === 'room') drawPc(t);
   // 空間切替の検知（音響空間＋初回入室ボイス＆称号）
   if (zn !== lastZone) {
     lastZone = zn;
@@ -1283,22 +1540,26 @@ export function tick(dt, t) {
       else if (Math.random() < .45) say('ext_high', 0);
     }
   }
-  // 下り専用外階段：1フロア分（18段 = 2.88m）降りきったら途中に部屋のない下の階へシームレス連結！
+  // 下り専用外階段：常時カウンターHUD＋踊り場きらきらスター＋1フロア(18段)ごとの応援＆カウントダウン！
+  updateStairHud(zn === 'ext' && (S.stairFl < 274 || P.y < -.08) && !S.view, S.stairFl);
+  if (zn === 'ext' && F.stairs.bonus.visible) {
+    const bs = F.stairs.bonus;
+    bs.rotation.y += dt * 2.4; bs.children[1].rotation.x = t * 1.9;
+    bs.position.y = -1.02 + Math.sin(t * 3.6) * .08;
+    if (Math.hypot(P.x - 4.38, P.z - (-3.30)) < .72 && Math.abs(P.y - (-1.44)) < .7) collectStairBonus();
+  }
   if (zn === 'ext' && P.y <= -2.62 && P.x < 2.72 && !S.stairMv) {
     if (S.stairFl > 2) {
       S.stairFl--; RM.floorState.stairFl = S.stairFl;
       P.y += 2.88; camera.position.y += 2.88;
       RM.extTopCap.visible = false; RM.extMid.visible = true; RM.extDoor.visible = false;
-      F.stairs.drawMid(S.stairFl);
-      O.setAltOffset(Math.min(54, (274 - S.stairFl) * .20));
       sfx('metalStep0', { v: .85 });
-      if (S.stairFl === 273) toast('🪜', '273F！ とちゅうに へやは ないよ', 'ひたすら 下へ！ かべの ボードで 1Fへ いっきに おりれるよ');
-      else if (S.stairFl === 272) toast('🪜', '272F！ まだまだ おりるよ…', '1F（市川JCT）まで あと 271かい！');
-      else if (S.stairFl === 271 || S.stairFl % 10 === 0) toast('🪜', `${S.stairFl}F（へやなし）`, `1Fまで あと ${S.stairFl - 1}かい！`);
+      onStairFloorEntered(S.stairFl);
     } else {
-      setFloor(1, 'stairs');
-      jingle('fan'); UI.confetti(90);
-      toast('🛣️', 'かいだんを おりきって 1F とうちゃく！！', '目のまえに 市川JCTが あるよ！', { gold: 1 });
+      setFloor(1, 'stairs'); secretOn('stair1F');
+      jingle('fan'); UI.confetti(160); say('perfect', 2);
+      toast('🏆', '階段チャンピオン！！ 1Fに とうちゃく なのだ！！', '目のまえの 市川JCTへ ようこそ！ ごほうびプレゼント！', { gold: 1 });
+      later(1.6, gotRare);
       return;
     }
   }
@@ -1370,7 +1631,7 @@ export function tick(dt, t) {
     }
   }
   // 274階 外階段の江戸風鈴（風に揺れてときどき小さく鳴る！）
-  if (RM.ext.visible) {
+  if (RM.ext.visible && (zn === 'ext' || zn === 'hall')) {
     if (chimeSwing > 0) chimeSwing = Math.max(0, chimeSwing - dt * .65);
     const windP = O.weather === 'thunder' ? 1.5 : O.weather === 'snow' || O.weather === 'rain' ? 1.15 : .75;
     F.stairs.chime.rotation.z = Math.sin(t * 3.8) * (.09 * windP + chimeSwing * .35);
@@ -1382,12 +1643,23 @@ export function tick(dt, t) {
   }
   if (S.ring) { I.hands.hammer.rotation.z = Math.sin(t * 150) * .5; I.alarm.userData.body.rotation.z = Math.sin(t * 90) * .035; S.dirty = Math.max(S.dirty, 1); } if (S.fuse > 0) { S.fuse -= dt; const b = 1 + (3 - S.fuse) * .035 + Math.abs(Math.sin(t * (6 + (3 - S.fuse) * 8))) * .05; if (!bodies.size) I.tnt.scale.setScalar(b); I.tnt.localToWorld(sparkP.copy(I.tnt.userData.fuse)); burst(sparkP, 2, [0xffe27a, 0xffb02e, 0xffffff], .9, { s: .011, life: .35, g: 3 }); S.dirty = 2; if (S.fuse <= .02) I.tnt.scale.setScalar(1); } if (S.rainbow > 0) S.rainbow -= dt;
   if (S.planet > 0) { S.planet -= dt; planetG.children.forEach(p => { if (p.userData.s) p.rotation.y += p.userData.s * dt; }); if (S.planet <= 1) planetG.scale.setScalar(Math.max(.001, S.planet)); if (S.planet <= 0) planetG.visible = false; }
-  const hot = DRINKS[save.drink][2] === 1 && cup > 0; I.steam.forEach(s => { const u = s.userData; u.p = (u.p + dt * .28) % 1; const k = u.p; I.mug.localToWorld(s.position.set(Math.sin(k * 7 + u.p * 3 + t * .6) * .014 * (1 + k), .16 + k * .2, Math.cos(k * 5 + t * .5) * .01)); s.scale.setScalar(.035 + k * .075); s.material.opacity = hot && I.mug.visible ? Math.sin(k * Math.PI) * .42 * (.35 + S.lampK * .65) * (U.uPaint.value > 50 ? 1 : 0) : 0; });
+  const inRoom = zn === 'room';
+  const hot = inRoom && DRINKS[save.drink][2] === 1 && cup > 0 && I.mug.visible;
+  if (hot) {
+    S._ms = 1;
+    I.steam.forEach(s => { const u = s.userData; u.p = (u.p + dt * .28) % 1; const k = u.p; I.mug.localToWorld(s.position.set(Math.sin(k * 7 + u.p * 3 + t * .6) * .014 * (1 + k), .16 + k * .2, Math.cos(k * 5 + t * .5) * .01)); s.scale.setScalar(.035 + k * .075); s.material.opacity = Math.sin(k * Math.PI) * .42 * (.35 + S.lampK * .65) * (U.uPaint.value > 50 ? 1 : 0); });
+  } else if (S._ms) { S._ms = 0; I.steam.forEach(s => { s.material.opacity = 0; }); }
   if (S.boil > 0) { S.boil = Math.max(0, S.boil - dt); if (S.boil <= 0) I.potLamp.color.set(0x6e3418); }
-  const potSt = S.boil > 0 ? clamp(S.boil / 2, .25, 1) : .22;
-  I.potSteam.forEach((s, i) => { const u = s.userData; u.p = (u.p + dt * (S.boil > 0 ? .55 : .22)) % 1; const k = u.p, sp = i % 2 === 0; I.bag.localToWorld(s.position.set((sp ? -.155 : 0) + Math.sin(k * 8 + i + t) * .015 * (1 + k), (sp ? .34 : .395) + k * (S.boil > 0 ? .28 : .14), (sp ? 0 : -.056) + Math.cos(k * 6 + t) * .01)); s.scale.setScalar(.03 + k * (S.boil > 0 ? .095 : .055)); s.material.opacity = I.bag.visible ? Math.sin(k * Math.PI) * .45 * potSt * (.35 + S.lampK * .65) * (U.uPaint.value > 50 ? 1 : 0) : 0; });
+  if (inRoom && I.bag.visible) {
+    S._ps = 1;
+    const potSt = S.boil > 0 ? clamp(S.boil / 2, .25, 1) : .22;
+    I.potSteam.forEach((s, i) => { const u = s.userData; u.p = (u.p + dt * (S.boil > 0 ? .55 : .22)) % 1; const k = u.p, sp = i % 2 === 0; I.bag.localToWorld(s.position.set((sp ? -.155 : 0) + Math.sin(k * 8 + i + t) * .015 * (1 + k), (sp ? .34 : .395) + k * (S.boil > 0 ? .28 : .14), (sp ? 0 : -.056) + Math.cos(k * 6 + t) * .01)); s.scale.setScalar(.03 + k * (S.boil > 0 ? .095 : .055)); s.material.opacity = Math.sin(k * Math.PI) * .45 * potSt * (.35 + S.lampK * .65) * (U.uPaint.value > 50 ? 1 : 0); });
+  } else if (S._ps) { S._ps = 0; I.potSteam.forEach(s => { s.material.opacity = 0; }); }
   if (S.cook > 0) { S.cook = Math.max(0, S.cook - dt); if (S.cook <= 0) { F.kitchen.burnL.color.set(0x482218); F.kitchen.burnR.color.set(0x482218); } }
-  F.kitchen.steam.forEach((s, i) => { const u = s.userData; u.p = (u.p + dt * .48) % 1; const k = u.p, left = i % 2 === 0; s.position.set((left ? 1.85 : 2.11) + Math.sin(k * 7 + i + t) * .025, (left ? .93 : 1.0) + k * .32, RM.R.z1 - .28 + Math.cos(k * 5 + t) * .02); s.scale.setScalar(.04 + k * .11); s.material.opacity = S.cook > 0 ? Math.sin(k * Math.PI) * clamp(S.cook / 2, 0, 1) * .5 * (U.uPaint.value > 50 ? 1 : 0) : 0; });
+  if (S.cook > 0 && inRoom) {
+    S._cs = 1;
+    F.kitchen.steam.forEach((s, i) => { const u = s.userData; u.p = (u.p + dt * .48) % 1; const k = u.p, left = i % 2 === 0; s.position.set((left ? 1.85 : 2.11) + Math.sin(k * 7 + i + t) * .025, (left ? .93 : 1.0) + k * .32, RM.R.z1 - .28 + Math.cos(k * 5 + t) * .02); s.scale.setScalar(.04 + k * .11); s.material.opacity = Math.sin(k * Math.PI) * clamp(S.cook / 2, 0, 1) * .5 * (U.uPaint.value > 50 ? 1 : 0); });
+  } else if (S._cs) { S._cs = 0; F.kitchen.steam.forEach(s => { s.material.opacity = 0; }); }
   S.spin && S.spin.forEach(o => { if (!o.parent) return S.spin.delete(o); o.rotation.y = t * 2; }); const cs = I.clock.userData; if (cs.sw > .01) { cs.sw *= Math.pow(.3, dt); I.clock.rotation.z = Math.sin(t * 5) * cs.sw * .09; S.dirty = Math.max(S.dirty, 1); } else if (cs.sw) { cs.sw = 0; I.clock.rotation.z = 0; }
   if (!papaNight() && S.papaAwake) S.papaAwake = 0;
   const ph = papaHere(), pu = papaUpHere();
@@ -1433,15 +1705,17 @@ export function tick(dt, t) {
     const outGain = isExt ? 1.45 : isHall ? (extOpen ? .85 : .22) : isFit ? (fitOpen ? .2 : .06) : isBath ? .12 : (S.view ? 1 : clamp(1.35 - Math.hypot(P.x - RM.WIN.x, P.z) * .34, .25, 1)) * (zn === 'wc' ? .25 : 1);
     const outLpf = isExt ? 16000 : isHall ? (extOpen ? 6500 : 750) : isFit ? 900 : 4800;
     const w = O.weather, al = O.sun.alt, sm = T.m >= 6 && T.m <= 9;
-    ambient('city', .8 * outGain, outLpf);
+    const kLow = isExt ? (274 - S.stairFl) / 273 : 0;
+    ambient('city', (.8 + kLow * .65) * outGain, outLpf);
     ambient('room', isExt ? 0 : isFit ? .35 : .68, 4000);
     ambient('rain', (w === 'rain' ? .85 : w === 'thunder' ? 1.15 : 0) * outGain, outLpf);
     ambient('wind', (w === 'snow' ? 1 : w === 'thunder' ? .85 : 0) * outGain, outLpf);
     ambient('birds', w === 'clear' && al > -3 && T.min % 1440 < 660 ? .95 * outGain : 0, outLpf);
     ambient('bugs', w === 'clear' && al < -4 && sm ? outGain : 0, outLpf);
-    // 274階 外階段の高層ビル風（外扉を開けた瞬間に一気に抜ける！）
-    const hwV = isExt ? (w === 'thunder' ? 1.35 : w === 'snow' ? 1.15 : .92) : isHall ? (extOpen ? .48 : .10) : 0;
+    // 274階 外階段の高層ビル風（下へ降りるほど風が落ち着き、140F以下から地上・市川JCTの走行音が近づいてくる！）
+    const hwV = isExt ? (w === 'thunder' ? 1.35 : w === 'snow' ? 1.15 : .92) * (1 - kLow * .72) : isHall ? (extOpen ? .48 : .10) : 0;
     ambient('highWind', hwV, isExt ? 16000 : extOpen ? 4800 : 620);
+    ambient('jctAmb', isExt && S.stairFl < 140 ? clamp((140 - S.stairFl) / 140, 0, 1) * .72 : 0, 3200 + kLow * 9000);
     // お風呂の静かな水滴・湯面ゆらぎ＆換気扇
     ambient('bathAmb', isBath ? .95 : bathOpen ? .22 : 0, isBath ? 14000 : 1200);
     ambient('bathFan', S.bathFan ? (isBath ? .85 : bathOpen ? .28 : .06) : 0, isBath ? 8000 : 900);

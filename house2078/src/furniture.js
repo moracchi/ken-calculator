@@ -709,19 +709,46 @@ export const elev = {}; export const stairs = {};
   });
   stairs.sign = keep(group(box(.024, .34, .56, mat(0x185e3c, { roughness: .6 }), 0, 0, 0, { r: .005 }), plane(.53, .31, mat(0xffffff, { map: stT, roughness: .5 }), -.014, 0, 0).rotateY(-Math.PI / 2)));
   stairs.sign.position.set(2.70, 1.18, -2.74);
-  // 途中階（273F〜2F）の壁面階数表示ボード（無地のコンクリート壁に貼られ、タップで1Fまで一気降り・274F戻り可）
-  stairs.midTex = canvasTex(440, 320);
-  stairs.drawMid = fl => stairs.midTex.redraw((q, W, H) => {
-    q.fillStyle = '#25313d'; q.fillRect(0, 0, W, H);
-    q.strokeStyle = '#ffd97a'; q.lineWidth = 10; q.strokeRect(8, 8, W - 16, H - 16);
-    text(q, `${fl}F`, W / 2, 82, 112, '#ffe58a');
-    text(q, 'とちゅうに へやは ありません', W / 2, 168, 26, '#ffffff', { max: 400 });
-    text(q, `↓ 1F（市川JCT）まで あと ${fl - 1}かい`, W / 2, 220, 25, '#9ee6ff', { max: 400 });
-    text(q, '▶ タップで 1Fへ いっきに おりる', W / 2, 274, 22, '#ffcf66', { max: 400 });
+  // 途中階（273F〜2F）の壁面階数表示ボード（高度で色が変わり、素数・ぞろ目・ずんだもん応援つき！）
+  const isPrimeN = n => { if (n < 2) return false; for (let i = 2; i * i <= n; i++) if (n % i === 0) return false; return true; };
+  stairs.midTex = canvasTex(440, 340);
+  stairs.drawMid = (fl, cheer = '') => stairs.midTex.redraw((q, W, H) => {
+    const bg = fl >= 200 ? '#1f2e42' : fl >= 100 ? '#1c3b34' : fl >= 20 ? '#4a2e1a' : '#521d24';
+    const bd = fl <= 19 ? '#ff7866' : fl === 144 || fl === 137 || fl === 77 ? '#ffe14d' : '#ffd97a';
+    q.fillStyle = bg; q.fillRect(0, 0, W, H);
+    q.strokeStyle = bd; q.lineWidth = 10; q.strokeRect(8, 8, W - 16, H - 16);
+    // 特別フロアバッジ（素数・ぞろ目・144・半分・ラストスパート！）
+    const zoro = fl >= 11 && String(fl).split('').every(c => c === String(fl)[0]);
+    const badge = fl === 144 ? '★ 12×12＝144！' : fl === 137 ? '★ ちょうど半分！' : fl <= 10 ? '🔥 あと すこし！' : zoro ? '✨ ぞろ目ラッキー！' : isPrimeN(fl) ? '🔢 そすうフロア！' : '';
+    if (badge) {
+      q.fillStyle = '#ffe57a'; rr(q, W - 178, 22, 156, 36, 10); q.fill();
+      text(q, badge, W - 100, 40, 18, '#261804', { max: 146 });
+    }
+    text(q, `${fl}F`, badge ? 132 : W / 2, 82, 106, '#ffe58a');
+    text(q, 'とちゅうに へやは ありません', W / 2, 154, 24, '#ffffff', { max: 400 });
+    const msg = cheer || (fl <= 10 ? `あと ${fl - 1}かい！ もうすぐ 1Fなのだ〜！` : fl <= 30 ? `あと ${fl - 1}かい！ あと すこし なのだ〜！` : fl <= 137 ? `半分こえたのだ！ 1Fまで あと ${fl - 1}かい` : `↓ 1F（市川JCT）まで あと ${fl - 1}かいなのだ！`);
+    q.fillStyle = 'rgba(255,255,255,.12)'; rr(q, 24, 182, W - 48, 54, 10); q.fill();
+    text(q, `🫛 ${msg}`, W / 2, 209, 21, '#b8ffcf', { max: 376 });
+    // ミニ進捗バー
+    const pct = (274 - fl) / 273;
+    q.fillStyle = 'rgba(255,255,255,.2)'; rr(q, 28, 252, W - 56, 18, 9); q.fill();
+    q.fillStyle = '#ffd954'; rr(q, 28, 252, Math.max(18, (W - 56) * pct), 18, 9); q.fill();
+    text(q, '▶ タップで 10かいジャンプ / 1Fへ / 274Fへ', W / 2, 302, 20, '#ffcf66', { max: 400 });
   });
   stairs.drawMid(273);
-  stairs.midSign = keep(group(box(.025, .48, .66, mat(0x25313d, { roughness: .5 }), 0, 0, 0, { r: .006 }), plane(.63, .45, mat(0xffffff, { map: stairs.midTex, roughness: .4 }), .015, 0, 0).rotateY(Math.PI / 2)));
+  stairs.midSign = keep(group(box(.025, .50, .66, mat(0x25313d, { roughness: .5 }), 0, 0, 0, { r: .006 }), plane(.63, .47, mat(0xffffff, { map: stairs.midTex, roughness: .4 }), .016, 0, 0).rotateY(Math.PI / 2)));
   stairs.midSign.position.set(EXT.x0 + .018, 1.38, -3.35);
+  // 階段の踊り場に出現する「きらきら 応援スター」（歩くと拾えて3個ごとにレアアイテム！）
+  const bs = keep(group());
+  const starGeo = new THREE.OctahedronGeometry(.14, 0);
+  const starM = glow(0xffe14d);
+  bs.add(
+    mesh(starGeo, starM, 0, 0, 0),
+    mesh(new THREE.TorusGeometry(.20, .016, 8, 24), glow(0x88f4ff), 0, 0, 0)
+  );
+  bs.position.set(4.38, -1.02, -3.30);
+  bs.visible = false;
+  stairs.bonus = bs;
   // 274F 展望＆「ヤッホー！」スポット（北側手すり：最上階専用）
   const yhT = canvasTex(320, 144, (q, W, H) => { q.fillStyle = '#1a385c'; q.fillRect(0, 0, W, H); q.strokeStyle = '#ffe17a'; q.lineWidth = 8; q.strokeRect(6, 6, W - 12, H - 12); text(q, '274F てんぼう', W / 2, 46, 36, '#ffe58a'); text(q, '📣 ヤッホー！', W / 2, 102, 38, '#fff'); });
   stairs.yahho = keep(group(box(.38, .18, .02, mat(0x1a385c, { roughness: .4 }), 0, 0, 0, { r: .005 }), plane(.35, .155, mat(0xffffff, { map: yhT, roughness: .4 }), 0, 0, .012)));
@@ -736,7 +763,7 @@ export const elev = {}; export const stairs = {};
   // 外階段マリンランプのスイッチ（非常扉の北側わき）
   stairs.lampSw = keep(group(box(.024, .13, .08, M.steel, 0, 0, 0, { r: .004 }), box(.016, .045, .035, M.red, .014, 0, 0, { r: .003 })));
   stairs.lampSw.position.set(EXT.x0 + .015, 1.24, -4.02);
-  bake(eg); ext.add(eg, stairs.lampSw);
+  bake(eg); ext.add(eg, stairs.lampSw, stairs.bonus);
   extTopCap.add(stairs.sign, stairs.yahho, stairs.chime);
   extMid.add(stairs.midSign);
 }
