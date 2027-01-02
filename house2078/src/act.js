@@ -4,7 +4,7 @@ import { R, TO, DOOR, EXIT, HALL, WIN, FIT, FIT_D, BATH, BATH_D, EXT, EXT_D, sol
 import { sfx } from './audio.js';
 export const EYE = 1.2;
 export const P = { x: 0, y: 0, z: 2.95, yaw: 0, pitch: 0, vy: 0, eye: EYE, eyeT: EYE, size: 1, crouch: false, lock: false, ui: false, bob: 0, ground: true, tilt: 0, shake: 0, fov: 60, fovT: 60, walked: 0, seated: null };
-export const H = { focus: null, held: null, target: null, edit: false, onFocus() { }, onTap() { }, onNothing() { }, moved() { }, cur: [0, 0], placed() { }, picked() { }, step() { } };
+export const H = { focus: null, held: null, target: null, edit: false, onFocus() { }, onTap() { }, onNothing() { }, moved() { }, cur: [0, 0], placed() { }, picked() { }, step() { }, onJump() { } };
 /* ---------- さわれる物の とうろく ---------- */
 export const items = new Map(); const hits = []; const hidM = new THREE.MeshBasicMaterial({ visible: false });
 const bb = new THREE.Box3(), v1 = V3(0, 0, 0), v2 = V3(0, 0, 0), q1 = new THREE.Quaternion();
@@ -29,15 +29,18 @@ export function aim(x, y, tol = true) {
   const activeHits = hits.filter(m => m.userData.hit !== heldIt && shown(m.userData.hit));
   if (!activeHits.length) return null;
   const activeSurfs = surfs.filter(s => visible(s.parent));
-  let big = null;                                                     // soft＝中に物がはいる 大きな判定（ベッド・ふくの引き出し・パパ）。中の小さい物を 先にえらぶ
-  for (const [dx, dy] of ring) {
-    const h = cast(x + dx, y + dy, activeHits); if (!h.length) continue;
+  const prio = it => typeof it.prio === 'function' ? it.prio() : !!it.prio;       // prio＝数字・かくれたクリーパー・ふうせん等。ほかの物より 先にえらぶ
+  let big = null, first = null;                                        // soft＝中に物がはいる 大きな判定（ベッド・ふくの引き出し・パパ）。中の小さい物を 先にえらぶ
+  for (let i = 0; i < ring.length; i++) {
+    const [dx, dy] = ring[i], h = cast(x + dx, y + dy, activeHits); if (!h.length) continue;
     const w = cast(x + dx, y + dy, activeSurfs)[0], clear = k => !(w && w.distance < k.distance - .03), ret = k => ({ it: k.object.userData.hit, p: k.point, d: k.distance });
+    const top = h.find(k => prio(k.object.userData.hit) && clear(k)); if (top) return ret(top);
+    if (first) continue;
     let f = h[0];
     if (f.object.userData.hit.thru && h.length > 1) { const k = h.find(q => !q.object.userData.hit.thru && clear(q)); if (k) f = k; }
-    if (f.object.userData.hit.soft) { const k = h.find(k => !k.object.userData.hit.soft && inBox(f.object, k.point) && clear(k)); if (k) return ret(k); if (!big && clear(f)) big = { m: f.object, r: ret(f) }; continue; }
-    if (!clear(f) || (big && !inBox(big.m, f.point))) continue; return ret(f);
-  } return big && big.r;
+    if (f.object.userData.hit.soft) { const k = h.find(k => !k.object.userData.hit.soft && inBox(f.object, k.point) && clear(k)); if (k) { first = ret(k); continue; } if (!big && clear(f)) big = { m: f.object, r: ret(f) }; continue; }
+    if (!clear(f) || (big && !inBox(big.m, f.point))) continue; first = ret(f);
+  } return first || (big && big.r);
 }
 export function setFocus(it) { if (H.focus === it) return; H.focus = it; highlight(it ? it.hl || it.o : null); H.onFocus(it); }
 /* ---------- 置く場所 ---------- */
@@ -128,7 +131,7 @@ export function goTo(p, near, then) { auto = { p: p.clone(), near, then, t: 0, l
 export const stopAuto = () => { auto = null; }; export const freeLook = () => { if (auto) auto.look = 1; };
 /** 向きを変えずに、すっと下がる */
 export function slideTo(x, z) { const a = P.x, b = P.z; auto = null; tween(.35, k => { const nx = lerp(a, x, k), nz = lerp(b, z, k); if (canGo(nx, nz)) { P.x = nx; P.z = nz; } }); }
-export function jump() { if (P.lock || !P.ground) return; P.vy = 3.1; P.ground = false; sfx('hop', { v: .5, rate: .8 }); count('jump'); if (P.sleep) P.sleep(); }
+export function jump() { if (P.lock || !P.ground) return; P.vy = P.superJump ? 4.8 : 3.1; P.ground = false; sfx('hop', { v: .5, rate: P.superJump ? 1.15 : .8 }); count('jump'); if (P.sleep) P.sleep(); H.onJump(); }
 export function movePlayer(dt, t) {
   const c = Math.cos(P.yaw), s = Math.sin(P.yaw); let mx = 0, mz = 0; if (!P.lock && !P.ui) { const k = inp.k; mx = (k.KeyD || k.ArrowRight ? 1 : 0) - (k.KeyA || k.ArrowLeft ? 1 : 0) + inp.jx; mz = (k.KeyS || k.ArrowDown ? 1 : 0) - (k.KeyW || k.ArrowUp ? 1 : 0) + inp.jy; const l = Math.hypot(mx, mz); if (l > 1) { mx /= l; mz /= l; } if (l > .05) auto = null; if (k.KeyQ) P.yaw += dt * 2; }
   let vx = c * mx + s * mz, vz = -s * mx + c * mz; const run = (inp.k.ShiftLeft || inp.run) ? 1.6 : 1;

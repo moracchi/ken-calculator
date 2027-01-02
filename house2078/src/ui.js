@@ -148,6 +148,10 @@ export function pcPanel(opts, startTab = 0) {
         + `<button class="cell" data-rm="ufo"><b>🛸</b>UFOを よぶ<small>そらに とぶよ</small></button>`
         + `<button class="cell" data-rm="fw"><b>🎆</b>そらに はなび！<small>ドーンと 12れんぱつ</small></button>`
         + `<button class="cell" data-rm="planet"><b>🪐</b>プラネタリウム<small>ほしぞら てんじょう</small></button>`
+        + `<button class="cell" data-rm="disco"><b>🪩</b>ミラーボール<small>きらきら ディスコ！</small></button>`
+        + `<button class="cell" data-rm="train"><b>🚅</b>ミニ新幹線<small>そらを ぐるぐる！</small></button>`
+        + `<button class="cell" data-rm="balloon"><b>🎈</b>ふうせん<small>わって ちょうジャンプ</small></button>`
+        + `<button class="cell" data-rm="creDance"><b>🟩</b>クリーパー隊<small>みんなで ダンス！</small></button>`
         + `</div>`
         + `<p class="sub" style="margin:14px 0 6px">てんき リモコン</p>`
         + `<div class="row" style="margin-bottom:10px">${[['clear', '☀️ はれ'], ['rain', '🌧️ あめ'], ['snow', '❄️ ゆき'], ['thunder', '⛈️ かみなり']].map(([k, l]) => `<button class="btn" data-wt="${k}" style="min-height:46px;padding:6px 14px;font-size:16px">${l}</button>`).join('')}</div>`
@@ -226,17 +230,59 @@ export function pcPanel(opts, startTab = 0) {
 }
 /* ---- ずかん ---- */
 export const total = () => { const a = [[Object.keys(save.got).length, 10 + Object.keys(DT.RARE).length], [Object.keys(save.mid).length, DT.SPOTS.length], [Object.keys(save.boom).length, Object.keys(DT.BOOMS).length], [Object.keys(save.secret).length, Object.keys(DT.SECRETS).length], [Object.keys(save.ev).length, Object.keys(DT.EVENTS).length]]; return a; };
-export function book(tab = 0) {
-  const t = total(), sum = t.reduce((a, [x]) => a + x, 0), all = t.reduce((a, [, y]) => a + y, 0), TB = [`おたから ${t[0].join('/')}`, `クリーパー ${t[1].join('/')}`, `ばくはつ ${t[2].join('/')}`, `ひみつ ${t[3].join('/')}`, `できごと ${t[4].join('/')}`, `しょうごう ${Object.keys(save.ach).length}/${DT.ACH.length}`, 'きろく']; const cell = (ok, ic, n, s = '', r) => `<div class="cell ${ok ? r ? 'rare' : '' : 'no'}"><b>${ok ? ic : '？'}</b>${ok ? n : 'まだ'}<small>${s}</small></div>`; let h = '';
-  if (tab === 0) h = DT.NUMS.map((p, i) => cell(save.got['n' + i], `<span style="color:#d79a10">${i}</span>`, '見つけた！', save.got['n' + i] ? p : `数字の カケラ「${i}」`)).join('') + Object.entries(DT.RARE).map(([k, [ic, n, s, r]]) => cell(save.got[k], ic, n, save.got[k] ? s : r === 2 ? s : '', r)).join('');
-  if (tab === 1) h = DT.SPOTS.map((n, i) => cell(save.mid[i], '🟩', n, save.mid[i] ? `${save.mid[i]}かい` : '')).join(''); if (tab === 2) h = Object.entries(DT.BOOMS).map(([k, [ic, n]]) => cell(save.boom[k], ic, n, save.boom[k] ? `${save.boom[k]}かい` : '')).join(''); if (tab === 3) h = Object.entries(DT.SECRETS).map(([k, [n, s]]) => cell(save.secret[k], '🤫', n, save.secret[k] ? s : '')).join(''); if (tab === 4) h = Object.entries(DT.EVENTS).map(([k, [ic, n, s]]) => `<div class="cell ${save.ev[k] ? '' : 'no'}"><b>${save.ev[k] ? ic : '？'}</b>${save.ev[k] ? n : 'まだ'}<small>${s}</small></div>`).join(''); if (tab === 5) h = DT.ACH.map(([k, ic, n, s]) => `<div class="cell ${save.ach[k] ? 'rare' : 'no'}"><b>${save.ach[k] ? ic : '？'}</b>${n}<small>${s}</small></div>`).join('');
+export function book(tab = 0, hint = '') {
+  const t = total(), sum = t.reduce((a, [x]) => a + x, 0), all = t.reduce((a, [, y]) => a + y, 0), TB = [`おたから ${t[0].join('/')}`, `クリーパー ${t[1].join('/')}`, `ばくはつ ${t[2].join('/')}`, `ひみつ ${t[3].join('/')}`, `できごと ${t[4].join('/')}`, `しょうごう ${Object.keys(save.ach).length}/${DT.ACH.length}`, 'きろく'];
+  const cell = (ok, ic, n, s = '', r, hk = '') => ok ? `<div class="cell ${r ? 'rare' : ''}"><b>${ic}</b>${n}<small>${s}</small></div>` : `<button class="cell no hintable" data-hk="${hk}"><b>？</b>まだ<small>💡 ${s || 'タップでヒント'}</small></button>`; let bar = '', h = '';
+  if (tab === 0) {
+    bar = `<div class="hbar"><span>💡 まだの おたからを タップすると とりかたの ヒントが でるよ！</span><button class="btn b" data-drone style="min-height:42px;padding:6px 14px;font-size:14px">🎁 ドローンを よぶ</button></div>`;
+    h = DT.NUMS.map((p, i) => cell(save.got['n' + i], `<span style="color:#d79a10">${i}</span>`, `数字「${i}」`, p, 0, `num:${i}`)).join('') + Object.entries(DT.RARE).map(([k, [ic, n, s, r]]) => cell(save.got[k], ic, n, save.got[k] || r === 2 ? s : 'ドローン・ひきだし・クイズ', r, `rare:${k}`)).join('');
+  }
+  if (tab === 1) {
+    const ct = save.set.creTap ?? 1;
+    bar = `<div class="hbar"><span>🎯 まだの場所を タップすると ヒントが 見えるよ！</span><div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn p" data-hideun style="min-height:42px;padding:6px 14px;font-size:14px">🟩 まだの場所へ かくれんぼ！</button><button class="btn" data-cretap style="min-height:42px;padding:6px 12px;font-size:14px">さわりやすさ：${['ふつう', 'さわりやすい', '超さわりやすい'][ct]}</button></div></div>`;
+    h = DT.SPOTS.map((n, i) => cell(save.mid[i], '🟩', n, save.mid[i] ? `${save.mid[i]}かい` : DT.SPOT_HINTS[i], 0, `spot:${i}`)).join('');
+  }
+  if (tab === 2) {
+    bar = '<div class="hbar"><span>🧨 まだ見てない ばくはつを タップすると、つぎのTNTで かならず 出せるよ！</span></div>';
+    h = Object.entries(DT.BOOMS).map(([k, [ic, n]]) => cell(save.boom[k], ic, n, save.boom[k] ? `${save.boom[k]}かい` : 'タップで つぎのTNTに セット', 0, `boom:${k}`)).join('');
+  }
+  if (tab === 3) {
+    bar = '<div class="hbar"><span>🤫 まだの ひみつを タップすると、くわしい やりかたが わかるよ！</span></div>';
+    h = Object.entries(DT.SECRETS).map(([k, [n, s]]) => cell(save.secret[k], '🤫', n, s, 0, `sec:${k}`)).join('');
+  }
+  if (tab === 4) {
+    bar = '<div class="hbar"><span>📅 まだの できごとを タップすると、その日時に 合わせたり いま おこせるよ！</span></div>';
+    h = Object.entries(DT.EVENTS).map(([k, [ic, n, s]]) => cell(save.ev[k], ic, n, s, 0, `ev:${k}`)).join('');
+  }
+  if (tab === 5) h = DT.ACH.map(([k, ic, n, s]) => `<div class="cell ${save.ach[k] ? 'rare' : 'no'}"><b>${save.ach[k] ? ic : '？'}</b>${n}<small>${s}</small></div>`).join('');
   if (tab === 6) { const q = Object.entries(save.quiz); h = `</div><p>クリーパーを みつけた：${save.midN}かい<br>TNT：${save.cnt.tnt || 0}かい　　あるいた：${Math.round(save.cnt.walk || 0)}m<br>レバー：${save.cnt.lever || 0}かい　　コピー：${save.cnt.copy || 0}まい　　ブロック：${save.cnt.block || 0}こ</p><h2 style="font-size:20px;margin:0 0 8px">クイズの さいこうきろく</h2><div class="grid" style="--m:128px">${q.length ? q.map(([k, v]) => `<div class="cell" style="min-height:0"><b style="font-size:23px">${v.t}<small style="display:inline"> びょう</small></b>${/^d\d/.test(k) ? k.slice(1) + 'のだん' : QUIZ[k][0]}</div>`).join('') : '<p class="sub">まだ ないよ</p>'}</div><h2 style="font-size:20px;margin:14px 0 8px">さいきんの クイズ</h2><div>${(save.quizLog || []).map(([n, o, a, t]) => `<p style="margin:0 0 4px">${n}：${a}もんちゅう ${o}もん（${t}びょう）</p>`).join('') || '<p class="sub">まだ ないよ</p>'}`; }
-  const c = open(card(`ずかん <span class="sub">${sum} / ${all}</span>`, `<div class="grid">${h}</div>`, `<div class="tabs">${TB.map((n, i) => `<button class="${i === tab ? 'on' : ''}" data-t="${i}">${n}</button>`).join('')}</div>`), { w: 860 }); on(c, '[data-t]', b => { sfx('page'); book(+b.dataset.t); }); $('.tabs .on', c).scrollIntoView({ inline: 'center', block: 'nearest' }); $('#bBook').dataset.n = '';
+  const box = hint ? `<div class="hbox">${hint}</div>` : '', inner = tab === 6 ? `<div class="grid">${h}</div>` : `${bar}${box}<div class="grid" style="--m:122px">${h}</div>`;
+  const c = open(card(`ずかん <span class="sub">${sum} / ${all}</span>`, inner, `<div class="tabs">${TB.map((n, i) => `<button class="${i === tab ? 'on' : ''}" data-t="${i}">${n}</button>`).join('')}</div>`), { w: 880 }); on(c, '[data-t]', b => { sfx('page'); book(+b.dataset.t); });
+  on(c, '[data-drone]', () => { close(); api.callDrone && api.callDrone(); }); on(c, '[data-hideun]', () => { close(); api.hideUnfound && api.hideUnfound(); }); on(c, '[data-cretap]', () => { save.set.creTap = ((save.set.creTap ?? 1) + 1) % 3; store(); api.syncMido && api.syncMido(); sfx('swS'); book(1); });
+  on(c, '[data-hk]', b => {
+    const [k, id] = b.dataset.hk.split(':'); sfx('pop', { v: .6 });
+    if (k === 'num') { const n = +id; book(0, `<b>💡 数字のカケラ「${n}」の ヒント</b><p>ばしょ：<b>${DT.NUMS[n]}</b> を さがしてみよう！${n === 3 ? '（「ようふく」の ひきだしを あけてね）' : n === 8 ? '（「本」の ひきだしを あけてね）' : n === 2 ? '（ベッドに のぼると ひろえるよ）' : ''}</p>`); }
+    else if (k === 'rare') {
+      const [, n, s, r] = DT.RARE[id], evs = { wish: 'tanabata', sock: 'santa', bell: 'newyear' }, btn = evs[id] ? `<button class="btn p" data-doev="${evs[id]}" style="min-height:42px;padding:6px 14px;font-size:15px">🕒 この日時に あわせる</button>` : r !== 2 ? '<button class="btn b" data-drone style="min-height:42px;padding:6px 14px;font-size:15px">🎁 ドローンを よんで さがす</button>' : '';
+      book(0, `<b>💡 おたからヒント</b><p>${r === 2 ? s : 'ひきだし・うえき・おとどけドローン・ちょうちょ・クリーパー5かいごと・クイズ満点などで 手に入るよ！'}</p>${btn}`);
+    } else if (k === 'spot') { const n = +id; book(1, `<b>🟩 かくれ場所の ヒント</b><p>${DT.SPOT_HINTS[n]}</p><button class="btn p" data-hidespot="${n}" style="min-height:42px;padding:6px 14px;font-size:15px">🟩 ここに かくれんぼ してもらう！</button>`); }
+    else if (k === 'boom') book(2, `<b>🧨 ばくはつヒント</b><p>つくえの TNT のスイッチを おしてみよう！ 下のボタンをおすと、つぎのTNTで かならず 出るよ。</p><button class="btn p" data-setboom="${id}" style="min-height:42px;padding:6px 14px;font-size:15px">🧨 つぎのTNTで これを出す！</button>`);
+    else if (k === 'sec') { const [, s] = DT.SECRETS[id], m = DT.SECRET_STEPS && DT.SECRET_STEPS[id] || s; book(3, `<b>🤫 ひみつの やりかたヒント</b><p>${m}</p>`); }
+    else if (k === 'ev') { const [, , s] = DT.EVENTS[id], m = DT.EVENT_META[id] || { mode: 'now', hint: s }, l = m.mode === 'date' ? '🕒 この日時に 時計をあわせる' : '✨ いま おこしてみる！'; book(4, `<b>📅 できごとの ヒント</b><p>${m.hint}</p><button class="btn p" data-doev="${id}" style="min-height:42px;padding:6px 14px;font-size:15px">${l}</button>`); }
+  });
+  on(c, '[data-hidespot]', b => { close(); api.hideUnfound && api.hideUnfound(+b.dataset.hidespot); }); on(c, '[data-setboom]', b => { close(); api.forceBoom && api.forceBoom(b.dataset.setboom); }); on(c, '[data-doev]', b => { close(); api.triggerEvent && api.triggerEvent(b.dataset.doev); });
+  $('.tabs .on', c).scrollIntoView({ inline: 'center', block: 'nearest' }); $('#bBook').dataset.n = '';
 }
 /* ---- せってい ---- */
 export function settings() {
-  const s = save.set, r = (k, l) => `<label class="rng"><span>${l}</span><input type="range" min="0" max="1" step="0.05" value="${s[k]}" data-r="${k}"></label>`; const c = open(card('せってい', `${r('bgm', 'おんがく')}${r('sfx', 'こうかおん')}${r('amb', 'そとの おと')}${r('voice', 'ずんだもんの声')}<label class="rng"><span>見まわす はやさ</span><input type="range" min="0.4" max="2" step="0.1" value="${s.look}" data-r="look"></label><p class="sub" style="margin:6px 0">えの きれいさ</p><div class="row" id="ql">${[['auto', 'じどう'], ['0', 'かるい'], ['1', 'ふつう'], ['2', 'きれい']].map(([v, l]) => `<button class="btn" data-v="${v}">${l}</button>`).join('')}</div><div class="row"><button class="btn" data-home>物を もとの 場所へ</button><button class="btn" data-wipe>きろくを ぜんぶ けす</button></div><p class="sub" style="margin:0">声：VOICEVOX:ずんだもん<br>文字：M PLUS Rounded 1c（SIL OFL 1.1）　3D：three.js（MIT）<br>もとの絵：けんちゃん</p>`), { w: 600, close: store });
-  c.addEventListener('input', e => { const k = e.target.dataset.r; if (k) { s[k] = +e.target.value; applyVol(); } }); c.addEventListener('change', e => { if (e.target.dataset.r === 'sfx') sfx('pick'); if (e.target.dataset.r === 'voice') say('good', 2); }); const q = () => $$('#ql button', c).forEach(b => b.classList.toggle('on', b.dataset.v === String(s.q))); q(); on(c, '#ql button', b => { s.q = b.dataset.v; api.quality(); q(); }); on(c, '[data-home]', () => { close(); api.homeAll(); }); let sure = 0; on(c, '[data-wipe]', b => { if (!sure) { sure = 1; b.textContent = 'ほんとうに けす？（もどせないよ）'; b.classList.add('p'); return; } wipe(); location.reload(); });
+  const s = save.set, r = (k, l) => `<label class="rng"><span>${l}</span><input type="range" min="0" max="1" step="0.05" value="${s[k]}" data-r="${k}"></label>`; const c = open(card('せってい', `${r('bgm', 'おんがく')}${r('sfx', 'こうかおん')}${r('amb', 'そとの おと')}${r('voice', 'ずんだもんの声')}<label class="rng"><span>見まわす はやさ</span><input type="range" min="0.4" max="2" step="0.1" value="${s.look}" data-r="look"></label><p class="sub" style="margin:6px 0">えの きれいさ</p><div class="row" id="ql">${[['auto', 'じどう'], ['0', 'かるい'], ['1', 'ふつう'], ['2', 'きれい']].map(([v, l]) => `<button class="btn" data-v="${v}">${l}</button>`).join('')}</div>
+  <p class="sub" style="margin:6px 0">🟩 クリーパーの さわりやすさ（かくれんぼ中）</p><div class="row" id="ctap">${[['0', 'ふつう'], ['1', 'さわりやすい'], ['2', '超さわりやすい']].map(([v, l]) => `<button class="btn" data-ct="${v}">${l}</button>`).join('')}</div>
+  <p class="sub" style="margin:6px 0">🟩 クリーパーの かくれ場所・ヒント</p><div class="row"><button class="btn" data-csafe></button><button class="btn" data-chint></button></div><div class="row"><button class="btn" data-home>物を もとの 場所へ</button><button class="btn" data-wipe>きろくを ぜんぶ けす</button></div><p class="sub" style="margin:0">声：VOICEVOX:ずんだもん<br>文字：M PLUS Rounded 1c（SIL OFL 1.1）　3D：three.js（MIT）<br>もとの絵：けんちゃん</p>`), { w: 600, close: store });
+  c.addEventListener('input', e => { const k = e.target.dataset.r; if (k) { s[k] = +e.target.value; applyVol(); } }); c.addEventListener('change', e => { if (e.target.dataset.r === 'sfx') sfx('pick'); if (e.target.dataset.r === 'voice') say('good', 2); }); const q = () => $$('#ql button', c).forEach(b => b.classList.toggle('on', b.dataset.v === String(s.q))); q(); on(c, '#ql button', b => { s.q = b.dataset.v; api.quality(); q(); });
+  const ct = () => $$('#ctap button', c).forEach(b => b.classList.toggle('on', +b.dataset.ct === (s.creTap ?? 1))); ct(); on(c, '#ctap button', b => { s.creTap = +b.dataset.ct; api.syncMido && api.syncMido(); sfx('swS'); ct(); });
+  const cs = () => { const b = $('[data-csafe]', c); b.textContent = s.creSafe ? 'PCの上などを さける：ON' : 'かくれ場所：ぜんぶ'; b.classList.toggle('on', !!s.creSafe); }; cs(); on(c, '[data-csafe]', () => { s.creSafe = s.creSafe ? 0 : 1; sfx('swS'); cs(); });
+  const ch = () => { const b = $('[data-chint]', c); b.textContent = s.creHint ? 'キラキラ＆ヒント：ON' : 'キラキラ＆ヒント：OFF'; b.classList.toggle('on', !!s.creHint); }; ch(); on(c, '[data-chint]', () => { s.creHint = s.creHint ? 0 : 1; sfx('swS'); ch(); });
+  on(c, '[data-home]', () => { close(); api.homeAll(); }); let sure = 0; on(c, '[data-wipe]', b => { if (!sure) { sure = 1; b.textContent = 'ほんとうに けす？（もどせないよ）'; b.classList.add('p'); return; } wipe(); location.reload(); });
 }
 /* ---- まど の ボタン ---- */
 export function winbar(html, f) { const w = $('#winbar'); if (w.classList.contains('off')) openAt = performance.now(); if (document.pointerLockElement) document.exitPointerLock(); w.innerHTML = html; w.classList.remove('off'); w.onclick = e => { const b = e.target.closest('button'); if (b) f(b); }; return w; } export const winOff = () => $('#winbar').classList.add('off');
