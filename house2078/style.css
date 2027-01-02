@@ -4,9 +4,9 @@
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;overflow:hidden;background:#efe9da;color:var(--ink);font:800 17px/1.55 var(--f);-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:none;overscroll-behavior:none;-webkit-text-size-adjust:100%}
 body{position:fixed;inset:0}
-button,input{font:inherit;color:inherit}
+button,input,textarea{font:inherit;color:inherit}
 button{border:0;padding:0;background:none;cursor:pointer;touch-action:manipulation}
-button:focus-visible,input:focus-visible{outline:4px solid var(--yel);outline-offset:2px}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:4px solid var(--yel);outline-offset:2px}
 .off{display:none!important}
 #c,#look{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
 #look{z-index:1}
@@ -100,6 +100,17 @@ button.cell{width:100%}.cell small{display:block;color:var(--soft);font-size:11p
 .rng{display:grid;grid-template-columns:8.5em 1fr;align-items:center;gap:12px;margin-bottom:10px}.rng input{width:100%;height:42px;accent-color:var(--red);touch-action:pan-x}
 .pv{display:block;margin:0 auto 12px;background:#fff;box-shadow:0 0 0 2px #3a353255,0 6px 14px #0003;width:min(100%,calc(34vh*1.333),440px);aspect-ratio:4/3;touch-action:none;cursor:crosshair}
 .txt{width:100%;height:52px;border-radius:12px;border:2px solid var(--line);background:#fff;padding:0 14px;font-size:20px;user-select:text;-webkit-user-select:text}
+.txtarea{width:100%;min-height:108px;border-radius:14px;border:2px solid var(--line);background:#fff;padding:10px 14px;font-size:19px;line-height:1.45;resize:vertical;user-select:text;-webkit-user-select:text;touch-action:pan-y}
+.m-to{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:#fff3f6;border:2px solid #e89cb0;border-radius:14px;padding:8px 14px;margin:0 0 12px;font-size:16px}
+.m-to b{color:#c93860}.m-chips{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 12px}
+.m-chip{min-height:38px;padding:4px 12px;border-radius:20px;background:#fffdf6;box-shadow:inset 0 0 0 2px #3a353230;font-size:14px}.m-chip:active{background:var(--yel)}
+.m-item{background:#fffdf6;border:2px solid #3a353230;border-radius:16px;padding:12px 14px;margin:0 0 12px}.m-item.mama{background:#fff6f9;border-color:#e58ca6}
+.m-item .m-hd{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:14px;color:var(--soft);margin-bottom:4px}
+.m-item .m-sb{font-size:18px;margin:0 0 4px}.m-item .m-bd{font-size:16px;white-space:pre-wrap;margin:0 0 8px}
+.m-new{display:inline-block;padding:1px 8px;border-radius:10px;background:var(--red);color:#fff;font-size:12px;margin-left:6px}
+.piano{display:grid;grid-template-columns:repeat(8,1fr);gap:6px;margin:0 0 14px}
+.piano button{height:88px;border-radius:12px;color:#fff;font-size:17px;box-shadow:0 5px 0 #0004;display:grid;place-items:end center;padding-bottom:10px;transition:transform .06s}
+.piano button:active,.piano button.dn{transform:translateY(4px);box-shadow:0 1px 0 #0004}
 .sw{width:42px;height:42px;border-radius:50%;box-shadow:inset 0 0 0 3px #0003}.sw.on{box-shadow:0 0 0 4px var(--ink)}
 .bk{font-size:20px;line-height:1.75;min-height:250px}.bk h3{font-size:25px;margin:0 0 8px;color:var(--red)}.bk .z{font-size:26px;text-align:center;background:#fffdf6;border-radius:14px;padding:12px;margin:8px 0;line-height:1.5}
 /* ---- はじまりの がめん ---- */

@@ -1,7 +1,7 @@
 // しかけ ぜんぶ
-import { THREE, scene, camera, U, LU, setLines, save, store, count, clamp, lerp, rnd, pick, shuffle, later, cancel, tween, ease, wait, V3, M, mat, glow, box, cyl, ball, plane, mesh, group, bake, keep, canvasTex, text, rr, lines, FONT, T as TX } from './core.js';
+import { THREE, scene, camera, U, LU, setLines, save, store, count, clamp, lerp, rnd, pick, shuffle, later, cancel, tween, ease, wait, V3, M, mat, rawMat, glow, box, cyl, ball, plane, mesh, group, bake, keep, canvasTex, text, rr, lines, FONT, T as TX } from './core.js';
 import * as RM from './room.js'; import * as O from './outside.js'; import * as I from './items.js'; import * as F from './furniture.js'; import * as JCT from './jct.js';
-import { P, H, G, items, reg, unreg, hold, place, toss, cancelHold, launch, bodies, camTo, camOver, goTo, slideTo, aim, spot, unstick, standY, EYE, visible } from './act.js';
+import { P, H, G, items, reg, unreg, hold, place, toss, cancelHold, launch, bodies, camTo, camOver, goTo, slideTo, aim, spot, unstick, standY, EYE, visible, ringM } from './act.js';
 import { sfx, jingle, say, chirp, setBgm, party, ambient, setSpace, voiceHook } from './audio.js';
 import { burst, glyphs, sparkle } from './fxs.js';
 import * as UI from './ui.js'; import * as DT from './data.js'; import { toast, big, api, $ } from './ui.js';
@@ -17,7 +17,7 @@ export function evOn(k, voice, pri = 1) { const nw = !save.ev[k]; save.ev[k] = (
 const seq = []; const COMBO = { planet: ['off', 'clock', 'win'], orch: ['fuku', 'den', 'hon', 'copy'], ame: ['kuku', 'ju', 'calc'], dance: ['mug', 'alarm', 'mido'] };
 function act(k) { seq.push(k); if (seq.length > 6) seq.shift(); for (const c in COMBO) { const l = COMBO[c]; if (seq.slice(-l.length).join() === l.join()) { seq.length = 0; later(.5, () => combos[c]()); return true; } } return false; }
 /* ================= あかり ================= */
-export const S = { lamp: 1, lampK: 1, wc: 0, wcK: 0, busy: 0, stream: 0, planet: 0, rainbow: 0, view: 0, dirty: 5, fitLight: 0, fitShow: 0, bathLight: 1, bathFan: 0, extLamp: 1, bathLevel: .47, bathType: 0, vanLight: 1, vanStream: 0, vanLevel: 0, vanBrushed: 0, vanDried: 0, washDoor: 0, washState: 0, washCourse: 0, washT: 0, washDur: 0, washDet: 0, papaAwake: 0, papaPoke: 0, papaCheer: 0, papaBounce: 0, papaScale: 1, papaScaleT: 1, floor: 274, stairFl: 274, stairStars: 0, jctCross: 0, jctCar: 0, _ms: 1, _ps: 1, _cs: 1 };
+export const S = { lamp: 1, lampK: 1, wc: 0, wcK: 0, busy: 0, stream: 0, planet: 0, rainbow: 0, view: 0, dirty: 5, fitLight: 0, fitShow: 0, bathLight: 1, bathFan: 0, extLamp: 1, bathLevel: .47, bathType: 0, vanLight: 1, vanStream: 0, vanLevel: 0, vanBrushed: 0, vanDried: 0, washDoor: 0, washState: 0, washCourse: 0, washT: 0, washDur: 0, washDet: 0, papaAwake: 0, papaPoke: 0, papaCheer: 0, papaBounce: 0, papaScale: 1, papaScaleT: 1, floor: 274, stairFl: 274, stairStars: 0, jctCross: 0, jctCar: 0, pcMailFx: 0, mailUnread: 0, inKotatsu: 0, _ms: 1, _ps: 1, _cs: 1 };
 const Lb = { hemi: .5, main: 15, a: 1.45, b: 1.5, back: 3.4 }; const L = RM.lights, cW = new THREE.Color(0xfff0d0), cO = new THREE.Color(0x2a231b), hsl = new THREE.Color();
 const winL = L.win;
 LU.uSd.value.set(-.1, -2.36, -.95).normalize();
@@ -489,10 +489,268 @@ async function extYahho() {
   };
   UI.winbar(bar(), onB);
 }
-/* ================= コピー機 ================= */
+/* ================= コピー機 ＆ ママへメール・紙ひこうき ================= */
 let pn = 0; function paperTex(src) { if (src === 'D') return TX.draw; const t = canvasTex(400, 300, (g) => { g.fillStyle = '#fff'; g.fillRect(0, 0, 400, 300); }); if (src[0] === '~') t.redraw((g) => { g.fillStyle = '#fffdf4'; g.fillRect(0, 0, 400, 300); const l = src.slice(1).split('\n'); l.forEach((s, i) => text(g, s, 200, 150 + (i - (l.length - 1) / 2) * 62, 46, '#33241a', { max: 370 })); }); else { const i = new Image(); i.onload = () => t.redraw((g) => g.drawImage(i, 0, 0, 400, 300)); i.src = src; } return t; }
-function mkPaper(rec) { const o = I.makePaper(paperTex(rec.i)); scene.add(o); const id = 'paper' + pn++; const it = reg(id, o, { name: 'いんさつした 紙', hold: true, wall: true, lay: true, temp: true, holdL: 'とる', tiltX: 0, lift: .02, use3L: 'すてる', use3() { H.held = null; const k = save.papers.indexOf(rec); if (k >= 0) save.papers.splice(k, 1); store(); sfx('paper'); const a = o.position.clone(); tween(.5, q => { o.scale.setScalar(1 - q * .95); o.position.y = a.y - q * .5; }).then(() => unreg(id)); }, box: [.2, .15, .02, 0, 0, 0] }); it.rec = rec; return it; }
-function printOut(src, free) { if (S.copy) return toast('📠', 'いま コピーちゅう…'); S.copy = 1; const c = I.copier; sfx('copy', { pos: wp(c), v: 1.2 }); let n = 0; const bk = () => { if (!S.copy) return; I.copyLamp.color.set(n++ % 2 ? 0xffc22e : 0x4a3a10); later(.15, bk); }; bk(); later(1.7, () => { const rec = { i: src, p: null, r: null }; const it = mkPaper(rec), o = it.o; it.on = false; const z = c.localToWorld(V3(0, .262, .16)), n0 = V3(0, 0, 1).applyQuaternion(c.quaternion); o.rotation.set(-1.45, 0, 0); tween(1.3, k => { o.position.copy(z).addScaledVector(n0, -.08 + k * .17); o.position.y = z.y + .004; S.dirty = 2; }, ease.lin).then(() => { it.on = true; S.copy = 0; I.copyLamp.color.set(0x3dff8a); sfx('beep', { pos: wp(c) }); toast('📄', '紙が 出てきたよ', '「とる」で もって、かべに はろう'); if (!free) { count('copy'); checkAch(); } while (items.size && [...items.values()].filter(q => q.rec).length > 24) { const f = [...items.values()].find(q => q.rec && q !== it); const k = save.papers.indexOf(f.rec); if (k >= 0) save.papers.splice(k, 1); unreg(f.id); } }); }); }
+// 共有の超軽量 3D 紙ひこうき（4ポリゴン・使い回しで古いiPad負荷ゼロ！）
+const pPlaneM = (() => {
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute([
+    0, 0, .14, -.11, .016, -.09, -.016, -.005, -.08,
+    0, 0, .14, .016, -.005, -.08, .11, .016, -.09,
+    0, 0, .14, -.016, -.005, -.08, 0, -.036, -.085,
+    0, 0, .14, 0, -.036, -.085, .016, -.005, -.08
+  ], 3));
+  g.computeVertexNormals();
+  const m = new THREE.Mesh(g, rawMat(0xfffdf5, { side: THREE.DoubleSide }));
+  m.visible = false; m.raycast = () => { }; m.userData.noline = m.userData.keep = true;
+  scene.add(m); return m;
+})();
+function flyPaperPlane(it) {
+  if (S.planeFly || S.busy) return;
+  if (!H.held || H.held.it !== it) return;
+  S.planeFly = 1;
+  H.held = null; ringM.visible = false;
+  const o = it.o; o.visible = false; it.on = false;
+  const start = camera.localToWorld(V3(0, -.08, -.34));
+  const dir = camera.getWorldDirection(V3(0, 0, 0));
+  const fwd = V3(dir.x, 0, dir.z); if (fwd.lengthSq() < .01) fwd.set(0, 0, -1); fwd.normalize();
+  const right = V3(-fwd.z, 0, fwd.x);
+  const bx = RM.zoneBox(RM.zoneAt(P.x, P.z));
+  const clampP = v => { v.x = clamp(v.x, bx[0] + .30, bx[1] - .30); v.z = clamp(v.z, bx[2] + .30, bx[3] - .30); v.y = clamp(v.y, .14, Math.min(bx[4] - .22, 2.2)); return v; };
+  const p0 = clampP(start.clone());
+  const p1 = clampP(p0.clone().addScaledVector(fwd, 1.55).addScaledVector(right, .45).add(V3(0, .38, 0)));
+  const p2 = clampP(p0.clone().addScaledVector(fwd, 2.25).addScaledVector(right, -.55).add(V3(0, .18, 0)));
+  const p3 = clampP(p0.clone().addScaledVector(fwd, 1.15).addScaledVector(right, -.18));
+  const landY = standY(p3.x, p3.z, 1.5) + (Math.hypot(p3.x - .42, p3.z - 3.55) < .98 ? .016 : 0);
+  p3.y = landY + .016;
+  const curve = new THREE.CatmullRomCurve3([p0, p1, p2, p3]);
+  const pt = V3(0, 0, 0), tg = V3(0, 0, 0);
+  pPlaneM.visible = true;
+  sfx('paperFly', { pos: p0, v: 1.05 });
+  toast('✈️', 'しゅーーっ！ 紙ひこうきが とんだよ！', '', { ms: 2000 });
+  secretOn('paperPlane');
+  let spT = 0;
+  tween(2.15, k => {
+    curve.getPointAt(k, pt);
+    curve.getTangentAt(k, tg).normalize();
+    pPlaneM.position.copy(pt);
+    pPlaneM.lookAt(pt.x + tg.x, pt.y + tg.y, pt.z + tg.z);
+    pPlaneM.rotateZ(Math.sin(k * Math.PI * 2) * .45);
+    if (k - spT > .14) { spT = k; glyphs(pt, 2, '✦', { sp: .16, vy: .15, s: .05, life: .65, hue: .14 }); }
+    S.dirty = 2;
+  }, ease.out).then(() => {
+    pPlaneM.visible = false;
+    o.position.set(p3.x, landY + .008, p3.z); o.rotation.set(-Math.PI / 2, 0, Math.atan2(tg.x, tg.z));
+    o.visible = true; it.on = true;
+    sfx('paper', { pos: p3, v: .7 });
+    if (it.rec) {
+      it.rec.p = o.position.toArray().map(v => +v.toFixed(3));
+      it.rec.r = [o.rotation.x, o.rotation.y, o.rotation.z].map(v => +v.toFixed(3));
+      if (!save.papers.includes(it.rec)) save.papers.push(it.rec);
+      store();
+    }
+    S.planeFly = 0;
+  });
+}
+function mkPaper(rec) { const o = I.makePaper(paperTex(rec.i)); scene.add(o); const id = 'paper' + pn++; const it = reg(id, o, { name: rec.name || 'いんさつした 紙', hold: true, wall: true, lay: true, temp: true, holdL: 'とる', heldL: '✈️ とばす', heldUse() { flyPaperPlane(it); }, tiltX: 0, lift: .02, use3L: 'すてる', use3() { H.held = null; ringM.visible = false; const k = save.papers.indexOf(rec); if (k >= 0) save.papers.splice(k, 1); store(); sfx('paper'); const a = o.position.clone(); tween(.5, q => { o.scale.setScalar(1 - q * .95); o.position.y = a.y - q * .5; }).then(() => unreg(id)); }, box: [.2, .15, .02, 0, 0, 0] }); it.rec = rec; return it; }
+const printQ = [];
+let trayStack = 0;
+function printOut(src, free, opts = {}) {
+  if (S.copy) {
+    if (opts.queue) { printQ.push([src, free, opts]); return; }
+    return toast('📠', 'いま コピーちゅう…');
+  }
+  S.copy = 1; const c = I.copier; sfx('copy', { pos: wp(c), v: 1.2 }); let n = 0; const bk = () => { if (!S.copy) return; I.copyLamp.color.set(n++ % 2 ? 0xffc22e : 0x4a3a10); later(.15, bk); }; bk();
+  later(1.7, () => {
+    const rec = { i: src, p: null, r: null, name: opts.name }; const it = mkPaper(rec), o = it.o; it.on = false;
+    const z = c.localToWorld(V3(0, .262, .16)), n0 = V3(0, 0, 1).applyQuaternion(c.quaternion);
+    const onTray = [...items.values()].filter(q => q.rec && q !== it && q.o.position.distanceTo(z) < .32).length;
+    trayStack = onTray ? (trayStack + 1) % 8 : 0;
+    const yOff = .004 + (onTray ? (trayStack + 1) * .0035 : 0);
+    const xOff = onTray ? rnd(-.014, .014) : 0;
+    o.rotation.set(-1.45, 0, onTray ? rnd(-.07, .07) : 0);
+    tween(1.3, k => { o.position.copy(z).addScaledVector(n0, -.08 + k * .17); o.position.x += xOff; o.position.y = z.y + yOff; S.dirty = 2; }, ease.lin).then(() => {
+      it.on = true; S.copy = 0; I.copyLamp.color.set(0x3dff8a); sfx('beep', { pos: wp(c) });
+      toast(opts.ic || '📄', opts.title || '紙が 出てきたよ', opts.sub || '「とる」で もって、かべに はったり 紙ひこうきで とばせるよ！', { gold: !!opts.gold });
+      if (!free) { count('copy'); checkAch(); }
+      while (items.size && [...items.values()].filter(q => q.rec).length > 24) { const f = [...items.values()].find(q => q.rec && q !== it); const k = save.papers.indexOf(f.rec); if (k >= 0) save.papers.splice(k, 1); unreg(f.id); }
+      if (printQ.length) { const nxt = printQ.shift(); later(.35, () => printOut(...nxt)); }
+    });
+  });
+}
+/* ---- ノートPC「ママへメール」カード描画・送信・おへんじ＆2078リモコン ---- */
+function renderMailCard(mail, isReply = false) {
+  const cv = document.createElement('canvas'); cv.width = 400; cv.height = 300;
+  const g = cv.getContext('2d');
+  const styles = {
+    pink: { bg: '#fff5f8', bd: '#e26a8f', hd: '#f9d4e0', ink: '#42202d', acc: '#d43a68', st: '🌸' },
+    sky: { bg: '#f2f9ff', bd: '#458ad6', hd: '#cfe6ff', ink: '#1d324d', acc: '#2266b8', st: '⭐' },
+    tea: { bg: '#fbf6e8', bd: '#c48628', hd: '#f3dfb4', ink: '#452b10', acc: '#b6301a', st: '🫖' },
+    cyber: { bg: '#0c1f44', bd: '#56c2ff', hd: '#16356b', ink: '#eaf6ff', acc: '#ffe066', st: '✨' },
+    reply: { bg: '#fff6f9', bd: '#e05882', hd: '#ffdce8', ink: '#3d1c29', acc: '#cf2a5c', st: '💐' }
+  };
+  const st = styles[isReply ? 'reply' : (mail.theme || 'pink')] || styles.pink;
+  g.fillStyle = st.bg; g.fillRect(0, 0, 400, 300);
+  g.strokeStyle = st.bd; g.lineWidth = 8; rr(g, 8, 8, 384, 284, 16); g.stroke();
+  g.fillStyle = st.hd; rr(g, 16, 16, 368, 54, 10); g.fill();
+  text(g, isReply ? '💐 ママからの おへんじ' : '✉️ ママへの メール', 28, 43, 22, st.acc, { a: 'left' });
+  // 274F 切手スタンプ
+  g.fillStyle = st.bg; rr(g, 326, 22, 50, 42, 6); g.fill();
+  g.strokeStyle = st.bd; g.lineWidth = 2.5; rr(g, 326, 22, 50, 42, 6); g.stroke();
+  text(g, st.st, 351, 37, 18, st.acc); text(g, '274F', 351, 55, 11, st.ink);
+  // 宛先・件名
+  text(g, isReply ? 'けんちゃんへ' : 'あてさき：ママ', 26, 92, 16, st.acc, { a: 'left' });
+  text(g, mail.date || '', 374, 92, 13, st.ink, { a: 'right' });
+  text(g, (isReply ? 'Re: ' : '') + (mail.sub || ''), 26, 118, 20, st.ink, { a: 'left', max: 348 });
+  g.fillStyle = st.bd + '55'; g.fillRect(24, 134, 352, 2);
+  // 日本語本文を枠内にきれいに折り返し描画
+  const body = (isReply ? mail.reply : mail.body) || '';
+  g.font = `800 18px ${FONT}`; g.fillStyle = st.ink; g.textAlign = 'left'; g.textBaseline = 'middle';
+  const linesOut = [];
+  for (const para of body.split('\n')) {
+    let cur = '';
+    for (const ch of [...para]) {
+      if (g.measureText(cur + ch).width > 346) { linesOut.push(cur); cur = ch; }
+      else cur += ch;
+    }
+    if (cur || !linesOut.length) linesOut.push(cur);
+  }
+  linesOut.slice(0, 4).forEach((ln, idx) => g.fillText(ln, 26, 158 + idx * 27, 348));
+  text(g, isReply ? 'ママより 💐' : 'けんちゃんより ❤️', 372, 272, 18, st.acc, { a: 'right' });
+  let u = cv.toDataURL('image/webp', .82);
+  if (!u.startsWith('data:image/webp')) u = cv.toDataURL('image/jpeg', .85);
+  return u;
+}
+function makeMomReply(sub, body) {
+  const s = `${sub} ${body}`;
+  if (/だいすき|すき|ありがとう|❤️|💕/.test(s)) return 'けんちゃん ありがとう💕 ママも けんちゃんの こと 世界で いちばん だいすきだよ！';
+  if (/おやつ|ケーキ|こうちゃ|紅茶|おなか|たべ|🍰|🫖/.test(s)) return 'きょうの おやつは イチゴケーキと あったか日東こうちゃに しようね🍰🫖 楽しみにしててね！';
+  if (/市川|JCT|くるま|バス|パトカー|しょうぼう|かいだん|階段|274|🚒|🪜/.test(s)) return '274かいから かいだんや 市川JCTを たんけんしたの！？ すごいね！ また いっぱい おはなし きかせてね🛣️✨';
+  if (/パパ/.test(s)) return 'パパ また こたつで のんびりしてない？😄 けんちゃん パパとも いっぱい あそんでね！';
+  if (/はみがき|おふろ|せんたく|おてつだい|ピカピカ|🪥/.test(s)) return 'えらいね〜！！ ぴかぴか けんちゃんに ママから はなまる 100てんだよ💮✨';
+  if (/さんすう|クイズ|144|円|π|けいさん/.test(s)) return 'さんすう がんばってるんだね！ けんちゃん はかせ みたいで かっこいいよ🎓💯';
+  return pick([
+    'すてきな メールを ありがとう💐 けんちゃんの おうち、とっても たのしそうだね！',
+    'メール とどいたよ〜💌 けんちゃん 元気に あそんでるかな？ また おくってね❤️',
+    '2078年の ノートPCから すごいね✨ ママ コピーしたお手紙 だいじに かざるね🌸'
+  ]);
+}
+function printMail(mail, isReply = false) {
+  const url = renderMailCard(mail, isReply);
+  printOut(url, false, {
+    queue: true, gold: true, ic: isReply ? '💐' : '🖨️',
+    name: isReply ? 'ママからの おへんじ' : 'ママへの メール',
+    title: isReply ? 'コピー機から ママのおへんじが 出てきたよ！' : 'コピー機から ママへのメールが 出てきたよ！',
+    sub: 'つくえの 右したから とって、かべに はったり 紙ひこうきで とばせるよ！'
+  });
+}
+function sendMomMail({ sub, body, theme }) {
+  const date = `${T.y}年${T.m}月${T.d}日`;
+  const rec = { id: Date.now(), sub, body, theme, date, reply: '', unread: false };
+  save.mails = [rec, ...(save.mails || [])].slice(0, 20);
+  count('mail'); store();
+  const p = wp(I.pc);
+  sfx('pcType', { pos: p, v: 1.0 });
+  later(.38, () => sfx('mailSend', { pos: p, v: 1.05 }));
+  sparkle(p.clone().add(V3(0, .18, 0)), 22);
+  glyphs(p.clone().add(V3(0, .20, 0)), 8, '✉♥★', { sp: .45, vy: .95, s: .07, life: 1.3 });
+  S.pcMailFx = 3.2; pcN = -1;
+  toast('📤', 'ママへ メールを おくったよ！', 'コピー機から プリントアウト されるよ！', { gold: 1 });
+  // すぐにコピー機からメールが印刷されて出てくる！
+  later(.55, () => printMail(rec, false));
+  // 4.5秒後にママから温かいおへんじが届く！
+  later(4.8, () => {
+    rec.reply = makeMomReply(sub, body);
+    rec.unread = true;
+    S.mailUnread = (save.mails || []).filter(m => m.reply && m.unread).length;
+    store(); pcN = -1;
+    const pcP = wp(I.pc);
+    sfx('mailRecv', { pos: pcP, v: 1.1 });
+    sparkle(pcP.clone().add(V3(0, .22, 0)), 26);
+    glyphs(pcP.clone().add(V3(0, .22, 0)), 10, '♥★✦', { sp: .4, vy: .85, s: .08, life: 1.4, hue: .95 });
+    toast('💌', 'ママから おへんじが とどいたよ！', 'ノートPCで よんで、コピー機で いんさつ できるよ！', { gold: 1, ms: 4600 });
+    say('find1', 1);
+  });
+  secretOn('mamaMail');
+  if (!save.got.mamaCharm) later(2.4, () => got('mamaCharm', 'ママへ メールを おくったよ'));
+  checkAch();
+}
+function pcRemote(cmd) {
+  sfx('beep', { pos: wp(I.pc) });
+  if (cmd === 'party') {
+    S.rainbow = 12; party(12); O.setTower('rainbow'); O.fireworks(12); UI.confetti(120); jingle('fan'); say('dance', 1);
+    toast('🎉', '2078 パーティーモード スタート！', 'おへやも スカイツリーも にじいろに 光るよ！', { gold: 1 });
+    later(13, () => O.setTower(save.set.tower));
+  } else if (cmd === 'robo') {
+    rb.x = clamp(P.x, RM.R.x0 + .35, RM.R.x1 - .35); rb.z = clamp(P.z, RM.C.z1 + .35, RM.R.z1 - .6); rb.go = 1;
+    S.rob = 2.6;
+    const rp = wp(F.robo);
+    sfx('robo', { pos: rp, v: 1.1 }); sparkle(rp.clone().add(V3(0, .15, 0)), 22);
+    const n = 2 + Math.random() * 98 | 0;
+    toast('🤖', `そうじロボ「了解ロボ！ ${n}＝${isP(BigInt(n)) ? 'そすう' : factorS(n)} ロボ！」`, 'くるくるダンスしながら かけつけるよ！');
+    if (Math.random() < .35) later(1.0, () => gem(scene, rp.clone().add(V3(0, .12, 0))));
+  } else if (cmd === 'cat') {
+    EV.cat[1]();
+    toast('🐈‍⬛', 'まどの ねこを おやつで よんだよ！', 'まどの そとを 見てみてね！');
+  } else if (cmd === 'ufo') {
+    EV.ufo[1]();
+    toast('🛸', 'UFOを そらに よんだよ！', 'まどの そとを とんでるよ！');
+  } else if (cmd === 'fw') {
+    O.fireworks(12); count('fw'); say('hanabi', 1);
+    toast('🎆', 'ドーン！ スカイツリーの そらに 花火！', 'まどの そとを 見てみてね！', { gold: 1 });
+  } else if (cmd === 'planet') {
+    combos.planet();
+  }
+}
+function openPcPanel() {
+  sfx('pcType', { pos: wp(I.pc), v: .7 });
+  const startTab = S.mailUnread > 0 ? 1 : 0;
+  UI.pcPanel({
+    onSend: sendMomMail,
+    onPrint: printMail,
+    onReadInbox() {
+      let ch = 0;
+      for (const m of (save.mails || [])) if (m.unread) { m.unread = false; ch = 1; }
+      if (ch) { S.mailUnread = 0; store(); pcN = -1; }
+    },
+    onRemote: pcRemote,
+    onWeather(w) { O.setWeather(w); if (w === 'thunder') later(1.2, O.lightning); },
+    onTime(m) { T.min = m; api.timeSet(); }
+  }, startTab);
+}
+async function kotatsuEnter() {
+  if (S.inKotatsu || S.busy || S.view || S.sit || S.inTub) return;
+  S.inKotatsu = 1;
+  sfx('rustle', { pos: wp(F.kotatsu) });
+  secretOn('kotatsu'); checkAch();
+  const bk = await camTo(1.06, .74, 3.55, Math.PI / 2, -.20, .95, 64);
+  S.look = { y: 0, p: 0 };
+  toast('🍊', 'ぽかぽか〜！ こたつに はいったよ', 'みかんや 日東こうちゃで ぬくぬく しよう！', { ms: 2600 });
+  const bar = () => '<div><button class="btn" data-m>🍊 みかんを たべる</button><button class="btn" data-t>🫖 日東こうちゃ</button><button class="btn b" data-n>😌 ぬくぬくする</button><button class="btn p" data-o>でる</button></div>';
+  UI.winbar(bar(), async b => {
+    const d = b.dataset;
+    if (d.m !== undefined) {
+      sfx('pop'); sfx('sip', { rate: 1.3, v: .6 }); count('mikan');
+      glyphs(V3(.42, .52, 3.55), 8, '🍊♥♪', { sp: .35, vy: .7, s: .06, life: 1.1 });
+      toast('🍊', 'もぐもぐ… こたつの みかん さいこう！', '', { ms: 1800 });
+      say('oishii', 0);
+    } else if (d.t !== undefined) {
+      sfx('sip'); glyphs(V3(.42, .55, 3.55), 8, '♨♥♪', { sp: .3, vy: .7, s: .06, life: 1.1 });
+      toast('🫖', 'ずずっ… あったか 日東こうちゃ ほっとする〜！', '', { ms: 1800 });
+    } else if (d.n !== undefined) {
+      sfx('rustle', { v: .6 });
+      sparkle(V3(.42, .55, 3.55), 16);
+      toast('😌', pick([
+        'こたつって 出られなく なるよね〜…',
+        papaUpHere() ? 'パパ「けんちゃん、こたつ あったかいなあ〜」' : '274かいの おへやは ぽかぽか てんごく！',
+        'ずんだもん「ぬくぬく さいこう なのだ〜！」'
+      ]), '', { ms: 2200 });
+    } else if (d.o !== undefined) {
+      UI.winOff(); S.look = null; P.fovT = 60; sfx('rustle', { v: .7 });
+      await bk(); S.inKotatsu = 0; unstick();
+    }
+  });
+}
 /* ================= ブロック ================= */
 const bGeo = box(.1, .1, .1, M.white, 0, 0, 0, { r: .006 }).geometry, bT = canvasTex(64, 64, g => { for (let i = 0; i < 64; i++) { const v = 205 + (i * 73 % 50); g.fillStyle = `rgb(${v},${v},${v})`; g.fillRect((i % 8) * 8, (i >> 3) * 8, 8, 8); } }); bT.magFilter = THREE.NearestFilter; const bM = F.BLOCKC.map(c => mat(c, { map: bT, roughness: .75 })); let bn = 0, bcol = 0; { const p = bGeo.attributes.position, n = bGeo.attributes.normal, u = bGeo.attributes.uv; for (let i = 0; i < p.count; i++) { const a = [Math.abs(n.getX(i)), Math.abs(n.getY(i)), Math.abs(n.getZ(i))], m = a.indexOf(Math.max(...a)); u.setXY(i, (m === 0 ? p.getZ(i) : p.getX(i)) * 10 + .5, (m === 1 ? p.getZ(i) : p.getY(i)) * 10 + .5); } }
 function mkBlock(c, p) { const o = group(mesh(bGeo, bM[c])); if (p) o.position.set(...p); scene.add(o); const id = 'b' + bn++; const it = reg(id, o, { name: 'ブロック', hold: true, block: true, pad: 0, use3L: 'しまう', use3() { H.held = null; unreg(id); saveBlocks(); sfx('put'); } }); it.c = c; return it; }
@@ -1370,7 +1628,7 @@ async function sleepUse() { const b = F.bed, w = b.localToWorld(V3(0, 0, .72)); 
   S.bunk = (x, y) => { const a = aim(x, y); if (!a || a.d > 2.2) return; if (a.it.id === 'num2') pick2(); else if (/^(gem|mido)/.test(a.it.id)) a.it.use(); };      // ベッドの上にいる間は 上の段の物を タップでひろえる
   UI.winbar(`<div>${n2 ? '<button class="btn p" data-n>2を ひろう</button>' : ''}<button class="btn${n2 ? '' : ' p'}" data-s>あさまで ねる</button><button class="btn" data-o>おりる</button></div>`, async e => { if (e.dataset.n !== undefined) return pick2(); S.bunk = null; UI.winOff(); if (e.dataset.s !== undefined) { S.lamp0 = S.lamp; if (S.lamp) pull(0, 1); await wait(.7); const o = document.createElement('div'); o.style.cssText = 'position:absolute;inset:0;background:#050309;opacity:0;transition:opacity .8s'; $('#fx').append(o); o.offsetWidth; o.style.opacity = 1; for (let i = 0; i < 3; i++) chirp([7, 4, 0][i], .4, i * .5); await wait(1.4); const m = T.min; T.min = 420; if (m >= 420) { if (++T.d > dim(T.y, T.m)) { T.d = 1; if (++T.m > 12) { T.m = 1; T.y++; } } } fired = {}; api.timeSet(); await wait(.8); o.style.opacity = 0; if (!S.lamp) pull(1, 1); later(1, () => o.remove()); jingle('good'); toast('🌅', 'おはよう！', `${T.m}月${T.d}日の あさだよ`); secretOn('sleep'); await wait(1); } await bk(); unstick(); }); }
 /* ================= きまぐれな できごと ================= */
-let evT = 70, evL = []; const night = () => O.sun.alt < -5, free = () => !S.busy && !UI.isOpen() && !S.view && !S.sit && !S.inTub && !P.lock; export const EV = {
+let evT = 70, evL = []; const night = () => O.sun.alt < -5, free = () => !S.busy && !UI.isOpen() && !S.view && !S.sit && !S.inTub && !S.inKotatsu && !P.lock; export const EV = {
   star: [() => night() && O.weather === 'clear', () => { evOn('star', 'star', 1); O.shootingStar(); later(1.5, O.shootingStar); chirp(24, .3); chirp(28, .3, .1); chirp(31, .3, .2); later(3, () => gem(scene, V3(-.62, RM.C.top + .05, RM.C.z0 + .4))); }], ufo: [() => night(), () => { evOn('ufo', 'ufo', 1); O.pass('ufo', 11, 12, -90); sfx('slideUp', { v: .6 }); }], airship: [() => O.sun.day > .6, () => { evOn('airship'); O.pass('airship', 26, 20, -150); }], cat: [() => true, () => { const c = O.getFly('cat'); evOn('cat', 'cat', 1); c.visible = true; sfx('meow', { pos: V3(-.6, 1.1, -.2) }); tween(9, k => { const x = k < .3 ? lerp(-1.15, -.62, k / .3) : k > .75 ? lerp(-.62, -.1, (k - .75) / .25) : -.62; c.position.set(x, 1.065 + Math.abs(Math.sin(k * 60)) * (k < .3 || k > .75 ? .012 : 0), -.19); c.rotation.y = k > .3 && k < .75 ? -1.1 : 0; }, ease.lin).then(() => c.visible = false); later(4.2, () => sfx('meow', { pos: V3(-.6, 1.1, -.2), rate: 1.15 })); }],
   butterfly: [() => true, butterfly], drone: [() => !items.has('gift'), droneIn], print: [() => !S.copy, () => { evOn('print'); printOut('~' + pick(DT.RIDDLE), true); }], teiden: [() => S.lamp && night(), () => { S.flick = 1.2; sfx('fizz'); later(1.2, () => { pull(0, 1); S.tei = 1; evOn('teiden', 'teiden', 1); }); }]
 };
@@ -1395,15 +1653,17 @@ function register1F() {
   R0('jctScope', JCT.jct.scope, { name: '展望そうがんきょう', useL: 'のぞいてみる', box: [.55, 1.45, .55, 0, .75, 0], use: () => jctView(true) });
 }
 export function setup() {
-  // 旧バージョン（もようがえ）で保存された家具位置が残っていれば掃除して新レイアウトを確実に反映
+  // 旧バージョン（もようがえ）で保存された家具位置や旧向きPC位置が残っていれば掃除して新レイアウトを確実に反映
   for (const k of Object.keys(save.place)) if (k.startsWith('f_')) delete save.place[k];
+  if (save.place.pc && save.place.pc.r && Math.abs(save.place.pc.r[1]) < 1.2) delete save.place.pc;
+  S.mailUnread = (save.mails || []).filter(m => m.reply && m.unread).length;
   for (const n in NP) if (!save.got['n' + n]) { const [par, x, y, z, r] = NP[n], o = I.digit(+n, .075); o.position.set(x, y, z); o.rotation.y = r; (par || scene).add(o); reg('num' + n, o, { name: '？？？', useL: 'ひろう', pad: .035, on: () => +n === 3 ? I.drawers.fuku.userData.open : +n === 8 ? I.drawers.hon.userData.open : true, use() { const p = wp(o); unreg('num' + n); sparkle(p, 24); got('n' + n, DT.NUMS[n]); S.dirty = 5; } }); }
   const R0 = (id, o, d) => reg(id, o, d);
   R0('sw', I.sw, { name: '電気の レバー', get useL() { return S.lamp ? 'OFFに する' : 'ONに する'; }, box: [.45, .34, .09, 0, 0, .035], use() { const v = S.lamp ? 0 : 1; pull(v); act(v ? 'on' : 'off'); } });
   R0('clock', I.clock, { name: 'デジタル時計', useL: '時間を かえる', hl: I.clock, box: [.58, .35, .08, 0, 0, 0], use() { act('clock') || later(.05, () => UI.clockPanel(T)); } }); R0('alarm', I.alarm, { name: '目ざまし時計', get useL() { return S.ring ? 'とめる！' : 'セットする'; }, hold: true, holdL: 'もつ', use() { if (S.ring) { stopBell(); sfx('putm'); count('stopb'); act('alarm'); return; } act('alarm') || UI.alarmPanel(T); } });
   R0('kuku', I.kuku, { name: '九九ひょう', useL: '大きく 見る', hold: true, wall: true, wallfix: true, use() { act('kuku'); UI.table(1, 9, '九九ひょう'); } }); R0('ju', I.juhachi, { name: '十のだんから 十八のだん', useL: '大きく 見る', hold: true, wall: true, wallfix: true, use() { act('ju'); UI.table(10, 18, '十のだんから 十八のだん'); } });
   const calcU = (n) => () => { if (act('calc')) return; UI.calcPad(n, (q, s) => { const L0 = n ? null : I.calc.userData.lcd; L0 && L0.redraw((g, W, HH) => { g.fillStyle = '#aebf9c'; g.fillRect(0, 0, W, HH); text(g, s, W - 12, HH / 2 + 4, 56, '#1c241a', { a: 'right', max: W - 20 }); }); if (q.d === 1n) { const v = q.n; if (v.toString().replace('-', '').length >= 20) count('bigNum'); if (v > 1n && v < 10n ** 24n && isP(v)) { count('prime'); } if (v === 2078n && secretOn('n2078')) { O.setTower('rainbow'); O.fireworks(10); UI.confetti(80); later(30, () => O.setTower(save.set.tower)); } if (v === 144n && secretOn('n144')) { UI.confetti(80); later(1.5, () => got('coin')); } if (n === 4) glyphs(camera.localToWorld(V3(0, .1, -.8)), 16, '★✦', { sp: .6, vy: 1, s: .1, hue: .13 }); } checkAch(); }); };
-  R0('calc', I.calc, { name: '電卓', useL: 'けいさん', hold: true, use: calcU(0) }); R0('pc', I.pc, { name: 'けんとの ノートPC', useL: 'ずかんを 見る', hold: true, box: [.36, .25, .10, 0, .125, -.09], use() { sfx('beep'); UI.book(); } }); R0('tnt', I.tnt, { name: 'TNT', useL: 'スイッチ！', get hold() { return !S.fuse || true; }, use: ignite, heldUse: ignite, heldL: 'スイッチ！' });
+  R0('calc', I.calc, { name: '電卓', useL: 'けいさん', hold: true, use: calcU(0) }); R0('pc', I.pc, { name: 'けんとの ノートPC', get useL() { return S.mailUnread ? '💌 おへんじ' : 'メール・PC'; }, hold: true, box: [.38, .26, .26, 0, .12, 0], use: openPcPanel }); R0('tnt', I.tnt, { name: 'TNT', useL: 'スイッチ！', get hold() { return !S.fuse || true; }, use: ignite, heldUse: ignite, heldL: 'スイッチ！' });
   R0('mug', I.mug, { name: 'マグカップ', useL: 'なかみ', hold: true, use: drinkUI, heldUse: sip, get heldL() { return cup ? 'のむ' : 'なかみ'; }, putS: 'putm', face: -.5 }); R0('mido', I.mido, { name: 'クリーパー', get useL() { return mi.st === 'hide' ? 'みつけた！' : 'つんつん'; }, hold: true, use: midoTap, heldUse: midoTap, heldL: 'つんつん' }); setDrink(save.drink, true);
   for (const [id, n] of [['fuku', '「ようふく」の ひきだし'], ['den', '「でんたく」の ひきだし'], ['hon', '「本」の ひきだし']]) { const d = I.drawers[id], u = d.userData; R0(id, d, { name: n, get useL() { return u.open ? 'しめる' : 'あける'; }, box: [u.w, u.h, .06, 0, 0, u.d / 2 + .02], use: () => drawerUse(id) }); }
   { const f = I.drawers.fuku, h = group(); f.add(h); R0('wear', h, { name: 'ふくと ぼうし', useL: 'きがえる', soft: true, hl: f, on: () => f.userData.open, box: [.44, .10, .26, -.10, -.10, .01], use: () => wearUI(0) }); const d = I.drawers.den; [1, 2, 3, 4].forEach((n, i) => { const h = group(); h.position.set(-.18 + i * .12, d.userData.floor + .02, i % 2 ? .04 : -.04); d.add(h); R0('calc' + n, h, { name: ['ドレミ電卓', 'ロボ電卓', 'スケルトン電卓', '金の 電卓'][i], useL: 'つかう', on: () => d.userData.open, box: [.095, .05, .14, 0, .01, 0], use: calcU(n) }); }); const bk = I.drawers.hon.userData.books; [['さんすうの本', () => UI.mathBook(Math.random() * DT.MATH.length | 0)], ['クイズの本', UI.quizMenu], ['ひみつの本', UI.secretBook]].forEach(([n, f], i) => R0('book' + i, bk[i], { name: n, useL: 'よむ', on: () => I.drawers.hon.userData.open, use() { sfx('page'); f(); } })); }
@@ -1458,6 +1718,7 @@ export function setup() {
   R0('frame', F.frame, { name: 'けんちゃんの 絵', get useL() { return S.dood && S.glass ? 'もとに もどる' : '見る'; }, use() { if (S.dood && S.glass) api.doodle(); else UI.picture(!!save.got.glasses); } }); R0('cal', F.cal, { name: 'カレンダー', useL: '日づけ', hold: true, wall: true, wallfix: true, use() { UI.clockPanel(T); } }); R0('papa', F.papa, { name: 'パパ（ねてる）', useL: 'つんつん', use2L: 'くすぐる', use2: papaTickle, can2: () => true, soft: true, on: papaHere, use: papaUse }); R0('papaUp', F.papaUp, { name: 'パパ', useL: 'あそぶ', use2L: 'たかいたかい', use2: papaHigh, can2: () => true, on: papaUpHere, box: [.48, .94, .48, 0, .47, 0], use: papaUpUse }); R0('bunk', (() => { const g = group(); F.bed.add(g); return g; })(), { name: 'けんちゃんの ベッド', useL: 'のぼって ねる', soft: true, hl: null, box: [.88, .16, 1.84, 0, 1.24, 0], use: sleepUse }); R0('robo', F.robo, { name: 'そうじロボ 2078ごう', useL: 'はなす', use() { sfx('robo', { pos: wp(F.robo) }); const n = 2 + Math.random() * 98 | 0; toast('🤖', `${n} は ${isP(BigInt(n)) ? 'そすう' : factorS(n)} ロボ！`); S.rob = 1.5; } });
   F.mikans.push(...MIKAN_P.map(([x, y, z], i) => { const m = F.makeMikan(); m.position.set(x, y, z); F.kotatsu.add(m); const id = 'mikan' + i, eat = () => { sfx('pop'); sfx('sip', { rate: 1.3, v: .6 }); if (H.held && H.held.it.id === id) H.held = null; m.visible = false; toast('🍊', 'もぐもぐ… あまい！', '', { ms: 1600 }); count('mikan'); later(45, () => { F.kotatsu.add(m); m.position.set(x, y, z); m.rotation.set(0, 0, 0); m.visible = true; }); }; R0(id, m, { name: 'みかん', useL: 'たべる', hold: true, temp: true, use: eat, heldUse: eat, heldL: 'たべる' }); return m; }));
   // 家具（固定配置：もようがえは一旦なし。たからものだなは上段のクリーパーを邪魔しない高さに限定）
+  R0('f_kotatsu', F.kotatsu, { name: 'こたつ', useL: 'ぬくぬく はいる', soft: true, box: [.82, .42, .82, 0, .21, 0], use: kotatsuEnter });
   R0('f_blockBox', F.blockBox, { name: 'ブロックばこ', useL: 'ブロックを とる', use: blockUI });
   R0('f_plant', F.plant, { name: 'うえき', useL: 'さわる', use() { squash(F.plant, .08); sfx('paper', { pos: wp(F.plant) }); if (Math.random() < .12) gem(scene, wp(F.plant).add(V3(-.25, .05, 0))); } });
   R0('f_shelf', F.shelf, { name: 'たからものだな', useL: 'ずかん', box: [1.1, 1.49, .27, 0, .745, 0], use: () => UI.book() });
@@ -1480,8 +1741,43 @@ function openSafe(q) { const d = I.safe.userData.door; I.safeTex.redraw((g, W, H
 api.safeOpen = () => { openSafe(); secretOn('safe'); say('safe', 2); later(2, () => { got('letter'); later(1.6, () => { got('glasses'); }); later(3.4, UI.letter); }); };
 api.quizEnd = (pf, best, r) => { if (pf) { UI.confetti(150); jingle('fan'); say('perfect', 2); O.fireworks(9); if (best) later(3.2, () => say('record', 2)); if (Math.random() < .35) later(4, gotRare); } else { jingle('get'); if (r >= .7) say('good', 1); } later(2.5, checkAch); };
 api.homeAll = () => { for (const it of items.values()) { if (it.block || it.rec || it.temp) continue; if (it.hold && it.home) { if (it.o.parent !== scene && !it.furn) continue; it.o.position.copy(it.home.p); it.o.rotation.copy(it.home.r); if (it.furn) F.syncSolid(it.furn); } } save.place = {}; store(); for (const f of Object.values(F.furn)) F.syncSolid(f); unstick(); S.dirty = 5; jingle('magic'); toast('🏠', 'もとの 絵の とおりに なったよ'); };
-/* パソコンの画面：けんと */
-let pcN = -1; function drawPc(t) { const k = Math.floor(t / 3); if (k === pcN) return; pcN = k; I.pcTex.redraw((g, W, HH) => { const l = g.createLinearGradient(0, 0, 0, HH); l.addColorStop(0, '#0b2a5e'); l.addColorStop(1, '#061333'); g.fillStyle = l; g.fillRect(0, 0, W, HH); g.strokeStyle = 'rgba(110,190,255,.16)'; g.lineWidth = 2; for (let x = 0; x < W; x += 48) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, HH); g.stroke(); } for (let y = 0; y < HH; y += 48) { g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); } g.shadowColor = '#4fb4ff'; g.shadowBlur = 22; text(g, 'けんと', 205, 118, 120, '#dff3ff'); g.shadowBlur = 0; const tt = UI.total().reduce((a, x) => [a[0] + x[0], a[1] + x[1]], [0, 0]); text(g, 'ずかん', 36, 250, 38, '#8fd0ff', { a: 'left' }); g.fillStyle = '#123a75'; rr(g, 36, 286, 340, 34, 10); g.fill(); g.fillStyle = '#5fc4ff'; rr(g, 36, 286, Math.max(20, 340 * tt[0] / tt[1]), 34, 10); g.fill(); text(g, `${tt[0]} / ${tt[1]}`, 36, 364, 46, '#fff', { a: 'left' }); text(g, `クリーパー ${save.midN}かい`, 36, 432, 36, '#a5f0b0', { a: 'left' }); g.strokeStyle = '#59c0ff'; g.lineWidth = 6; g.beginPath(); g.arc(566, 232, 142, 0, 7); g.stroke(); g.lineWidth = 2; for (let i = 1; i < 4; i++) { g.beginPath(); g.ellipse(566, 232, 142 * Math.abs(Math.sin(i * .8 + t * .3)), 142, 0, 0, 7); g.stroke(); g.beginPath(); g.ellipse(566, 232, 142, 142 * i / 4, 0, 0, 7); g.stroke(); } const s = '3.14159265358979323846'; text(g, s.slice(0, 2 + k % 20), 566, 440, 36, '#8fd0ff', { max: 330 }); }); }
+/* パソコンの画面：けんと（メール送信中・ママのおへんじ着信通知もリアルタイム表示！） */
+let pcN = -1; function drawPc(t) {
+  const fx = S.pcMailFx > 0 ? 1 : 0, ur = S.mailUnread > 0 ? 1 : 0;
+  const k = `${Math.floor(t / 3)}|${fx}|${ur}|${(save.mails || []).length}`;
+  if (k === pcN) return; pcN = k;
+  I.pcTex.redraw((g, W, HH) => {
+    const l = g.createLinearGradient(0, 0, 0, HH); l.addColorStop(0, '#0b2a5e'); l.addColorStop(1, '#061333'); g.fillStyle = l; g.fillRect(0, 0, W, HH);
+    g.strokeStyle = 'rgba(110,190,255,.16)'; g.lineWidth = 2;
+    for (let x = 0; x < W; x += 48) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, HH); g.stroke(); }
+    for (let y = 0; y < HH; y += 48) { g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); }
+    if (fx) {
+      g.fillStyle = '#143c7a'; rr(g, 38, 84, W - 76, HH - 168, 28); g.fill();
+      g.strokeStyle = '#6fe2ff'; g.lineWidth = 8; rr(g, 38, 84, W - 76, HH - 168, 28); g.stroke();
+      text(g, '📤 ママへ そうしんちゅう…', W / 2, 185, 52, '#ffe87a', { max: W - 120 });
+      text(g, '🖨️ コピー機から プリントされるよ！', W / 2, 275, 36, '#ffffff', { max: W - 120 });
+      text(g, 'mama@house2078.jp', W / 2, 345, 32, '#8fd8ff');
+      return;
+    }
+    g.shadowColor = '#4fb4ff'; g.shadowBlur = 22; text(g, 'けんと', 205, 102, 110, '#dff3ff'); g.shadowBlur = 0;
+    if (ur) {
+      g.fillStyle = '#d93868'; rr(g, 32, 174, 360, 62, 14); g.fill();
+      text(g, '💌 ママから おへんじ！', 212, 206, 30, '#fff', { max: 340 });
+    } else {
+      g.fillStyle = '#1a4a8a'; rr(g, 32, 174, 360, 56, 14); g.fill();
+      text(g, `✉️ ママへメール ${(save.mails || []).length}つう`, 212, 202, 28, '#ffe685', { max: 340 });
+    }
+    const tt = UI.total().reduce((a, x) => [a[0] + x[0], a[1] + x[1]], [0, 0]);
+    text(g, 'ずかん', 36, 268, 34, '#8fd0ff', { a: 'left' });
+    g.fillStyle = '#123a75'; rr(g, 36, 298, 340, 30, 10); g.fill();
+    g.fillStyle = '#5fc4ff'; rr(g, 36, 298, Math.max(20, 340 * tt[0] / tt[1]), 30, 10); g.fill();
+    text(g, `${tt[0]} / ${tt[1]}`, 36, 368, 42, '#fff', { a: 'left' });
+    text(g, `クリーパー ${save.midN}かい`, 36, 434, 34, '#a5f0b0', { a: 'left' });
+    g.strokeStyle = '#59c0ff'; g.lineWidth = 6; g.beginPath(); g.arc(566, 232, 142, 0, 7); g.stroke(); g.lineWidth = 2;
+    for (let i = 1; i < 4; i++) { g.beginPath(); g.ellipse(566, 232, 142 * Math.abs(Math.sin(i * .8 + t * .3)), 142, 0, 0, 7); g.stroke(); g.beginPath(); g.ellipse(566, 232, 142, 142 * i / 4, 0, 0, 7); g.stroke(); }
+    const s = '3.14159265358979323846'; text(g, s.slice(0, 2 + Math.floor(t / 3) % 20), 566, 440, 36, '#8fd0ff', { max: 330 });
+  });
+}
 /* 置いたとき＆床材ごとのリアル足音 */
 H.placed = (it, s) => { S.dirty = 5; if (!s) return; if (it.block) { const x = s.toss ? it.o.position : null; if (x && !s.toss) return; count('block'); sfx('put', { rate: 1.5 }); saveBlocks(); checkAch(); if (!s.toss && !H.held) newBlock(); return; } if (it.rec) { it.rec.p = it.o.position.toArray().map(v => +v.toFixed(3)); it.rec.r = [it.o.rotation.x, it.o.rotation.y, it.o.rotation.z].map(v => +v.toFixed(3)); if (!save.papers.includes(it.rec)) save.papers.push(it.rec); store(); } if (it.furn) { F.syncSolid(it.furn); count('furn'); unstick(); sfx('drawerC', { v: .8 }); checkAch(); } if (it.id === 'mido') { mi.st = 'home'; mi.t = rnd(30, 60); squash(I.mido); sfx('squeak'); } }; H.picked = it => { if (it.block) saveBlocks(); if (it.id === 'mido' && mi.st === 'hide') midoFound(); S.dirty = 5; };
 H.moved = it => { if (it.block) saveBlocks(); else if (it.rec) { it.rec.p = it.o.position.toArray().map(v => +v.toFixed(3)); it.rec.r = [it.o.rotation.x, it.o.rotation.y, it.o.rotation.z].map(v => +v.toFixed(3)); store(); } }; H.guard = it => !S.busy || (S.fuse > 0 && it.id === 'tnt') || it.furn;
@@ -1528,6 +1824,7 @@ export function tick(dt, t) {
     }
     return;
   }
+  if (S.pcMailFx > 0) { S.pcMailFx = Math.max(0, S.pcMailFx - dt); if (S.pcMailFx <= 0) pcN = -1; }
   tickMido(dt); tickEv(dt); if (zn === 'room') drawPc(t);
   // 空間切替の検知（音響空間＋初回入室ボイス＆称号）
   if (zn !== lastZone) {
@@ -1722,4 +2019,4 @@ export function tick(dt, t) {
     setBgm(al > 4 ? 'day' : 'night');
   }
 }
-export { mi, blocks, printOut, combos, blockUI, wearUI, papaUse, papaTickle, papaWake, papaUpUse, papaDrink, papaMikan, papaHigh, papaJanken, papaJankenPlay, papaQuiz, papaTalk, hookUse, droneIn, butterfly, sit, drawerUse, fitShow, bathEnter, extYahho, vanSinkUse, vanFaceWash, vanSoapUse, vanBrushUse, vanDryerUse, vanMirUse, washDoorUse, washDetUse, washStart, washStop, washPanelUse, setFloor, elevPanel, stairMenu, stairFastDown, jctView };
+export { mi, blocks, printOut, combos, blockUI, wearUI, papaUse, papaTickle, papaWake, papaUpUse, papaDrink, papaMikan, papaHigh, papaJanken, papaJankenPlay, papaQuiz, papaTalk, hookUse, droneIn, butterfly, sit, drawerUse, fitShow, bathEnter, extYahho, vanSinkUse, vanFaceWash, vanSoapUse, vanBrushUse, vanDryerUse, vanMirUse, washDoorUse, washDetUse, washStart, washStop, washPanelUse, setFloor, elevPanel, stairMenu, stairFastDown, jctView, openPcPanel, sendMomMail, kotatsuEnter };

@@ -33,7 +33,7 @@ export function runJobs(dt) {
 
 /* ---------- 保存 ---------- */
 const KEY = 'ken-house2078-v1';
-const DEF = { got: {}, ach: {}, mid: {}, midN: 0, boom: {}, secret: {}, ev: {}, quiz: {}, place: {}, blocks: [], papers: [], cnt: {}, own: {}, wear: { hat: 'none', top: 'red' }, drink: 0, alarm: { h: 7, m: 0, on: false }, set: { bgm: .5, sfx: .9, voice: 1, amb: .6, q: 'auto', look: 1, tower: 'auto' }, visits: 0 };
+const DEF = { got: {}, ach: {}, mid: {}, midN: 0, boom: {}, secret: {}, ev: {}, quiz: {}, place: {}, blocks: [], papers: [], mails: [], cnt: {}, own: {}, wear: { hat: 'none', top: 'red' }, drink: 0, alarm: { h: 7, m: 0, on: false }, set: { bgm: .5, sfx: .9, voice: 1, amb: .6, q: 'auto', look: 1, tower: 'auto' }, visits: 0 };
 let raw = {}; try { raw = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { }
 export const save = { ...JSON.parse(JSON.stringify(DEF)), ...raw, set: { ...DEF.set, ...raw.set }, wear: { ...DEF.wear, ...raw.wear }, alarm: { ...DEF.alarm, ...raw.alarm } };
 let dirty = 0;

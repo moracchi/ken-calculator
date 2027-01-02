@@ -19,7 +19,7 @@ Mo.addEventListener('pointerdown', e => { if (e.target === Mo) { e.preventDefaul
 /* 開いた しゅんかんの タップが、下のボタンまで押してしまうのを防ぐ */
 for (const q of ['#modal', '#winbar']) $(q).addEventListener('click', e => { if (e.isTrusted && performance.now() - openAt < 320) { e.stopPropagation(); e.preventDefault(); } }, true);
 export const isOpen = () => !Mo.classList.contains('off');
-addEventListener('keydown', e => { if (!isOpen()) return; if (e.key === 'Escape') { close(); e.preventDefault(); } else if (keyF && e.target.tagName !== 'INPUT') keyF(e); });
+addEventListener('keydown', e => { if (!isOpen()) return; if (e.key === 'Escape') { close(); e.preventDefault(); } else if (keyF && e.target.tagName !== 'INPUT' && e.target.tagName !== 'TEXTAREA') keyF(e); });
 export const card = (title, body, tabs = '') => `<section class="card" role="dialog"><header><h2>${title}</h2><button class="x" aria-label="とじる">✕</button></header>${tabs}<div class="body">${body}</div></section>`;
 const on = (r, s, f) => r.addEventListener('click', e => { const b = e.target.closest(s); if (b && r.contains(b)) f(b, e); });
 /* ---- 九九ひょう ---- */
@@ -88,6 +88,141 @@ export function copyPanel(print, FONT) {
   const ss = s => { st = s; $$('[data-st]', c).forEach(b => b.classList.toggle('on', b.dataset.st === s)); }; on(c, '[data-c]', b => { col = b.dataset.c; ss(null); sel(); }); on(c, '[data-w]', () => { w = { 9: 22, 22: 4, 4: 9 }[w]; toast('✏️', { 9: 'ふつう', 22: 'ふとい', 4: 'ほそい' }[w], '', { ms: 900 }); }); on(c, '[data-bg]', () => { const L = ['#ffffff', '#fff3b0', '#ffd9e4', '#d3ecff', '#dcf5d3', '#26324a']; const o = any ? g.getImageData(0, 0, 640, 480) : null, old = bg; bg = L[(L.indexOf(bg) + 1) % L.length]; if (o) { const n = parseInt(old.slice(1), 16), m = parseInt(bg.slice(1), 16), d = o.data; for (let i = 0; i < d.length; i += 4) if (Math.abs(d[i] - (n >> 16)) + Math.abs(d[i + 1] - (n >> 8 & 255)) + Math.abs(d[i + 2] - (n & 255)) < 12) { d[i] = m >> 16; d[i + 1] = m >> 8 & 255; d[i + 2] = m & 255; } g.putImageData(o, 0, 0); } else clear(); }); on(c, '[data-x]', () => { clear(); sfx('paper'); }); on(c, '[data-st]', b => ss(st === b.dataset.st ? null : b.dataset.st));
   const inT = () => { const i = $('.txt', c), s = i.value.trim(); if (!s) return i.focus(); const L = s.length > 9 ? [s.slice(0, Math.ceil(s.length / 2)), s.slice(Math.ceil(s.length / 2))] : [s]; const z = Math.min(200, 590 / Math.max(...L.map(x => [...x].reduce((a, ch) => a + (ch < '\u0100' ? .6 : 1), 0)))); g.font = `800 ${z}px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = col; L.forEach((x, k) => g.fillText(x, 320, 240 + (k - (L.length - 1) / 2) * z * 1.15, 610)); i.value = ''; i.blur(); any = true; sfx('pop'); }; on(c, '[data-t]', inT); $('.txt', c).addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter' && !e.isComposing) inT(); });
   on(c, '[data-d]', () => { close(); print('D'); }); on(c, '[data-p]', () => { if ($('.txt', c).value.trim()) inT(); const o = document.createElement('canvas'); o.width = 400; o.height = 300; o.getContext('2d').drawImage(cv, 0, 0, 400, 300); let u = o.toDataURL('image/webp', .75); if (!u.startsWith('data:image/webp')) u = o.toDataURL('image/jpeg', .78); close(); print(u); });
+}
+/* ---- ノートPC（ママへメール・じゅしん箱・2078リモコン・おとあそび） ---- */
+const MAIL_THEMES = [
+  { id: 'pink', ic: '🌸', n: 'ピンクハート' },
+  { id: 'sky', ic: '⭐', n: 'そらいろ' },
+  { id: 'tea', ic: '🫖', n: '日東こうちゃ' },
+  { id: 'cyber', ic: '✨', n: '2078みらい' },
+];
+const MAIL_SUBS = ['ママ だいすき！', 'いま 274かいだよ！', 'きょうの おやつ なに？', 'おてつだい したよ！', '市川JCT みたよ！'];
+const MAIL_PHRASES = ['ママ いつも ありがとう！', '日東こうちゃ のんだよ🫖', 'パパ ねてたよ💤', '階段で おりたよ🪜', 'はみがき ピカピカ🪥', '❤️', '⭐', '🌸', '🍰', '🚒', '✨'];
+const esc = s => String(s || '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+let mailDraft = { theme: 'pink', sub: 'ママ だいすき！', body: '' };
+export function pcPanel(opts, startTab = 0) {
+  let tab = startTab, autoT = 0;
+  const unread = (save.mails || []).filter(m => m.reply && m.unread).length;
+  const TB = [
+    '✉️ ママへメール',
+    `📬 じゅしん箱${unread ? ` (${unread})` : ''}`,
+    '🎛️ おへやリモコン',
+    '🎹 おとあそび',
+    '📖 ずかん',
+  ];
+  const render = () => {
+    clearTimeout(autoT);
+    if (tab === 4) { close(); book(0); return; }
+    let h = '';
+    if (tab === 0) {
+      h = `<div class="m-to"><span>あてさき：<b>💐 ママ（mama@house2078.jp）</b></span><span class="sub">そうしんすると コピー機から プリントされるよ！</span></div>`
+        + `<p class="sub" style="margin:0 0 6px">びんせん（かみの デザイン）</p>`
+        + `<div class="row" style="gap:8px;margin-bottom:10px">${MAIL_THEMES.map(t => `<button class="btn ${mailDraft.theme === t.id ? 'on' : ''}" data-th="${t.id}" style="min-height:44px;padding:6px 12px;font-size:15px">${t.ic} ${t.n}</button>`).join('')}</div>`
+        + `<p class="sub" style="margin:0 0 4px">けんめい（タイトル）</p>`
+        + `<input class="txt" id="mSub" maxlength="28" value="${esc(mailDraft.sub)}" placeholder="ママ だいすき！">`
+        + `<div class="m-chips">${MAIL_SUBS.map(s => `<button class="m-chip" data-sub="${esc(s)}">${s}</button>`).join('')}</div>`
+        + `<p class="sub" style="margin:0 0 4px">ほんぶん（ママへの メッセージ）</p>`
+        + `<textarea class="txtarea" id="mBody" maxlength="120" placeholder="ここに メッセージを かいてね（下のボタンで かんたんに いれられるよ）">${esc(mailDraft.body)}</textarea>`
+        + `<div class="m-chips">${MAIL_PHRASES.map(s => `<button class="m-chip" data-add="${esc(s)}">${s}</button>`).join('')}</div>`
+        + `<div class="row c" style="margin:4px 0 0"><button class="btn" data-clr>けす</button><button class="btn p" data-send>📤 ママへ そうしん！（コピー機から でるよ）</button></div>`;
+    } else if (tab === 1) {
+      const list = save.mails || [];
+      if (opts.onReadInbox) opts.onReadInbox();
+      if (!list.length) {
+        h = `<div class="bk" style="text-align:center;padding:30px 10px"><p>まだ ママへの メールは ないよ。</p><p class="sub">「✉️ ママへメール」で おくってみよう！<br>コピー機から 紙が 出てきて、ママから おへんじも とどくよ💌</p><button class="btn p" data-go0>✉️ メールを かく</button></div>`;
+      } else {
+        h = list.map((m, idx) => {
+          const isNew = m.unread ? '<span class="m-new">NEW</span>' : '';
+          const replyHtml = m.reply
+            ? `<div class="m-item mama"><div class="m-hd"><span>💐 ママからの おへんじ${isNew}</span><span>${esc(m.date)}</span></div><div class="m-sb">Re: ${esc(m.sub)}</div><div class="m-bd">${esc(m.reply)}</div><button class="btn b" data-pr="${idx}" data-kind="reply" style="min-height:42px;padding:6px 14px;font-size:15px">🖨️ おへんじを コピー機から だす</button></div>`
+            : `<p class="sub" style="margin:-4px 0 12px 10px">⏳ ママが いま よんでるよ…</p>`;
+          return `<div class="m-item"><div class="m-hd"><span>📤 けんちゃん → ママ</span><span>${esc(m.date)}</span></div><div class="m-sb">${esc(m.sub)}</div><div class="m-bd">${esc(m.body)}</div><button class="btn" data-pr="${idx}" data-kind="sent" style="min-height:42px;padding:6px 14px;font-size:15px">🖨️ もういちど コピー機から だす</button></div>${replyHtml}`;
+        }).join('');
+      }
+    } else if (tab === 2) {
+      h = `<p class="sub" style="margin:0 0 8px">けんとの ノートPCから 2078年のおへやを 遠隔そうさ！</p>`
+        + `<div class="grid" style="--m:142px">`
+        + `<button class="cell" data-rm="party"><b>🎉</b>パーティーモード！<small>にじいろ＋はなび</small></button>`
+        + `<button class="cell" data-rm="robo"><b>🤖</b>そうじロボを よぶ<small>くるくるダンス！</small></button>`
+        + `<button class="cell" data-rm="cat"><b>🐈‍⬛</b>まどの ねこ<small>おやつで よぶ！</small></button>`
+        + `<button class="cell" data-rm="ufo"><b>🛸</b>UFOを よぶ<small>そらに とぶよ</small></button>`
+        + `<button class="cell" data-rm="fw"><b>🎆</b>そらに はなび！<small>ドーンと 12れんぱつ</small></button>`
+        + `<button class="cell" data-rm="planet"><b>🪐</b>プラネタリウム<small>ほしぞら てんじょう</small></button>`
+        + `</div>`
+        + `<p class="sub" style="margin:14px 0 6px">てんき リモコン</p>`
+        + `<div class="row" style="margin-bottom:10px">${[['clear', '☀️ はれ'], ['rain', '🌧️ あめ'], ['snow', '❄️ ゆき'], ['thunder', '⛈️ かみなり']].map(([k, l]) => `<button class="btn" data-wt="${k}" style="min-height:46px;padding:6px 14px;font-size:16px">${l}</button>`).join('')}</div>`
+        + `<p class="sub" style="margin:0 0 6px">じかん リモコン</p>`
+        + `<div class="row" style="margin:0">${[['420', '🌅 あさ'], ['720', '☀️ ひる'], ['1020', '🌇 ゆうがた'], ['1320', '🌃 よる']].map(([m, l]) => `<button class="btn" data-tm="${m}" style="min-height:46px;padding:6px 14px;font-size:16px">${l}</button>`).join('')}</div>`;
+    } else if (tab === 3) {
+      const KEYS = [['ド', 0, '#e2574c'], ['レ', 2, '#f09436'], ['ミ', 4, '#e6c229'], ['ファ', 5, '#4aa854'], ['ソ', 7, '#3498db'], ['ラ', 9, '#5e62c8'], ['シ', 11, '#9b59b6'], ['ド↑', 12, '#e85d99']];
+      const PADS = [['🚓', 'パトカー', 'sirenPolice'], ['🚒', 'しょうぼう', 'sirenFire'], ['🚑', 'きゅうきゅう', 'sirenAmb'], ['🦆', 'アヒル', 'squeakDuck'], ['🐈‍⬛', 'ねこ', 'meow'], ['🎐', 'ふうりん', 'chime'], ['🤖', 'ロボ', 'robo'], ['🎉', 'ファンファーレ', 'fan']];
+      h = `<p class="sub" style="margin:0 0 8px">けんばんを タップして えんそう しよう！</p>`
+        + `<div class="piano">${KEYS.map(([l, s, col]) => `<button data-nt="${s}" style="background:${col}">${l}</button>`).join('')}</div>`
+        + `<div class="row c" style="margin:0 0 12px"><button class="btn b" data-song>🎵 きらきらぼし 自動えんそう！</button></div>`
+        + `<p class="sub" style="margin:0 0 6px">おもしろ こうかおん パッド</p>`
+        + `<div class="grid" style="--m:108px">${PADS.map(([ic, n, s]) => `<button class="cell" data-pad="${s}" style="min-height:76px"><b style="font-size:28px">${ic}</b>${n}</button>`).join('')}</div>`;
+    }
+    const c = open(card('💻 けんとの ノートPC', h, `<div class="tabs">${TB.map((n, i) => `<button class="${i === tab ? 'on' : ''}" data-t="${i}">${n}</button>`).join('')}</div>`), { w: 780, close: () => clearTimeout(autoT) });
+    on(c, '[data-t]', b => { sfx('key'); tab = +b.dataset.t; render(); });
+    if (tab === 0) {
+      const subEl = $('#mSub', c), bodyEl = $('#mBody', c);
+      subEl.addEventListener('input', () => { mailDraft.sub = subEl.value; });
+      bodyEl.addEventListener('input', () => { mailDraft.body = bodyEl.value; });
+      for (const inpEl of [subEl, bodyEl]) inpEl.addEventListener('keydown', e => e.stopPropagation());
+      on(c, '[data-th]', b => { sfx('key'); mailDraft.theme = b.dataset.th; render(); });
+      on(c, '[data-sub]', b => { sfx('key'); subEl.value = mailDraft.sub = b.dataset.sub; });
+      on(c, '[data-add]', b => { sfx('key'); const add = b.dataset.add; bodyEl.value = mailDraft.body = (bodyEl.value ? bodyEl.value + (add.length > 2 ? '\n' : '') : '') + add; });
+      on(c, '[data-clr]', () => { sfx('paper'); bodyEl.value = mailDraft.body = ''; });
+      on(c, '[data-send]', () => {
+        const sub = (subEl.value || '').trim() || 'ママ だいすき！';
+        const body = (bodyEl.value || '').trim() || 'ママ いつも ありがとう！ ❤️';
+        const theme = mailDraft.theme;
+        mailDraft = { theme, sub: 'ママ だいすき！', body: '' };
+        close();
+        opts.onSend && opts.onSend({ sub, body, theme });
+      });
+    } else if (tab === 1) {
+      on(c, '[data-go0]', () => { tab = 0; render(); });
+      on(c, '[data-pr]', b => {
+        const m = (save.mails || [])[+b.dataset.pr];
+        if (!m) return;
+        close();
+        opts.onPrint && opts.onPrint(m, b.dataset.kind === 'reply');
+      });
+    } else if (tab === 2) {
+      on(c, '[data-rm]', b => { close(); opts.onRemote && opts.onRemote(b.dataset.rm); });
+      on(c, '[data-wt]', b => { sfx('swS'); opts.onWeather && opts.onWeather(b.dataset.wt); toast('🌤️', 'てんきを かえたよ！', '', { ms: 1400 }); });
+      on(c, '[data-tm]', b => { sfx('swS'); opts.onTime && opts.onTime(+b.dataset.tm); toast('🕒', 'じかんを かえたよ！', '', { ms: 1400 }); });
+    } else if (tab === 3) {
+      const piano = $('.piano', c);
+      piano.addEventListener('pointerdown', e => {
+        const b = e.target.closest('[data-nt]'); if (!b) return;
+        e.preventDefault(); b.classList.add('dn'); chirp(+b.dataset.nt, .55);
+        setTimeout(() => b.classList.remove('dn'), 160);
+      });
+      on(c, '[data-pad]', b => {
+        const s = b.dataset.pad;
+        if (s === 'fan') jingle('fan', { v: .8 }); else sfx(s, { v: .85 });
+      });
+      on(c, '[data-song]', () => {
+        clearTimeout(autoT);
+        const notes = [0, 0, 7, 7, 9, 9, 7, -1, 5, 5, 4, 4, 2, 2, 0];
+        let i = 0;
+        const step = () => {
+          if (!c.isConnected || i >= notes.length) return;
+          const n = notes[i++];
+          if (n >= 0) {
+            chirp(n, .5);
+            const kb = c.querySelector(`[data-nt="${n}"]`);
+            if (kb) { kb.classList.add('dn'); setTimeout(() => kb.classList.remove('dn'), 180); }
+          }
+          autoT = setTimeout(step, 260);
+        };
+        step();
+      });
+    }
+  };
+  render();
 }
 /* ---- ずかん ---- */
 export const total = () => { const a = [[Object.keys(save.got).length, 10 + Object.keys(DT.RARE).length], [Object.keys(save.mid).length, DT.SPOTS.length], [Object.keys(save.boom).length, Object.keys(DT.BOOMS).length], [Object.keys(save.secret).length, Object.keys(DT.SECRETS).length], [Object.keys(save.ev).length, Object.keys(DT.EVENTS).length]]; return a; };

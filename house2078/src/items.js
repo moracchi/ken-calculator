@@ -187,12 +187,12 @@ export const pc = group(); export let pcTex;
       g.add(box(kw, .0035, .016, keyM, kx, .0195, z, { r: .001 }));
     }
   }
-  // トラックパッド＋電源ランプ＋サイド端子＋電源ケーブル
+  // トラックパッド＋電源ランプ＋サイド端子＋電源ケーブル（窓側向き配置時に左側スペースへ逃がす）
   const padT = canvasTex(256, 160, (q, W, H) => { q.fillStyle = '#aeb3bc'; q.fillRect(0, 0, W, H); q.strokeStyle = '#6c727c'; q.lineWidth = 5; rr(q, 4, 4, W - 8, H - 8, 12); q.stroke(); });
   g.add(plane(.102, .064, mat(0xffffff, { map: padT, roughness: .35, metalness: .35 }), 0, .0175, .072).rotateX(-Math.PI / 2));
   g.add(ball(.0032, glow(0x52ff96), .142, .018, -.088, 8, 6));
-  for (const z of [-.06, -.035]) g.add(box(.003, .005, .013, M.black, -.1705, .0095, z, { r: 0 }));
-  g.add(tube([[-.17, .01, -.06], [-.23, .006, -.09], [-.29, .005, -.05], [-.37, .005, -.1]], .0045, M.black, 18, 6));
+  for (const z of [-.06, -.035]) g.add(box(.003, .005, .013, M.black, .1705, .0095, z, { r: 0 }));
+  g.add(tube([[.17, .01, -.06], [.22, .006, -.09], [.27, .005, -.05], [.33, .005, -.09]], .0045, M.black, 18, 6));
   // ヒンジ
   g.add(cyl(.0065, .0065, .24, dk, 0, .019, -.108, 14).rotateZ(Math.PI / 2));
   // 画面ふた（うしろに 103度 ひらいたノートPCの液晶）
@@ -200,13 +200,13 @@ export const pc = group(); export let pcTex;
   lid.add(box(.34, .226, .009, sh, 0, .115, 0, { r: .0045, seg: 2 }));
   lid.add(box(.326, .212, .003, M.black, 0, .115, .0042, { r: .002 }));
   lid.add(ball(.0028, mat(0x2d4a6a, { roughness: .15 }), 0, .214, .006, 8, 6));  // ウェブカメラ
-  // 背面ロゴ（棚と窓の間を歩いたときに見える！）
+  // 背面ロゴ（お部屋側から見たときに見える！）
   const backT = canvasTex(256, 128, (q, W, H) => { q.clearRect(0, 0, W, H); q.fillStyle = '#e8edf5'; rr(q, 24, 24, W - 48, H - 48, 20); q.fill(); text(q, 'KENTO', W / 2, H / 2 + 2, 46, '#4a5566'); });
   const backLogo = plane(.092, .046, mat(0xffffff, { map: backT, transparent: true, roughness: .25, metalness: .4 }), 0, .122, -.0052); backLogo.rotation.y = Math.PI; lid.add(backLogo);
   pcTex = canvasTex(768, 512);
   lid.add(keep(plane(.304, .188, glow(0xffffff, { map: pcTex, toneMapped: false }), 0, .112, .0065)));
   lid.add(sketch(.33, .22, [26, 596, 178, 722], 0, .115, .009));
-  g.add(lid); bake(g); g.add(blob(.44, .32)); add(g, -1.39, TOP, C.z0 + .28, .16);
+  g.add(lid); bake(g); g.add(blob(.44, .32)); add(g, -1.39, TOP, C.z0 + .24, Math.PI - .14);
 }
 /* ===== 電卓 ===== */
 export function makeCalc(body = 0x1d1e22, key = 0xe9e6df, s = 1) {
