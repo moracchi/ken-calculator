@@ -92,6 +92,17 @@ let fwLast = -9; export function firework(o = {}) { fwLast = U.uTime.value;
   for (let i = 0; i < n; i++) { const j = fi++ % FN; let v; const a = i / n * 6.283; if (type === 'ring') v = [Math.cos(a) * R, Math.sin(a) * R * .9, Math.sin(a) * 8]; else if (type === 'heart') v = [16 * Math.sin(a) ** 3 * R / 17, (13 * Math.cos(a) - 5 * Math.cos(2 * a) - 2 * Math.cos(3 * a) - Math.cos(4 * a)) * R / 17, 0]; else if (type === 'star') { const q = a * 5 / 6.283, s = q % 1, k = Math.floor(q), p0 = [Math.sin(k * 2.513), Math.cos(k * 2.513)], p1 = [Math.sin((k + 1) * 2.513), Math.cos((k + 1) * 2.513)]; v = [lerp(p0[0], p1[0], s) * R, lerp(p0[1], p1[1], s) * R, 0]; } else { const p = Math.acos(rnd(-1, 1)), r = R * (i % 3 ? 1 : .55); v = [Math.sin(p) * Math.cos(a * 7) * r, Math.cos(p) * r, Math.sin(p) * Math.sin(a * 7) * r]; } g.position.setXYZ(j, x, y, z); g.vel.setXYZ(j, ...v); const c = i % 3 ? c1 : c2; g.col.setXYZ(j, c.r, c.g, c.b); g.a.setX(j, rnd()); g.t0.setX(j, U.uTime.value); }
   for (const k of ['position', 'vel', 'col', 'a', 't0']) g[k].needsUpdate = true; onFire.pop(x);
 }
+/* おえかき はなび：かいた絵の 点が、まんなかから とび出して 絵の形で しばらく とまる */
+const AN = 2400, af = points(AN, 'attribute vec3 col; attribute float a; attribute vec3 off; uniform float uT,uPx,t0; varying vec3 c; varying float o; void main(){ float t=uT-t0; float L=4.2+a*1.3; if(t<0.||t>L){ gl_Position=vec4(9.,9.,9.,1.); gl_PointSize=0.; o=0.; c=vec3(0.); return; } float k=1.-exp(-t*3.2); float f=max(0.,t-2.6); vec3 p=position+off*(k+f*.05); p.y-=f*f*(3.+a*4.); c=mix(vec3(1.),col,smoothstep(.05,.5,t)); o=(1.-smoothstep(L-1.6,L,t))*(t>2.6?(.5+.5*step(.4,fract(sin(a*99.+floor(uT*13.))*43.))):.85+.15*sin(uT*9.+a*40.)); gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.); gl_PointSize=uPx*(6.4+a*3.); }', { t0: { value: -99 } });
+af.geometry.setAttribute('off', new THREE.BufferAttribute(new Float32Array(AN * 3), 3)); af.visible = false;
+const rk = new THREE.Mesh(new THREE.SphereGeometry(.9, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffe9a8 })); add(rk); rk.visible = false;
+/** pts=[x, y, r, g, b]（x,y は -1〜1、色は 0〜1）。のぼっていって ひらく */
+export async function artFire(pts, x = -8, y = 50, R = 46) {
+  rk.visible = true; await tween(1.25, k => { rk.position.set(x + Math.sin(k * 22) * .8, lerp(-42, y, k), -150); rk.scale.setScalar(1.2 - k * .6); fwLast = U.uTime.value; }, ease.out); rk.visible = false;
+  const g = af.geometry.attributes, c = new THREE.Color(); for (let i = 0; i < AN; i++) { const p = pts[i]; g.position.setXYZ(i, x, y, -150); if (!p) { g.off.setXYZ(i, 0, 9999, 0); g.col.setXYZ(i, 0, 0, 0); continue; } g.off.setXYZ(i, p[0] * R + rnd(-.25, .25), p[1] * R + rnd(-.25, .25), rnd(-1, 1)); c.setRGB(p[2], p[3], p[4], THREE.SRGBColorSpace); g.col.setXYZ(i, c.r * 1.7, c.g * 1.7, c.b * 1.7); g.a.setX(i, rnd()); }
+  for (const k of ['position', 'off', 'col', 'a']) g[k].needsUpdate = true; af.material.uniforms.t0.value = U.uTime.value; af.visible = true; fwLast = U.uTime.value + 2; onFire.pop(x);
+}
+export const ART_MAX = AN;
 let show = 0, showT = 0; export function fireworks(sec) { show = Math.max(show, sec); } export const fwOn = () => show > 0;
 /* 流れ星 */
 const st = add(new THREE.Mesh(new THREE.PlaneGeometry(46, .7), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { k: { value: 0 } }, vertexShader: 'varying vec2 v; void main(){ v=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: 'varying vec2 v; uniform float k; void main(){ gl_FragColor=vec4(vec3(.85,.93,1.)*pow(v.x,3.)*(1.-abs(v.y-.5)*2.)*k*1.6,1.); }' }))); st.visible = false;
@@ -129,7 +140,7 @@ export const flashNow = () => u.uFlash.value;
 export function updateOut(dt, px, t) {
   for (const k in wK) wK[k] += (wT[k] - wK[k]) * Math.min(1, dt * .9); u.uCloud.value = wK.cloud; u.uFog.value = wK.fog;
   rainM.visible = wK.rain > .02; rainM.material.uniforms.k.value = wK.rain; snowM.visible = wK.snow > .02; snowM.material.uniforms.k.value = wK.snow;
-  fw.visible = U.uTime.value - fwLast < 4;
+  fw.visible = U.uTime.value - fwLast < 4; if (af.visible && U.uTime.value - af.material.uniforms.t0.value > 6) af.visible = false;
   if (!groundMode) {
     const cp = cars.geometry.attributes.position; cd.forEach((c, i) => { c.x += c.v * dt; if (c.x > 260) c.x = -300; if (c.x < -300) c.x = 260; cp.setXYZ(i, c.x, c.y, c.z); }); cp.needsUpdate = true;
     tower.userData.halo.material.opacity = .42 * u.uNight.value * (1 - wK.fog * .3);
@@ -150,7 +161,7 @@ export function drawWindow(rd, t, setPx) {
   const c = v => clamp(v, -2.4, 2.4), a = [c((wb.min.x - p.x) / p.z), c((wb.min.y - p.y) / p.z), c((wb.max.x - p.x) / p.z), c((wb.max.y - p.y) / p.z)], r = rect.value; const inside = a[0] >= r.x && a[1] >= r.y && a[2] <= r.z && a[3] <= r.w && (r.z - r.x) < (a[2] - a[0]) * 2.4; if (t < nextW && inside) return;
   nextW = t + (show > 0 || wK.rain > .1 || wK.snow > .1 || fl > 0 || U.uTime.value - fwLast < 4 ? .066 : .16); const mx = (a[2] - a[0]) * .22, my = (a[3] - a[1]) * .22; r.set(a[0] - mx, a[1] - my, a[2] + mx, a[3] + my); const n = ocam.near; ocam.projectionMatrix.makePerspective(r.x * n, r.z * n, r.w * n, r.y * n, n, ocam.far); ocam.projectionMatrixInverse.copy(ocam.projectionMatrix).invert(); ocam.position.set(WIN.x, 1.25, .05); setPx(512 / (r.w - r.y) * 1.155 / 760); rd.setRenderTarget(RT); rd.render(oscene, ocam); rd.setRenderTarget(null);
 }
-export function setPx(px) { for (const p of [lp, bc, cars, snowM, fw]) p.material.uniforms.uPx.value = px; }
+export function setPx(px) { for (const p of [lp, bc, cars, snowM, fw, af]) p.material.uniforms.uPx.value = px; }
 /* 1F地上モード切替（274F高層ビル群・-62m地面を隠して空・星・雨雪・花火だけ残す）＆階段降下時の高度演出 */
 const highCity = [bl, ground, lp, bc, cars, tower];
 let groundMode = false;

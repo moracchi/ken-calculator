@@ -1,6 +1,6 @@
 // はじまり：描画・操作・まいフレーム
 import { THREE, scene, camera, U, loading, runJobs, save, store, count, clamp, lerp, rnd, tween, ease, wait, later, addLines, setLines, olMat, V3 } from './core.js';
-import * as RM from './room.js'; import * as O from './outside.js'; import * as I from './items.js'; import * as F from './furniture.js'; import * as A from './act.js'; import * as GM from './game.js'; import * as UI from './ui.js'; import * as SND from './audio.js';
+import * as RM from './room.js'; import * as O from './outside.js'; import * as I from './items.js'; import * as F from './furniture.js'; import * as A from './act.js'; import * as GM from './game.js'; import * as NW from './news.js'; import * as UI from './ui.js'; import * as SND from './audio.js';
 import { Reflector } from 'three/examples/jsm/objects/Reflector.js'; import { updateFx } from './fxs.js';
 const { P, H, inp, items } = A, { $, api, toast } = UI, { S } = GM;
 /* ---------- 描画 ---------- */
@@ -74,7 +74,7 @@ let playing = false, T0 = performance.now(), t = 0, still = 0; export function f
 export function step(dt) {
   if (rz || (want && want !== dpr)) { rz = 0; dpr = want || dpr; size(); }
   frameNo++;
-  t += dt; U.uTime.value = t; runJobs(dt); A.movePlayer(dt, t); A.applyCam(t); if (S.view && S.look) { camera.rotation.y += S.look.y; camera.rotation.x += S.look.p; camera.updateMatrixWorld(); } if (playing) { A.updateAct(dt, t); GM.tick(dt, t); drawActs(); } else GM.applyLight(dt, t); const H0 = rd.domElement.height; updateFx(dt, H0 * .9); O.updateOut(dt, 1, t);
+  t += dt; U.uTime.value = t; runJobs(dt); A.movePlayer(dt, t); A.applyCam(t); if (S.view && S.look) { camera.rotation.y += S.look.y; camera.rotation.x += S.look.p; camera.updateMatrixWorld(); } if (playing) { A.updateAct(dt, t); GM.tick(dt, t); NW.tick(dt, t); drawActs(); } else GM.applyLight(dt, t); const H0 = rd.domElement.height; updateFx(dt, H0 * .9); O.updateOut(dt, 1, t);
   const z = camera.position.z, x = camera.position.x, cz = RM.zoneAt(x, z);
   const isF1 = RM.floorState.fl === 1, isMidStair = !isF1 && RM.floorState.stairFl < 274;
   if (isF1) {
@@ -107,12 +107,12 @@ const tv = V3(0, 0, 0);
 async function boot() {
   const mSm = oldPad ? 160 : 200, mFit = oldPad ? 280 : 360;
   await Promise.all(loading); api.quality(); const [mx, my, mz, mw, mh] = F.wc.mhole; mkMirror(mw, mh, mx, my, mz, Math.PI / 2, RM.toilet, mSm); const [fx, fy, fz, fw, fh] = F.fitRoom.mhole; mkMirror(fw, fh, fx, fy, fz, -Math.PI / 2, RM.fit, mFit, { color: 0xc8c8c8, always: true, zone: 'fit' }); const [vx, vy, vz, vw, vh] = F.vanity.mhole; mkMirror(vw, vh, vx, vy, vz, -Math.PI / 2, scene, mSm, { color: 0xb8b8b8 }); mirVis();
-  GM.setup(); scene.updateMatrixWorld(true); addLines(scene); U.uPaint.value = -1; U.uPO.value.set(0, 1.2, 0); setLines(false); setLines(true); step(.016); GM.skyNow(); step(.016); const go = $('#go'); go.disabled = false; go.textContent = '絵の 中に はいる'; requestAnimationFrame(frame); go.onclick = enter; SND.prep(); window.__H = { step, A, GM, UI, O, I, F, RM, SND, U, save, rd, camera, scene, THREE };
+  GM.setup(); NW.setup(); scene.updateMatrixWorld(true); addLines(scene); U.uPaint.value = -1; U.uPO.value.set(0, 1.2, 0); setLines(false); setLines(true); step(.016); GM.skyNow(); step(.016); const go = $('#go'); go.disabled = false; go.textContent = '絵の 中に はいる'; requestAnimationFrame(frame); go.onclick = enter; SND.prep(); window.__H = { step, A, GM, UI, O, I, F, RM, SND, U, save, rd, camera, scene, THREE };
 }
 async function enter() {
   $('#go').onclick = null; try { SND.unlock(); SND.loadVoice(); } catch (e) { console.error(e); } save.visits++; store(); const ti = $('#title'), sh = $('#sheet'), r = sh.getBoundingClientRect(); ti.style.setProperty('--zs', Math.max(innerWidth / r.width, innerHeight / r.height) * 1.12); ti.classList.add('in'); SND.sfx('page'); SND.sfx('whoosh', { at: .5 }); await wait(1.55); ti.style.transition = 'opacity .5s'; ti.style.opacity = 0; SND.sfx('crayon'); await wait(.7); ti.remove(); SND.say(save.visits > 1 ? 'back' : 'welcome', 2); await wait(save.visits > 1 ? .1 : .5); SND.jingle('magic'); SND.sfx('crayon', { at: .3, rate: .8 }); await tween(save.visits > 1 ? 2.2 : 3.4, k => { U.uPaint.value = -.3 + k * 7.7; }, k => k * k * .6 + k * .4); U.uPaint.value = 99; setLines(false); playing = true; $('#hud').classList.remove('off'); sig = '?'; SND.sfx('leverOn', { v: .4, pos: V3(0, 1.8, 0) });
   const d = new Date(); if (d.getMonth() === 0 && d.getDate() < 4) { later(2.5, () => { SND.say('newyear', 2); toast('🎍', 'あけまして おめでとう！', `${d.getFullYear()}年も いっぱい あそぼう`, { gold: 1 }); UI.confetti(90); }); }
-  if (save.visits < 3) { const L = mouse ? [['🖱️', 'クリックすると マウスで 見まわせる', 'W A S D で あるく'], ['✨', '光った 物に さわってみよう']] : [['🕹️', '左の まるで あるく', '右がわを なぞると 見まわせる'], ['👆', 'さわりたい 物を タップ！', '光ったら さわれる しるし']]; L.forEach(([a, b, c], i) => later(1.2 + i * 4.4, () => toast(a, b, c, { ms: 4200 }))); }
+  NW.hello(); if (save.visits < 3) { const L = mouse ? [['🖱️', 'クリックすると マウスで 見まわせる', 'W A S D で あるく'], ['✨', '光った 物に さわってみよう']] : [['🕹️', '左の まるで あるく', '右がわを なぞると 見まわせる'], ['👆', 'さわりたい 物を タップ！', '光ったら さわれる しるし']]; L.forEach(([a, b, c], i) => later(1.2 + i * 4.4, () => toast(a, b, c, { ms: 4200 }))); }
 }
 cv.addEventListener('webglcontextlost', e => { e.preventDefault(); toast('🔄', 'もういちど ひらきなおすね'); setTimeout(() => location.reload(), 1500); });
 boot().catch(e => { console.error(e); $('#go').textContent = 'うまく ひらけませんでした（' + e.message + '）'; });
