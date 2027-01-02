@@ -110,6 +110,7 @@ button:disabled { opacity: .45; cursor: not-allowed; filter: grayscale(.5); }
 }
 .btn:active:not(:disabled) { transform: translateY(4px); box-shadow: 0 2px 0 #c9a227; }
 .btn.red { background: var(--red); color: #fff; box-shadow: 0 6px 0 #c23f33; }
+.btn.pink { background: var(--pink); color: #fff; box-shadow: 0 6px 0 #c75b78; }
 .btn.green { background: var(--green); color: #173d22; box-shadow: 0 6px 0 #4c9a5a; }
 .btn.blue { background: var(--blue); color: #fff; box-shadow: 0 6px 0 #2f7fb0; }
 .btn.white { background: #fff; box-shadow: 0 6px 0 #c9bfae; }
@@ -156,7 +157,9 @@ button:disabled { opacity: .45; cursor: not-allowed; filter: grayscale(.5); }
 .logo .s3 { font-size: clamp(16px, 2.6vw, 22px); font-weight: 800; margin-top: 4px; }
 .logo .dice { display: inline-block; font-size: 44px; animation: wob 1.2s ease-in-out infinite; }
 .tmenu { display: flex; flex-direction: column; align-items: center; gap: 14px; margin-top: 22px; }
-.tmenu .btn.play { font-size: 32px; padding: 16px 54px; animation: pulse 1.4s infinite; }
+.tmain { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; align-items: center; }
+.tmenu .btn.play { font-size: clamp(24px, 4vw, 32px); padding: 15px 38px; animation: pulse 1.4s infinite; }
+.tmenu .btn.miniplay { font-size: clamp(19px, 3vw, 24px); padding: 14px 26px; }
 .tsub { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
 .ver {
   position: fixed;
@@ -767,7 +770,7 @@ body.play #hud { display: block; }
 
 /* ---------- ミニゲーム（1〜5人対応） ---------- */
 #mini {
-  z-index: 18;
+  z-index: 33;
   padding: 0;
   background: linear-gradient(180deg, #2b2350, #5a3d8a);
   flex-direction: column;
@@ -775,7 +778,9 @@ body.play #hud { display: block; }
   justify-content: flex-start;
   touch-action: none;
 }
-#mTop { flex: none; text-align: center; color: #fff; padding: calc(var(--st) + 12px) 12px 4px; }
+#mTop { flex: none; text-align: center; color: #fff; padding: calc(var(--st) + 12px) 58px 4px; }
+#mQuit { display: none; position: fixed; right: calc(var(--sr) + 12px); top: calc(var(--st) + 12px); z-index: 35; }
+#mQuit.on { display: block; }
 #mT { font-size: clamp(26px, 4.6vw, 44px); font-weight: 900; color: var(--yel); line-height: 1.2; }
 #mD { font-size: clamp(16px, 2.5vw, 23px); font-weight: 800; margin-top: 4px; }
 #mStage {
@@ -797,6 +802,142 @@ body.play #hud { display: block; }
 #mBig.ng { color: #ff9a9a; }
 #mSub { font-size: clamp(18px, 3.4vh, 32px); min-height: 1.4em; }
 #mGo { margin-top: 6px; font-size: 32px; padding: 16px 48px; animation: pulse 1.2s infinite; }
+
+/* ピタッとメーター（ミニゲーム9） */
+#mMeter {
+  display: none;
+  width: min(90vw, 660px);
+  margin: 10px auto 6px;
+  padding: 16px 12px 10px;
+}
+#mMeter.on { display: block; animation: pop .3s; }
+.mbar {
+  position: relative;
+  height: 54px;
+  border-radius: 999px;
+  background: #3a3264;
+  border: 5px solid #fff;
+  box-shadow: 0 6px 0 rgba(0, 0, 0, .28);
+  overflow: visible;
+}
+.mzone {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  border-radius: 999px;
+}
+.mzone.z1 { width: 72%; background: #4fb0e8; }
+.mzone.z2 { width: 42%; background: #7bd389; }
+.mzone.z3 {
+  width: 17%;
+  background: linear-gradient(180deg, #fff176, #ffca28);
+  border-left: 3px solid #fff;
+  border-right: 3px solid #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 26px;
+  font-weight: 900;
+}
+#mPins { position: absolute; inset: 0; pointer-events: none; }
+.mpin {
+  position: absolute;
+  top: -18px;
+  transform: translateX(-50%);
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--c, #ff8fab);
+  border: 3px solid #fff;
+  color: #fff;
+  font-size: 16px;
+  font-weight: 900;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 3px 0 rgba(0, 0, 0, .3);
+  animation: pop .22s;
+}
+.mpin.bull { transform: translateX(-50%) scale(1.22); border-color: #ffe066; }
+#mCur {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 44px;
+  height: 66px;
+  border-radius: 14px;
+  background: #fff;
+  border: 4px solid #ff6b5b;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 26px;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, .35);
+  pointer-events: none;
+}
+
+/* ミニゲームパーティー選択画面 */
+.mghead {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+.mgmem {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.mgchip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: color-mix(in srgb, var(--c) 18%, #fff);
+  border: 3px solid var(--c);
+  border-radius: 999px;
+  padding: 2px 10px 2px 3px;
+  font-size: 14px;
+  font-weight: 900;
+}
+.mgchip img { width: 28px; height: 28px; border-radius: 50%; background: #fff; }
+.mggrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(215px, 1fr));
+  gap: 10px;
+}
+.mgcard {
+  text-align: left;
+  background: #fff;
+  border: 4px solid #e4dac4;
+  border-radius: 20px;
+  padding: 10px 12px;
+  box-shadow: 0 4px 0 rgba(0, 0, 0, .1);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  transition: transform .12s, border-color .12s;
+}
+.mgcard:hover { border-color: var(--pink); }
+.mgcard:active { transform: translateY(3px); }
+.mgcard .mgt { font-size: 18px; font-weight: 900; color: var(--board); }
+.mgcard .mgd { font-size: 13px; font-weight: 700; color: #6a5a44; line-height: 1.35; }
+.mgcard .mgnew {
+  display: inline-block;
+  margin-left: 6px;
+  font-size: 11px;
+  font-weight: 900;
+  background: #ff6b5b;
+  color: #fff;
+  padding: 1px 7px;
+  border-radius: 999px;
+  vertical-align: middle;
+}
 
 #mZ {
   flex: none;

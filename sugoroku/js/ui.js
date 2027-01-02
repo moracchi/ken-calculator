@@ -10,12 +10,13 @@
   const {
     $, rand, damp, rrect, rainbowFill,
     FONT, EMO, VERSION, FAST, SV, persist,
-    MEMBERS, MEMBER_BY, ITEMS, ITEM_KEYS, TT, LETTERS, PRIME,
+    MEMBERS, MEMBER_BY, ITEMS, ITEM_KEYS, TT, LETTERS, MINI, PRIME,
     after, safeTimeout, updTween,
     audioOn, SFX, bgmOn, bgmOff, vo, vload, vpick, vdisp, voiceLeft, hush, VC, VARS, VLOG, VMISS, preloadVoices,
     renderer, scene, camera, dScene, dCam,
     Z0, ZEND, SP, ROOMS, ROOF_C, TILES, SPR,
     buildWorld, buildPost, buildBoard, updFish, updConfetti,
+    BSTARS, updBonusStars, updSky,
     PEOPLE, makePortraits,
     CAM, MARK, updCamera, active, headPos, scr, startGame, goTitle, setOver, selectedMembers,
   } = SG;
@@ -313,6 +314,18 @@
       if (mapBig || big) { g.font = `${s * 1.3}px ${EMO}`; g.fillText(T2.e, p.x, p.y + s * 0.08); }
     });
 
+    // 盤面のラッキースターをマップ上にもキラキラ表示！
+    if (BSTARS && BSTARS.size) {
+      const pulse = 1 + Math.sin(T * 7) * 0.16;
+      BSTARS.forEach((_, idx) => {
+        const t = TILES[idx];
+        if (!t) return;
+        const p = tp(t);
+        g.font = `${(mapBig ? 22 : 16) * pulse}px ${EMO}`;
+        g.fillText('🌟', p.x, p.y - (mapBig ? 14 : 9));
+      });
+    }
+
     // おばけをプレイヤーとは独立して描画
     const R0 = mapBig ? 15 : Math.min(11, ch * 0.35);
     if (G.ghost && !G.ghost.away) {
@@ -478,8 +491,9 @@
     });
     [
       ['🔢', '#ff9f1c', 'そすうマス：ばんごうが そすう（2・3・5・7…）の マス。とまると ⭐+1'],
+      ['🌟', '#ffe066', 'ラッキースター：ろうかに ひかる⭐が しゅつげん！ とおるだけで ⭐+3 ゲット！'],
       ['👻', '#b79cff', 'ろうかおばけ：であったら みぎか ひだりを えらぼう。あたりなら おばけの ほしを ぜんぶ もらえる'],
-      ['🎮', '#ff8fab', 'ミニゲーム：なんしゅうか すると はじまる。5しゅるいで みんな どうじに しょうぶ！'],
+      ['🎮', '#ff8fab', 'ミニゲーム：9しゅるいで みんな どうじに しょうぶ！ タイトルからも すぐ あそべるよ'],
     ].forEach(([e, c, s]) => {
       const d = document.createElement('div');
       d.style.setProperty('--tc', c);
@@ -499,9 +513,73 @@
     $('recL').innerHTML = h;
   }
 
+  /* ---------- ミニゲームパーティー選択画面（タイトルから即プレイ！） ---------- */
+  function renderMiniMembers() {
+    const box = $('mgMembers');
+    if (!box) return;
+    const list = selectedMembers();
+    box.innerHTML = '';
+    list.forEach(s => {
+      const m = MEMBER_BY[s.id];
+      const chip = document.createElement('div');
+      chip.className = 'mgchip';
+      chip.style.setProperty('--c', m.col);
+      chip.innerHTML = `<img alt="" src="${m.img || ''}"><span>${(s.cpu ? '🤖' : '') + m.name}</span>`;
+      box.appendChild(chip);
+    });
+  }
+
+  function openMiniMenu(speak) {
+    if (!selectedMembers().length) {
+      SV.roster.ken = 'human';
+      persist();
+    }
+    renderMiniMembers();
+    const listEl = $('miniList');
+    if (listEl) {
+      listEl.innerHTML = '';
+      MINI.forEach(m => {
+        const b = document.createElement('button');
+        b.className = 'mgcard';
+        const isNew = m.k >= 6;
+        b.innerHTML = `<div class="mgt">${m.t}${isNew ? '<span class="mgnew">NEW!</span>' : ''}</div><div class="mgd">${m.d}</div>`;
+        b.addEventListener('click', () => {
+          audioOn();
+          SFX.pick();
+          $('miniMenu').classList.remove('on');
+          SG.miniGame({
+            forcedKey: m.k,
+            standalone: true,
+            onDone: () => openMiniMenu(false),
+          });
+        });
+        listEl.appendChild(b);
+      });
+    }
+    $('miniMenu').classList.add('on');
+    if (speak) vo('z.mplay');
+  }
+
   const click = (id, fn) => $(id).addEventListener('click', e => { audioOn(); fn(e); });
   click('bPlay', () => { renderSetup(); $('setup').classList.add('on'); SFX.good(); bgmOn(); vo('z.who'); });
-  click('bGo', () => { persist(); SFX.fanfare('n'); startGame(); });
+  click('bMini', () => { SFX.good(); bgmOn(); openMiniMenu(true); });
+  click('bMiniMem', () => { renderSetup(); $('setup').classList.add('on'); SFX.pick(); vo('z.who'); });
+  click('bMiniRand', () => {
+    SFX.fanfare('n');
+    $('miniMenu').classList.remove('on');
+    SG.miniGame({ standalone: true, onDone: () => openMiniMenu(false) });
+  });
+  click('bGo', () => {
+    persist();
+    if ($('miniMenu').classList.contains('on')) {
+      $('setup').classList.remove('on');
+      renderMiniMembers();
+      SFX.good();
+      return;
+    }
+    SFX.fanfare('n');
+    startGame();
+  });
   click('bHow', () => { renderHow(); $('how').classList.add('on'); });
   click('bPHow', () => { renderHow(); $('how').classList.add('on'); });
   click('bRec', () => { renderRec(); $('rec').classList.add('on'); });
@@ -514,7 +592,7 @@
   click('bBgm', tgB); click('pBgm', tgB);
 
   function pauseGame() {
-    if (SG.state !== 'play' || SG.paused) return;
+    if ((SG.state !== 'play' && SG.state !== 'mini') || SG.paused) return;
     SG.paused = true;
     refreshTitle();
     $('pause').classList.add('on');
@@ -532,7 +610,13 @@
   click('bMem', () => { goTitle(); renderSetup(); $('setup').classList.add('on'); });
   click('bRTitle', goTitle);
 
-  document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', () => $(b.dataset.close).classList.remove('on')));
+  document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', () => {
+    $(b.dataset.close).classList.remove('on');
+    if (b.dataset.close === 'setup' && $('miniMenu').classList.contains('on')) {
+      if (!selectedMembers().length) { SV.roster.ken = 'human'; persist(); }
+      renderMiniMembers();
+    }
+  }));
   document.addEventListener('touchmove', e => { if (!e.target.closest || !e.target.closest('.panel')) e.preventDefault(); }, { passive: false });
   document.addEventListener('gesturestart', e => e.preventDefault());
   document.addEventListener('dblclick', e => e.preventDefault());
@@ -592,6 +676,8 @@
       for (let i = PEOPLE.length - 1; i >= 0; i--) PEOPLE[i] && PEOPLE[i].update(d);
       updConfetti(d);
       updFish(dt);
+      updBonusStars(T);
+      updSky(dt, !!(SG.G && SG.G.fever > 0));
       for (const s of SPR) {
         const occ = SG.G && SG.G.players.some(q => !q.done && q.idx === s.t.i);
         s.k = damp(s.k === undefined ? 1 : s.k, occ ? 0.45 : 1, 6, dt);
@@ -644,7 +730,7 @@
   Object.assign(SG, {
     bigText, toast, card, choose, countPop, ptext,
     bubble, clearBubbles, talk, say, plSay, nv,
-    gainStars, updFeverUI, updPlayers, mapResize, refreshTitle,
+    gainStars, updFeverUI, updPlayers, mapResize, refreshTitle, openMiniMenu,
   });
 
   /* ---------- デバッグ用ハンドル ---------- */
@@ -659,8 +745,8 @@
       updPlayers();
     },
     get G() { return SG.G; },
-    TILES, POSTI: SG.POSTI, GOALI: SG.GOALI, DBGD: SG.DBGD,
-    startGame, goTitle, setOver, CAM,
+    TILES, POSTI: SG.POSTI, GOALI: SG.GOALI, DBGD: SG.DBGD, BSTARS,
+    startGame, goTitle, setOver, CAM, openMiniMenu,
     get state() { return SG.state; },
     get paused() { return SG.paused; },
     VLOG, VMISS, VC, VARS, vo, mini: SG.miniGame, voiceLeft, active,

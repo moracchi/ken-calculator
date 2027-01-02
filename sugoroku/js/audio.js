@@ -158,6 +158,46 @@
     splash() { [500, 680, 920].forEach((f, i) => tone(f, 0.1, 'sine', 0.08, i * 0.09, f * 1.6)); noise(0.18, 0.09, 2200, 0.05, 'bandpass'); },
     fever() { [523, 659, 784, 1046, 1318, 1568].forEach((f, i) => tone(f, 0.14, 'square', 0.06, i * 0.07)); },
     bomb() { tone(120, 0.35, 'sawtooth', 0.18, 0, 45); noise(0.3, 0.22, 420); },
+    // ver 4.0 新ギミック・新ミニゲーム用
+    rocket() {
+      noise(0.95, 0.2, 650, 0, 'bandpass');
+      tone(160, 0.85, 'sawtooth', 0.08, 0, 1180);
+      tone(440, 0.45, 'triangle', 0.09, 0.35, 1680);
+    },
+    whistle() {
+      tone(1760, 0.16, 'sine', 0.11, 0, 2120);
+      tone(2120, 0.26, 'sine', 0.1, 0.18, 1650);
+    },
+    wing() {
+      [784, 1046, 1318, 1568, 2093, 2637].forEach((f, i) => tone(f, 0.14, 'triangle', 0.08, i * 0.055));
+      noise(0.28, 0.07, 2600, 0.04, 'bandpass');
+    },
+    treasure() {
+      [659, 784, 988, 1318, 1568].forEach((f, i) => tone(f, 0.16, 'triangle', 0.09, i * 0.07));
+    },
+    spring() {
+      tone(240, 0.16, 'sine', 0.16, 0, 740);
+      tone(320, 0.18, 'sine', 0.14, 0.14, 920);
+      tone(420, 0.22, 'sine', 0.12, 0.28, 1120);
+    },
+    stop() {
+      tone(1480, 0.09, 'square', 0.08);
+      tone(1100, 0.18, 'square', 0.08, 0.11);
+    },
+    meter(pt) {
+      if (pt >= 3) {
+        [1046, 1318, 1568, 2093].forEach((f, i) => tone(f, 0.12, 'sine', 0.1, i * 0.04));
+      } else if (pt >= 2) {
+        tone(880, 0.1, 'triangle', 0.1); tone(1318, 0.14, 'triangle', 0.1, 0.06);
+      } else if (pt >= 1) {
+        tone(660, 0.12, 'triangle', 0.09);
+      } else {
+        tone(240, 0.2, 'square', 0.07, 0, 160);
+      }
+    },
+    bstar() {
+      [1046, 1318, 1568, 2093, 2637].forEach((f, i) => tone(f, 0.16, 'sine', 0.09, i * 0.055));
+    },
   };
 
   /* ---------- BGM ループ ---------- */

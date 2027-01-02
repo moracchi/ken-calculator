@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-title" content="てがみすごろく">
 <meta name="theme-color" content="#2f5d4a">
 <title>てがみがかり すごろく 3D</title>
-<link rel="stylesheet" href="style.css?v=3.0">
+<link rel="stylesheet" href="style.css?v=4.0">
 </head>
 <body>
 <canvas id="cv"></canvas>
@@ -75,8 +75,22 @@
 
 <!-- みんな同時ミニゲーム -->
 <div class="ov" id="mini">
+ <button class="x" id="mQuit" aria-label="もどる">✕</button>
  <div id="mTop"><div id="mT"></div><div id="mD"></div></div>
- <div id="mStage"><div id="mBig"></div><div id="mSub"></div><button class="btn" id="mGo">▶ じゅんび OK！</button></div>
+ <div id="mStage">
+  <div id="mBig"></div>
+  <div id="mMeter">
+   <div class="mbar">
+    <div class="mzone z1"></div>
+    <div class="mzone z2"></div>
+    <div class="mzone z3">💯</div>
+    <div id="mPins"></div>
+    <div id="mCur">⭐</div>
+   </div>
+  </div>
+  <div id="mSub"></div>
+  <button class="btn" id="mGo">▶ じゅんび OK！</button>
+ </div>
  <div id="mZ"></div>
 </div>
 
@@ -91,7 +105,10 @@
    </div>
   </div>
   <div class="tmenu">
-   <button class="btn play" id="bPlay">▶ あそぶ</button>
+   <div class="tmain">
+    <button class="btn play" id="bPlay">▶ すごろくを あそぶ</button>
+    <button class="btn pink miniplay" id="bMini">🎮 ミニゲーム（9しゅるい）</button>
+   </div>
    <div class="tsub">
     <button class="btn white sm" id="bHow">📖 あそびかた</button>
     <button class="btn white sm" id="bRec">🏆 きろく</button>
@@ -106,7 +123,7 @@
 </div>
 
 <!-- メンバー選択画面（5人の固定キャラから参加メンバーを選ぶ） -->
-<div class="ov" id="setup">
+<div class="ov" id="setup" style="z-index:36">
  <div class="panel setup-panel">
   <button class="x" data-close="setup" id="setX">✕</button>
   <h2>だれが あそぶ？</h2>
@@ -120,6 +137,22 @@
   <div class="setup-foot">
    <div id="setupCount" class="setup-count"></div>
    <button class="btn red" id="bGo" style="font-size:26px;padding:13px 44px">🎲 スタート！</button>
+  </div>
+ </div>
+</div>
+
+<!-- ミニゲームパーティー選択画面 -->
+<div class="ov" id="miniMenu" style="z-index:32">
+ <div class="panel setup-panel">
+  <button class="x" data-close="miniMenu">✕</button>
+  <h2>🎮 ミニゲーム パーティー</h2>
+  <div class="mghead">
+   <div id="mgMembers" class="mgmem"></div>
+   <button class="btn white sm" id="bMiniMem">👥 メンバーを かえる</button>
+  </div>
+  <div class="mggrid" id="miniList"></div>
+  <div class="row">
+   <button class="btn red" id="bMiniRand">🎲 おまかせで しょうぶ！</button>
   </div>
  </div>
 </div>
@@ -163,9 +196,10 @@
   <p>📮 <b>ポスト</b>では かならず とまって、てがみを とるよ。（ピッタリじゃ なくても OK）</p>
   <p>🏁 てがみを もって <b>2ねん1くみ</b>に もどったら ゴール！ さきに ついた ひとの かち。</p>
   <p>⭐ <b>ほし</b>を 3こ つかうと、サイコロを 2こ ふれるよ。おなじ めが でたら ゾロめ ボーナス！</p>
-  <p>🎒 <b>どうぐ</b>を もっていると、サイコロを ふるまえに つかえるよ！（おまもりは じどうで ガード！）</p>
+  <p>🎒 <b>どうぐ</b>を もっていると、サイコロを ふるまえに つかえるよ！（さいだい3こ・おまもりは じどうで ガード！）</p>
+  <p>🌟 ろうかに あらわれる <b>ラッキースター</b>は とおるだけで ⭐+3 ゲット！</p>
   <p>🙌 おなじ マスに とまると ハイタッチで ⭐+1。</p>
-  <h3>べんりな どうぐ</h3>
+  <h3>べんりな どうぐ（7しゅるい）</h3>
   <div class="leg" id="itemLeg"></div>
   <h3>いろんな マス</h3>
   <div class="leg" id="legend"></div>
@@ -187,15 +221,15 @@
 <!-- エラー画面 -->
 <div class="ov" id="err"><div class="panel">3Dを よみこめませんでした。<br>インターネットに つないで もういちど ひらいてね。</div></div>
 
-<script src="voice.js?v=3.0"></script>
+<script src="voice.js?v=4.0"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="js/utils.js?v=3.0"></script>
-<script src="js/audio.js?v=3.0"></script>
-<script src="js/world.js?v=3.0"></script>
-<script src="js/characters.js?v=3.0"></script>
-<script src="js/events.js?v=3.0"></script>
-<script src="js/minigames.js?v=3.0"></script>
-<script src="js/game.js?v=3.0"></script>
-<script src="js/ui.js?v=3.0"></script>
+<script src="js/utils.js?v=4.0"></script>
+<script src="js/audio.js?v=4.0"></script>
+<script src="js/world.js?v=4.0"></script>
+<script src="js/characters.js?v=4.0"></script>
+<script src="js/events.js?v=4.0"></script>
+<script src="js/minigames.js?v=4.0"></script>
+<script src="js/game.js?v=4.0"></script>
+<script src="js/ui.js?v=4.0"></script>
 </body>
 </html>

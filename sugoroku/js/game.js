@@ -15,9 +15,10 @@
     TW, tween, after, wait, safeTimeout,
     audioOn, SFX, bgmOn, vo, voPlus, vload, vwait, hush, VARS,
     scene, camera, MAT, TILES, POSTI, GOALI, PODIUM,
-    POST_X, POST_Z, ENV_GEO, PLANE_GEO, CART_GEO,
+    POST_X, POST_Z, ENV_GEO, PLANE_GEO, CART_GEO, ROCKET_GEO, WING_GEO,
     postDoor, glow, glowMat, raysMat, emojiMat,
     confetti, clearConfetti, diceAnim,
+    BSTARS, spawnBonusStar, clearBonusStars,
     PEOPLE, CLASSMATES, TNPC, spawnPerson, setupNPCs,
   } = SG;
 
@@ -150,7 +151,7 @@
       items: [],
       dashBonus: 0,
       aimVal: 0,
-      st: { six: 0, hi5: 0, back: 0, fwd: 0, rest: 0, zoro: 0, items: 0, guards: 0 },
+      st: { six: 0, hi5: 0, back: 0, fwd: 0, rest: 0, zoro: 0, items: 0, guards: 0, miniW: 0, bstar: 0, chal: 0 },
     };
 
     const p = spawnPerson(m.id);
@@ -333,6 +334,7 @@
       s++;
       SG.countPop(pl, s);
       SFX.hop(s);
+      if (BSTARS.has(ni)) await SG.collectBonusStar(pl, ni);
       if (ni === POSTI && !pl.letter) {
         if (s < n) { SG.bigText('ポストで ぴたっ！', 'gold', 1.3); SFX.boing(); }
         break;
@@ -368,25 +370,47 @@
     const n = Math.abs(target - pl.idx), dir = Math.sign(target - pl.idx);
     if (delta < 0) pl.st.back += n; else pl.st.fwd += n;
 
-    if (style === 'plane' || style === 'jump') {
+    if (style === 'plane' || style === 'jump' || style === 'rocket' || style === 'wing') {
       pl.moving = true;
       const t = TILES[target];
-      let plane = null;
+      let prop = null;
       if (style === 'plane') {
-        plane = new THREE.Mesh(PLANE_GEO, MAT);
-        plane.scale.setScalar(4.2); plane.position.y = -0.05;
-        plane.rotation.y = Math.atan2(t.x - pl.root.position.x, t.z - pl.root.position.z);
-        pl.root.add(plane);
+        prop = new THREE.Mesh(PLANE_GEO, MAT);
+        prop.scale.setScalar(4.2); prop.position.y = -0.05;
+        prop.rotation.y = Math.atan2(t.x - pl.root.position.x, t.z - pl.root.position.z);
+        pl.root.add(prop);
         SFX.plane(); SFX.whoosh(); pl.piece.play('cheer');
+      } else if (style === 'rocket') {
+        prop = new THREE.Mesh(ROCKET_GEO, MAT);
+        prop.scale.setScalar(1.35); prop.position.set(0, 0.08, -0.22);
+        prop.rotation.x = 0.55;
+        pl.root.add(prop);
+        SFX.rocket(); pl.piece.play('cheer');
+        CAM.shake = 0.25;
+      } else if (style === 'wing') {
+        prop = new THREE.Mesh(WING_GEO, MAT);
+        prop.scale.setScalar(1.25); prop.position.set(0, pl.piece.h * 0.55, 0);
+        pl.root.add(prop);
+        SFX.wing(); pl.piece.play('cheer');
       }
-      await flyTo(pl, new V3(t.x, 0, t.z), (1.2 + n * 0.18) / FAST, 2.6 + n * 0.25, {
-        on: raw => { if (plane) plane.rotation.z = Math.sin(raw * Math.PI * 2) * 0.25; },
+      const arcH = style === 'rocket' ? 4.4 + n * 0.28 : style === 'wing' ? 3.2 + n * 0.22 : 2.6 + n * 0.25;
+      let nextSpark = 0.15;
+      await flyTo(pl, new V3(t.x, 0, t.z), (1.2 + n * 0.18) / FAST, arcH, {
+        on: raw => {
+          if (style === 'plane' && prop) prop.rotation.z = Math.sin(raw * Math.PI * 2) * 0.25;
+          if (style === 'wing' && prop) prop.scale.y = 1.25 + Math.sin(raw * Math.PI * 12) * 0.3;
+          if ((style === 'rocket' || style === 'wing') && raw > nextSpark) {
+            nextSpark += 0.16;
+            confetti(pl.root.position.clone().setY(pl.root.position.y + 0.3), 12);
+          }
+        },
       });
-      if (plane) pl.root.remove(plane);
+      if (prop) pl.root.remove(prop);
       pl.piece.play('idle');
       pl.idx = target;
       SFX.land();
-      confetti(pl.root.position.clone().setY(0.4), 20);
+      confetti(pl.root.position.clone().setY(0.4), style === 'rocket' ? 45 : 22);
+      if (BSTARS.has(pl.idx)) await SG.collectBonusStar(pl, pl.idx);
     } else {
       let cart = null;
       if (style === 'cart') {
@@ -405,6 +429,7 @@
           y0: cart ? 0.42 : 0,
         });
         if (style === 'cart') SFX.tick(); else SFX.hop(1);
+        if (BSTARS.has(ni)) await SG.collectBonusStar(pl, ni);
       }
       if (cart) { pl.root.remove(cart); pl.root.position.y = 0; }
     }
@@ -482,7 +507,51 @@
       });
       pl.aimVal = i + 1;
       SG.updPlayers();
-      return true; // そのままロールへ進む！
+      return 'roll'; // そのままロールへ進む！
+    }
+
+    if (id === 'double') {
+      pl.items.splice(itemIdx, 1);
+      SFX.item();
+      SG.plSay(pl, 'item', 1.5);
+      vo('z.use.double');
+      SG.ptext(pl, '🎲 サイコロ 2こ！', it.c);
+      SG.updPlayers();
+      await wait(0.45 / FAST);
+      return 'double'; // ⭐消費なしでサイコロ2個振りへ！
+    }
+
+    if (id === 'whistle') {
+      const okTile = pl.idx >= 2 && pl.idx < GOALI && pl.idx !== POSTI;
+      if (!okTile) {
+        SG.toast('👻 ろうかに でてから つかってね！', 2.0);
+        SFX.tick();
+        return false;
+      }
+      pl.items.splice(itemIdx, 1);
+      SFX.whistle();
+      SG.plSay(pl, 'whistle', 1.6);
+      vo('z.use.whistle');
+      SG.bigText('👻 ぴーっ！ おばけ よぶえ！', 'gold', 1.4);
+      SG.updPlayers();
+      await wait(0.85 / FAST);
+      await SG.summonGhost(pl);
+      SG.updPlayers();
+      return false;
+    }
+
+    if (id === 'wing') {
+      pl.items.splice(itemIdx, 1);
+      SFX.wing();
+      SG.plSay(pl, 'wing', 1.6);
+      vo('z.use.wing');
+      SG.bigText('🌈 にじの はね！ 4マス！', 'rain', 1.5);
+      SG.updPlayers();
+      await wait(0.55 / FAST);
+      const arrived = await moveBy(pl, 4, 'wing');
+      SG.updPlayers();
+      if (pl.done || arrived === 'goal') return 'done';
+      return false;
     }
     return false;
   }
@@ -511,14 +580,28 @@
       await vwait(1);
       const magIdx = pl.items.indexOf('magnet');
       if (magIdx >= 0) await useItem(pl, magIdx);
+      const wingIdx = pl.items.indexOf('wing');
+      if (wingIdx >= 0 && Math.random() < 0.78) {
+        const wr = await useItem(pl, wingIdx);
+        if (wr === 'done' || pl.done) return 0;
+      }
+      const whIdx = pl.items.indexOf('whistle');
+      if (whIdx >= 0 && pl.idx >= 2 && pl.idx < GOALI && pl.idx !== POSTI && SG.G.ghost && SG.G.ghost.pot >= 3 && Math.random() < 0.7) {
+        await useItem(pl, whIdx);
+      }
+      const dblIdx = pl.items.indexOf('double');
+      if (dblIdx >= 0 && Math.random() < 0.8) {
+        await useItem(pl, dblIdx);
+        return doRoll(pl, true, true);
+      }
       const aimIdx = pl.items.indexOf('aim');
       if (aimIdx >= 0 && Math.random() < 0.75) {
         await useItem(pl, aimIdx);
-        return doRoll(pl, false);
+        return doRoll(pl, false, false);
       }
       const dashIdx = pl.items.indexOf('dash');
       if (dashIdx >= 0 && Math.random() < 0.7) await useItem(pl, dashIdx);
-      return doRoll(pl, pl.stars >= 3 && Math.random() < 0.55);
+      return doRoll(pl, pl.stars >= 3 && Math.random() < 0.55, false);
     }
 
     return new Promise(res => {
@@ -549,11 +632,20 @@
             audioOn();
             if (!open || busy) return;
             busy = true;
-            const autoRoll = await useItem(pl, idx);
+            box.classList.remove('on');
+            const actRes = await useItem(pl, idx);
             busy = false;
             if (!open) return;
-            if (autoRoll) { go(false); return; }
+            if (actRes === 'done' || pl.done) {
+              open = false;
+              $('bRoll').onclick = $('bRoll2').onclick = null;
+              res(0);
+              return;
+            }
+            if (actRes === 'roll') { go(false, false); return; }
+            if (actRes === 'double') { go(true, true); return; }
             renderBar();
+            box.classList.add('on');
           };
           bar.appendChild(b);
         });
@@ -564,26 +656,30 @@
       if (pl.stars >= 3 && !pl.told2) { pl.told2 = true; vo('z.two', { q: 1 }); }
       for (const s of [11, 24]) after(s, () => { if (open && !busy) vo('z.nudge'); });
 
-      const go = dbl => {
+      const go = (dbl, freeDbl) => {
         if (!open || busy) return;
         open = false;
         hush();
         box.classList.remove('on');
         $('bRoll').onclick = $('bRoll2').onclick = null;
-        res(doRoll(pl, dbl));
+        res(doRoll(pl, dbl, freeDbl));
       };
-      $('bRoll').onclick = () => { audioOn(); go(false); };
-      $('bRoll2').onclick = () => { audioOn(); go(true); };
+      $('bRoll').onclick = () => { audioOn(); go(false, false); };
+      $('bRoll2').onclick = () => { audioOn(); go(true, false); };
     });
   }
 
-  async function doRoll(pl, dbl) {
+  async function doRoll(pl, dbl, freeDbl) {
     if (dbl) {
-      pl.stars -= 3;
-      SG.updPlayers();
-      SG.ptext(pl, '⭐−3 サイコロ 2こ！', '#f4b400');
-      SFX.sticker();
-      vo('z.dbl');
+      if (!freeDbl) {
+        pl.stars -= 3;
+        SG.updPlayers();
+        SG.ptext(pl, '⭐−3 サイコロ 2こ！', '#f4b400');
+        SFX.sticker();
+        vo('z.dbl');
+      } else {
+        SFX.sticker();
+      }
     } else if (!pl.aimVal) {
       SG.plSay(pl, 'roll', 1.2);
     }
@@ -695,6 +791,7 @@
         await wait(0.8 / FAST);
       }
       const r = await rollPhase(pl);
+      if (pl.done || r <= 0) break;
       const res = await moveByDice(pl, r);
       if (pl.done) break;
       if (!res) await SG.landEvent(pl);
@@ -808,7 +905,7 @@
       const others = active().filter(q => q !== pl);
       if (others.length) {
         const tail = others.reduce((a, b) => (b.idx < a.idx ? b : a), others[0]);
-        if (POSTI - tail.idx >= 9 && tail.items.length < 2) {
+        if (POSTI - tail.idx >= 9 && tail.items.length < 3) {
           focus(tail);
           await wait(0.5 / FAST);
           vo('z.help.' + tail.id);
@@ -881,6 +978,9 @@
     const AW = [
       { t: '🏆 ゆうしょう', f: p => (p.rank === 1 && !p.unfinished ? 1 : 0) },
       { t: '⭐ スターはかせ', f: p => p.stars },
+      { t: '🎮 ミニゲーム おう', f: p => p.st.miniW || 0 },
+      { t: '🌟 スター キャッチャー', f: p => p.st.bstar || 0 },
+      { t: '🚀 わくわく チャレンジャー', f: p => p.st.chal || 0 },
       { t: '🙌 なかよしで しょう', f: p => p.st.hi5 },
       { t: '🎲 サイコロ めいじん', f: p => p.st.six + p.st.zoro * 2 },
       { t: '🎒 どうぐ マスター', f: p => p.st.items + p.st.guards },
@@ -955,7 +1055,9 @@
     SG.GOBJ.length = 0;
     SG.clearBubbles();
     for (const k in TNPC) delete TNPC[k];
-    ['card', 'cho', 'reel', 'tim', 'qte', 'postUI', 'fishUI', 'mini', 'result', 'pause'].forEach(id => $(id).classList.remove('on'));
+    ['card', 'cho', 'reel', 'tim', 'qte', 'postUI', 'fishUI', 'mini', 'miniMenu', 'result', 'pause'].forEach(id => $(id).classList.remove('on'));
+    if ($('mQuit')) $('mQuit').classList.remove('on');
+    if ($('mMeter')) $('mMeter').classList.remove('on');
     $('rollBox').classList.remove('on');
     $('feverBar').classList.remove('on');
     $('plist').innerHTML = '';
@@ -965,6 +1067,7 @@
     if (SG.postEnv) SG.postEnv.visible = false;
     if (SG.goldFish) SG.goldFish.visible = false;
     SG.fishExcited = false;
+    clearBonusStars();
     clearConfetti();
     hush();
     SG.paused = false;
@@ -993,6 +1096,8 @@
     list.forEach((s, i) => G.players.push(makePlayer(i, s.id, s.cpu)));
     setupNPCs(G.players);
     SG.makeGhost();
+    // 最初のラッキースターを廊下の行きコースに1個配置！
+    spawnBonusStar(randi(5, 19));
     layoutAll(true);
     G.players.forEach(pl => pl.piece.setYaw(Math.PI * 0.5));
     ['title', 'setup', 'result'].forEach(id => $(id).classList.remove('on'));

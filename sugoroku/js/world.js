@@ -377,6 +377,50 @@
   const WET_MAT = new THREE.MeshLambertMaterial({ color: 0x8fcfff, transparent: true, opacity: 0.5, depthWrite: false });
   const WET_GEO = new THREE.PlaneGeometry(1.6, 1.3).rotateX(-Math.PI / 2);
 
+  // ver 4.0 新ギミック用ボクセルジオメトリ（宝箱・ロケット・虹の羽）
+  const CHEST_GEO = (() => {
+    const g = new GB();
+    g.box(0, 0.22, 0, 0.72, 0.44, 0.48, 0x9c5a2b);
+    g.box(0, 0.5, 0, 0.74, 0.16, 0.5, 0xb86d35);
+    g.box(0, 0.44, 0, 0.76, 0.05, 0.52, 0xffd23f, 0);
+    g.box(0, 0.38, 0.255, 0.14, 0.14, 0.04, 0xffd23f, 0);
+    g.box(0, 0.38, 0.275, 0.05, 0.06, 0.02, 0x5a3a18, 0);
+    [-0.24, 0.24].forEach(x => g.box(x, 0.32, 0, 0.06, 0.54, 0.52, 0xf2bc2c, 0));
+    return g.geo();
+  })();
+
+  const ROCKET_GEO = (() => {
+    const g = new GB();
+    // 胴体
+    g.box(0, 0.46, 0, 0.36, 0.64, 0.36, 0xfdfcf5, 0);
+    g.box(0, 0.62, 0, 0.38, 0.12, 0.38, 0xe2483d, 0);
+    // 先端コーン
+    g.box(0, 0.86, 0, 0.28, 0.18, 0.28, 0xe2483d, 0);
+    g.box(0, 1.0, 0, 0.16, 0.14, 0.16, 0xff6b5b, 0);
+    g.box(0, 1.1, 0, 0.07, 0.09, 0.07, 0xffe066, 0);
+    // 丸窓
+    g.box(0, 0.44, 0.185, 0.16, 0.16, 0.03, 0x4fb0e8, 0);
+    g.box(0, 0.44, 0.175, 0.22, 0.22, 0.02, 0x8a9ab0, 0);
+    // 3方向フィン
+    [-1, 1].forEach(s => g.box(s * 0.24, 0.22, 0, 0.14, 0.3, 0.08, 0xe2483d, 0));
+    g.box(0, 0.22, -0.24, 0.08, 0.3, 0.14, 0xe2483d, 0);
+    // ノズル＆炎
+    g.box(0, 0.1, 0, 0.22, 0.1, 0.22, 0x4a5568, 0);
+    g.box(0, 0.02, 0, 0.16, 0.12, 0.16, 0xff9f1c, 0);
+    return g.geo();
+  })();
+
+  const WING_GEO = (() => {
+    const g = new GB();
+    const cols = [0xff7b9c, 0xffb347, 0xffe066, 0x7bd389, 0x4fb0e8, 0xc39bff];
+    [-1, 1].forEach(s => {
+      cols.forEach((c, i) => {
+        g.box(s * (0.24 + i * 0.11), 0.1 + i * 0.045, -0.14, 0.13, 0.26 - i * 0.025, 0.04, c, 0);
+      });
+    });
+    return g.geo();
+  })();
+
   /* ---------- 校舎3D構築 ---------- */
   function board(S, side, z, w, h) {
     const s = side === 'L' ? 1 : -1;
@@ -1074,6 +1118,63 @@
     confM.instanceMatrix.needsUpdate = true;
   }
 
+  /* ---------- ラッキースター（盤面上に出現する3Dボーナス⭐） ---------- */
+  const BSTARS = new Map();
+  const BSTAR_MAT = new THREE.MeshLambertMaterial({ color: 0xffe066, emissive: 0xaa6600 });
+  const BRING_GEO = new THREE.RingGeometry(0.45, 0.65, 24).rotateX(-Math.PI / 2);
+  const BRING_MAT = new THREE.MeshBasicMaterial({ color: 0xffe066, transparent: true, opacity: 0.85, side: THREE.DoubleSide, depthWrite: false });
+
+  function spawnBonusStar(idx) {
+    if (BSTARS.has(idx) || !TILES[idx]) return false;
+    const t = TILES[idx];
+    const g = new THREE.Group();
+    g.position.set(t.x, 0.12, t.z);
+    const star = new THREE.Mesh(STAR_GEO, BSTAR_MAT);
+    star.scale.setScalar(2.6);
+    star.position.y = 1.25;
+    g.add(star);
+    const ring = new THREE.Mesh(BRING_GEO, BRING_MAT);
+    ring.position.y = 0.04;
+    g.add(ring);
+    scene.add(g);
+    BSTARS.set(idx, { g, star, ring, ph: rand(0, 6) });
+    return true;
+  }
+
+  function removeBonusStar(idx) {
+    const o = BSTARS.get(idx);
+    if (!o) return false;
+    scene.remove(o.g);
+    BSTARS.delete(idx);
+    return true;
+  }
+
+  function clearBonusStars() {
+    BSTARS.forEach(o => scene.remove(o.g));
+    BSTARS.clear();
+  }
+
+  function updBonusStars(T) {
+    BSTARS.forEach(o => {
+      o.star.rotation.y = T * 3.4 + o.ph;
+      o.star.position.y = 1.15 + Math.sin(T * 4.2 + o.ph) * 0.22;
+      const sc = 1 + Math.sin(T * 5 + o.ph) * 0.16;
+      o.ring.scale.setScalar(sc);
+    });
+  }
+
+  // フィーバー中の空色演出
+  const SKY_NORMAL = new THREE.Color(BGC);
+  const SKY_FEVER = new THREE.Color(0xffe7b8);
+  let skyMix = 0;
+  function updSky(dt, isFever) {
+    const target = isFever ? 1 : 0;
+    if (Math.abs(skyMix - target) < 0.002) return;
+    skyMix += (target - skyMix) * (1 - Math.exp(-3 * dt));
+    scene.background.copy(SKY_NORMAL).lerp(SKY_FEVER, skyMix);
+    scene.fog.color.copy(scene.background);
+  }
+
   /* ---------- 3D サイコロ ---------- */
   const dScene = new THREE.Scene();
   const dCam = new THREE.PerspectiveCamera(30, 1, 0.1, 50);
@@ -1191,11 +1292,13 @@
     CLASS_DESKS, STAFF_SEATS,
     SHADOW_GEO, SHADOW_MAT, EXC_MAT,
     STAR_GEO, BALL_GEO, BALL_MATS, PLANE_GEO, CART_GEO,
+    CHEST_GEO, ROCKET_GEO, WING_GEO,
     CAUTION_GEO, CAUTION_PLANE, CAUTION_TMAT, WET_MAT, WET_GEO,
     postDoor, glow, glowMat, rays, raysMat, ENV_GEO,
     TILES, POSTI, GOALI, PODIUM, SPR,
     buildWorld, buildPost, buildBoard, updFish,
     confetti, updConfetti, clearConfetti,
+    BSTARS, spawnBonusStar, removeBonusStar, clearBonusStars, updBonusStars, updSky,
     dScene, dCam, DICE, diceAnim,
   });
 })();

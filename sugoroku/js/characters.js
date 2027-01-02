@@ -12,7 +12,7 @@
     scene, MAT, GB, V3, SHADOW_GEO, SHADOW_MAT,
     damp, angDamp, shuffle, pick, rand,
     MEMBERS, CLASS_DESKS, STAFF_SEATS, TILES,
-    CART_GEO, CAUTION_GEO, CAUTION_PLANE, CAUTION_TMAT, WET_GEO, WET_MAT, BALL_GEO, BALL_MATS,
+    CART_GEO, CHEST_GEO, ROCKET_GEO, CAUTION_GEO, CAUTION_PLANE, CAUTION_TMAT, WET_GEO, WET_MAT, BALL_GEO, BALL_MATS,
   } = SG;
 
   const SKIN = 0xf6d2b0;
@@ -339,6 +339,20 @@
           scene.add(m);
           SG.GOBJ.push({ kill() { scene.remove(m); } });
         }
+      } else if (t.type === 'treasure') {
+        const m = new THREE.Mesh(CHEST_GEO, MAT);
+        m.position.set(nx, 0, nz);
+        m.rotation.y = face;
+        m.scale.setScalar(1.25);
+        scene.add(m);
+        SG.GOBJ.push({ kill() { scene.remove(m); } });
+      } else if (t.type === 'rocket') {
+        const m = new THREE.Mesh(ROCKET_GEO, MAT);
+        m.position.set(nx, 0.06, nz);
+        m.rotation.y = face;
+        m.scale.setScalar(1.3);
+        scene.add(m);
+        SG.GOBJ.push({ kill() { scene.remove(m); } });
       }
     });
   }

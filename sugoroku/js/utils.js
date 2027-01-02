@@ -8,7 +8,7 @@
   SG.$ = id => document.getElementById(id);
 
   /* ---------- 実行設定・数学ユーティリティ ---------- */
-  SG.VERSION = '3.0';
+  SG.VERSION = '4.0';
   SG.DEBUG = /[?&]debug/.test(location.search);
   SG.FAST = /[?&]fast/.test(location.search) ? 4 : 1;
   SG.DBGD = {
@@ -86,6 +86,9 @@
     magnet: { id: 'magnet', e: '🧲', n: 'ほしじしゃく', d: 'みんなから ⭐を 1こずつ もらう（1にんは ⭐+3）', c: '#ff8fab' },
     guard: { id: 'guard', e: '🛡️', n: 'おまもり', d: 'つぎの わるいマスを 1かい じどうで ガード！', c: '#7bd389', passive: true },
     aim: { id: 'aim', e: '🎯', n: 'ねらいうち', d: '1〜6の すきな サイコロの めを えらべる！', c: '#f4b400' },
+    double: { id: 'double', e: '🎲', n: 'ダブルダイス', d: '⭐を つかわずに サイコロを 2こ ふれる！', c: '#a78bfa' },
+    whistle: { id: 'whistle', e: '👻', n: 'おばけよぶえ', d: 'ろうかおばけを よびだして ほししょうぶ！', c: '#8b5cf6' },
+    wing: { id: 'wing', e: '🌈', n: 'にじのはね', d: 'そらを とんで いっきに 4マス すすむ！', c: '#ff7b9c' },
   };
   SG.ITEM_KEYS = Object.keys(SG.ITEMS);
 
@@ -111,21 +114,24 @@
     ball: { e: '⚽', l: 'よけろ！', c: '#ffd6a8', d: 'ボールを ジャンプで よけよう。あたると 1マス もどる' },
     housou: { e: '📢', l: 'ほうそう', c: '#b2efeb', d: 'こうないほうそうで みんなに なにかが おこる！（フィーバーも！）' },
     wind: { e: '🌬️', l: '3マス もどる', c: '#dcefff', d: 'かぜで てがみが とばされた！ おいかけて 3マス もどる' },
+    mini: { e: '🎮', l: 'ミニゲーム', c: '#ffb8e0', d: 'みんな どうじの ミニゲームが はじまる！（しゅさい ⭐+1）' },
+    treasure: { e: '🧰', l: 'たからばこ', c: '#ffe29a', d: '3つの はこから えらぼう！ おおあたりが あるかも？' },
+    rocket: { e: '🚀', l: 'ロケット', c: '#b8e0ff', d: 'ゆうきの チャレンジ！ せいこうで 5マス びゅーん！' },
   };
 
   // 行き20マス（20番目が3Dすいそう通路の目の前 z=-149 なので fish を配置！）
   SG.GO_T = [
-    'star', 'blank', 'bell', 'wet', 'item',
-    'janken', 'plane', 'teacher', 'star', 'lucky',
-    'kocho', 'wet', 'riddle', 'star', 'swap',
-    'cart', 'ball', 'housou', 'lucky', 'fish',
+    'star', 'blank', 'bell', 'treasure', 'item',
+    'janken', 'plane', 'mini', 'wet', 'lucky',
+    'kocho', 'teacher', 'riddle', 'rocket', 'swap',
+    'cart', 'ball', 'housou', 'item', 'fish',
   ];
   // 帰り20マス
   SG.RE_T = [
     'star', 'wind', 'bell', 'janken', 'item',
-    'plane', 'wet', 'lucky', 'kocho', 'star',
-    'teacher', 'swap', 'riddle', 'item', 'cart',
-    'wind', 'star', 'housou', 'ball', 'lucky',
+    'plane', 'treasure', 'lucky', 'kocho', 'mini',
+    'teacher', 'swap', 'riddle', 'rocket', 'cart',
+    'wind', 'item', 'housou', 'ball', 'lucky',
   ];
 
   SG.RIDDLES = [
@@ -155,6 +161,10 @@
     { k: 3, t: '⏱️ ぴったり 5びょう', d: '5びょう だと おもったら おそう！' },
     { k: 4, t: '🔢 そすう キャッチ', d: 'そすうが でたら おそう！ ちがう かずは がまん' },
     { k: 5, t: '🎈 ふうせん パチン！', d: '⭐や🌈の ふうせんが でたら おそう！ 💣は がまん' },
+    { k: 6, t: '🚦 あか・あお ゴー！', d: '🟢すすむ で れんだ！ 🔴とまれ で ピタッと とまろう！' },
+    { k: 7, t: '🔟 たして10 キャッチ！', d: 'たして 10に なる しきが でたら おそう！ ちがうのは がまん' },
+    { k: 8, t: '🍱 きゅうしょく キャッチ！', d: 'おだいの たべものが でたら すばやく おそう！' },
+    { k: 9, t: '🎯 ピタッと メーター！', d: 'ひかりが まんなかの 💯に きたら おそう！（3かい しょうぶ）' },
   ];
   SG.FAKES = ['🦑 いか！', '🍓 いちご！', '🍠 いも！', '🐶 いぬ！', '🪑 いす！', '🐗 いのしし！'];
 
